@@ -261,9 +261,9 @@ function mk(l){const c=new Uint16Array(16),o=new Uint16Array(16),s=new Uint16Arr
 function infl(src){let p=0,bb=0,bc=0,out=new Uint8Array(src.length*5),op=0;const bit=()=>{if(!bc){bb=src[p++];bc=8}const r=bb&1;bb>>=1;bc--;return r},bits=n=>{let v=0;for(let i=0;i<n;i++)v|=bit()<<i;return v},dec=t=>{let code=0,first=0,idx=0;for(let l=1;l<16;l++){code|=bit();const cnt=t.c[l];if(code-cnt<first)return t.s[idx+(code-first)];idx+=cnt;first+=cnt;first<<=1;code<<=1}throw 1};
 const put=b=>{if(op>=out.length){const n=new Uint8Array(out.length*2);n.set(out);out=n}out[op++]=b};
 const fl=new Uint8Array(288);for(let i=0;i<288;i++)fl[i]=i<144?8:i<256?9:i<280?7:8;const FLT=mk(fl),FDT=mk(new Uint8Array(30).fill(5));
-let last;do{last=bit();const t=bits(2);if(t===0){bc=0;const len=src[p]|src[p+1]<<8;p+=4;for(let i=0;i<len;i++)put(src[p++])}else{let lt,dt;if(t===1){lt=FLT;dt=FDT}else{const hl=bits(5)+257,hd=bits(5)+1,hc=bits(4)+4,ls=new Uint8Array(19);for(let i=0;i<hc;i++)ls[CL[i]]=bits(3);const ct=mk(ls),ln=new Uint8Array(hl+hd);let i=0;while(i<hl+hd){const s=dec(ct);if(s<16)ln[i++]=s;else{let pv=0,rp;if(s===16){pv=ln[i-1];rp=3+bits(2)}else if(s===17)rp=3+bits(3);else rp=11+bits(7);while(rp--)ln[i++]=pv}}lt=mk(ln.subarray(0,hl));dt=mk(ln.subarray(hl))}
+let last;do{if(p>src.length+8)throw new Error('inflate overrun');last=bit();const t=bits(2);if(t===0){bc=0;const len=src[p]|src[p+1]<<8;p+=4;for(let i=0;i<len;i++)put(src[p++])}else{let lt,dt;if(t===1){lt=FLT;dt=FDT}else{const hl=bits(5)+257,hd=bits(5)+1,hc=bits(4)+4,ls=new Uint8Array(19);for(let i=0;i<hc;i++)ls[CL[i]]=bits(3);const ct=mk(ls),ln=new Uint8Array(hl+hd);let i=0;while(i<hl+hd){const s=dec(ct);if(s<16)ln[i++]=s;else{let pv=0,rp;if(s===16){pv=ln[i-1];rp=3+bits(2)}else if(s===17)rp=3+bits(3);else rp=11+bits(7);while(rp--)ln[i++]=pv}}lt=mk(ln.subarray(0,hl));dt=mk(ln.subarray(hl))}
 for(;;){let s=dec(lt);if(s<256)put(s);else if(s===256)break;else{s-=257;const len=LB[s]+bits(LE[s]),d=dec(dt),dist=DB[d]+bits(DE[d]);for(let i=0;i<len;i++)put(out[op-dist])}}}}while(!last);return out.subarray(0,op)}
-return b=>new TextDecoder().decode(infl(Uint8Array.from(atob(b),c=>c.charCodeAt(0))))})();
+return b=>{if(!b||b.length<20)return'';return new TextDecoder().decode(infl(Uint8Array.from(atob(b),c=>c.charCodeAt(0))))}})();
 
 const crcT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=crcT[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
@@ -689,6 +689,7 @@ function statusPane(which){
   if(which==='analysis'){renderAnalysis({skipCapture:true});return}
   const masterProject=projectSnapshot(curContract());
   if(!masterProject){pane.innerHTML='<div class="card">پروژه انتخاب‌شده در فهرست پروژه‌های مادر پیدا نشد. به صفحه اصلی برگردید و دوباره وارد پروژه شوید.</div>';return}
+  if(!SURAT_B64){try{if(window.SV12&&SV12.go){const k=String(window._v14Go||'dash');pane.innerHTML='';setTimeout(()=>SV12.go(window.SV45&&SV45.MAP['v14:'+k]||'sv:dash'),0);return}}catch(e){}pane.innerHTML='<div class="notice">این بخش به ماژول صورت‌وضعیت منتقل شده است.</div>';return}
   pane.innerHTML='<iframe class="module-frame" id="suratFrame" title="صورت‌وضعیت و صورت‌جلسات"></iframe>';
   const f=document.getElementById('suratFrame');
   const projectJson=JSON.stringify(masterProject).replace(/</g,'\\u003c');
@@ -13328,11 +13329,11 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
 
 
 <script id="df-fix56">
-/* df-fix56 — final77: زیرساخت — (۱) پشتیبان خودکار قبل از هر به‌روزرسانی نسخه (۲) PWA/آفلاین (manifest + service worker فقط روی http/https)
+/* df-fix56 — final78: زیرساخت — (۱) پشتیبان خودکار قبل از هر به‌روزرسانی نسخه (۲) PWA/آفلاین (manifest + service worker فقط روی http/https)
    هیچ منطق دادهٔ موجود تغییر نمی‌کند؛ پشتیبان‌ها در IndexedDB جدا (df_autobackups) نگه‌داری می‌شوند (۵ تای آخر). */
 (function () {
   'use strict';
-  var BUILD = 'final77';
+  var BUILD = 'final78';
   var BKDB = 'df_autobackups', BKS = 'b', KEEP = 5;
   function openBk() {
     return new Promise(function (res, rej) {
