@@ -3970,7 +3970,7 @@ table.mb-grid .op-in{min-width:150px}
       '<span>فصل: <b id="mbInfoFasl">' + (fasl ? 'فصل ' + fmtQ(fasl) + (FASL_NAMES[fasl] ? ' — ' + FASL_NAMES[fasl] : '') : '—') + '</b></span>' +
       '<span>سازمان برنامه و بودجه</span>' +
       '<span>سال: <b>۱۴۰۴</b></span></div>' +
-      '<div class="mb-descbox" id="mbDescBox">' + descBoxHTML(r) + '</div>';
+      '';
   }
   function menuHTML(title, id, items) {
     return '<div class="mb-menu"><button class="btn mb-mbtn" onclick="MB10.menu(event,\'' + id + '\')">' + E(title) + ' ▾</button>' +
@@ -4042,7 +4042,7 @@ table.mb-grid .op-in{min-width:150px}
     body(head('متره برآورد فهرست بهایی', 'ریزمتره — هر آیتم می‌تواند چند بار تکرار شود؛ برآورد از همین‌جا تجمیع می‌شود') +
       '<div class="mb-wrap">' +
       infoStripHTML(selR) +
-      '<div class="mb-menubar">' + menus + '</div>' +
+      '<div class="mb-menubar">' + menus + '<div class="mb-descbox" id="mbDescBox" style="flex:1 1 320px;min-width:240px;margin:0;align-self:stretch">' + descBoxHTML(selR) + '</div></div>' +
       '<div class="mb-entry"><span class="mb-entry-h">اطلاعات سطر جدید را وارد نمایید:</span>' +
       '<div class="mb-qwrap"><input type="text" id="mbQCode" placeholder="شماره ردیف (کد) — تایپ کنید، پیشنهاد می‌آید…" autocomplete="off" oninput="MB10.qSug(this)" onkeydown="MB10.qKey(event)" onblur="MB10.qBlur()"><div class="mb-sug" id="mbSug" style="display:none"></div></div>' +
       '<input type="text" id="mbQOp" placeholder="شرح عملیات (مثل: دیوار ۱)" style="flex:1;min-width:150px">' +
