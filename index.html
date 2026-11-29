@@ -230,15 +230,14 @@ input,select,textarea{max-width:100%}
  const sig=s=>s.length+':'+s.slice(-40),isK=k=>PFX.some(p=>k===p||k.startsWith(p));
  window.kvGet=k=>(k in C)?C[k]:localStorage.getItem(k);
  window.kvSet=(k,v)=>{C[k]=v;try{localStorage.setItem(k,v);localStorage.setItem('df_sig_'+k,sig(v))}catch(e){window.__kvInfo.lsFull=1;if(!DB)throw e}queue(k)};
- window.kvDel=k=>{delete C[k];try{localStorage.removeItem(k);localStorage.removeItem('df_sig_'+k)}catch(e){}pend[k]=1;queue(k)};
+ window.kvDel=k=>{delete C[k];try{localStorage.removeItem(k);localStorage.removeItem('df_sig_'+k)}catch(e){}queue(k)};
  window.kvKeys=p=>{const s=new Set(Object.keys(C).filter(k=>k.startsWith(p)));try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(p))s.add(k)}}catch(e){}return[...s]};
- function queue(k){if(!DB)return;pend[k]=1;clearTimeout(tm);tm=setTimeout(flush,150)}
- function flush(){if(!DB)return;const ks=Object.keys(pend);if(!ks.length)return;pend={};try{const tx=DB.transaction('kv','readwrite'),st=tx.objectStore('kv');ks.forEach(k=>(k in C)?st.put(C[k],k):st.delete(k));tx.onerror=tx.onabort=()=>{window.__kvInfo.err=1;try{if(typeof toast==='function')toast('ذخیره در IndexedDB ناموفق بود؛ پشتیبان بگیرید.',1)}catch(e){}}}catch(e){window.__kvInfo.err=1}}
+ function queue(k){if(!DB)return;pend[k]=(pend[k]||0)+1;clearTimeout(tm);tm=setTimeout(()=>flush().catch(()=>{}),150)}
+ function flush(){if(!DB)return Promise.resolve(false);const ks=Object.keys(pend);if(!ks.length)return Promise.resolve(true);const batch=ks.map(k=>({k,v:pend[k],exists:Object.prototype.hasOwnProperty.call(C,k),value:C[k]}));return new Promise((resolve,reject)=>{let tx;try{tx=DB.transaction('kv','readwrite');const st=tx.objectStore('kv');batch.forEach(x=>x.exists?st.put(x.value,x.k):st.delete(x.k));tx.oncomplete=()=>{batch.forEach(x=>{if(pend[x.k]===x.v)delete pend[x.k]});window.__kvInfo.err=0;if(Object.keys(pend).length){clearTimeout(tm);tm=setTimeout(()=>flush().catch(()=>{}),0)}resolve(true)};tx.onerror=tx.onabort=()=>{window.__kvInfo.err=1;try{if(typeof toast==='function')toast('ذخیره در IndexedDB ناموفق بود؛ تغییرات در صف باقی ماندند. اتصال را بررسی و دوباره تلاش کنید.',1)}catch(e){}reject(tx.error||new Error('IndexedDB transaction failed'))}}catch(e){window.__kvInfo.err=1;reject(e)}})}
  window.kvFlush=flush;
  window.kvUsage=async()=>{let ls=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);ls+=(k.length+(localStorage.getItem(k)||'').length)*2}}catch(e){}let est=null;try{est=await navigator.storage.estimate()}catch(e){}return{ls,lsLimit:5*1024*1024,idb:window.__kvInfo.mode==='idb',usage:est&&est.usage,quota:est&&est.quota}};
  addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush()});
  const go=()=>{const m=document.getElementById('__main');if(!m||window.__mainRan)return;window.__mainRan=1;const s=document.createElement('script');s.textContent=m.textContent;document.head.appendChild(s)};
- const t=setTimeout(go,3000);
  (async()=>{try{
   DB=await new Promise((res,rej)=>{const q=indexedDB.open('df_kv',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);q.onblocked=()=>rej(new Error('blocked'))});
   const idb={};await new Promise((res,rej)=>{const tx=DB.transaction('kv','readonly'),r=tx.objectStore('kv').openCursor();r.onsuccess=e=>{const c=e.target.result;if(c){idb[c.key]=c.value;c.continue()}};tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});
@@ -247,8 +246,8 @@ input,select,textarea{max-width:100%}
    if(iv==null){if(lv!=null){C[k]=lv;pend[k]=1}}
    else if(lv!=null&&lv!==iv&&(()=>{const ss=localStorage.getItem('df_sig_'+k);return ss!==null&&ss!==sig(lv)})()){C[k]=lv;pend[k]=1}   /* localStorage خارج از این لایه تغییر کرده (نسخهٔ قدیمی‌تر برنامه) */
    else C[k]=iv}
-  window.__kvInfo.mode='idb';flush();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
- }catch(e){window.__kvInfo.mode='localStorage'}clearTimeout(t);go()})();
+  window.__kvInfo.mode='idb';try{await flush()}catch(e){}try{if(navigator.storage&&navigator.storage.persist){const p=navigator.storage.persist();if(p&&p.catch)p.catch(()=>{})}}catch(e){}
+ }catch(e){window.__kvInfo.mode='localStorage';window.__kvInfo.err=1}go()})();
 })();
 
 </script>
