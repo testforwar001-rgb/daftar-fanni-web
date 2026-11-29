@@ -5190,8 +5190,12 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     for (var i = 1; i <= T; i++) { var dt = new Date(ua + i * 864e5), j = g2jD(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate()), q = Math.ceil(j[1] / 3), k = qk(j[0], q); var e = map.find(function (x) { return x.k === k; }); if (!e) { e = { k: k, y: j[0], q: q, days: 0 }; map.push(e); } e.days++; }
     return { T: T, quarters: map }; }
   function getAdj(p) { var a = p.adj;
-    if (!a || a.v !== 3) { var old = a; a = p.adj = { v: 3, b: 0.95, kdec: 4, lag: 1, fb: true, baseY: 1404, baseQ: 3, plYear: 1404, months: null, monthsExt: null, start: '', idx: {}, img: {}, list: [], mode: 'fasli', reshte: '' }; if (old && (old.comps || old.a != null || old.per)) a.old = old; }
-    if (!a.idx) a.idx = {}; if (!a.img) a.img = {}; if (!Array.isArray(a.list)) a.list = []; if (!a.mode) a.mode = 'fasli'; if (a.reshte == null) a.reshte = ''; return a; }
+    if (!a || a.v !== 3) { var old = a; a = p.adj = { v: 3, b: 0.95, kdec: 4, lag: 0, fb: true, baseY: 1404, baseQ: 3, plYear: 1404, months: null, monthsExt: null, start: '', idx: {}, img: {}, list: [], mode: 'fasli', reshte: '' }; if (old && (old.comps || old.a != null || old.per)) a.old = old; }
+    if (!a.idx) a.idx = {}; if (!a.img) a.img = {}; if (!Array.isArray(a.list)) a.list = []; if (!a.mode) a.mode = 'fasli'; if (a.reshte == null) a.reshte = '';
+    /* مهاجرت یک‌باره: تأخیر پیش‌فرض قدیمیِ یک فصل، به نگاشت هم‌دوره تبدیل می‌شود؛ علی‌الحساب فقط با نبود شاخص همان دوره انجام می‌شود. */
+    if (!a.qMapV2) { if (Number(a.lag) === 1) a.lag = 0; a.qMapV2 = 2; }
+    if (a.lag == null) a.lag = 0;
+    return a; }
   /* جدول شاخص مؤثر هر فصل: بانک داخلی (df-fix52) رشته‌ای «*» ← بانک فصلی ← ورود دستی کاربر (اولویت با دستی؛ خانهٔ خالی دستی، مقدار بانک را نمی‌پوشاند) */
   /* fOnly=true: فقط سری فصلی (بدون «*») — برای تشخیص منبع شاخص (src). حالت رشته‌ای (A.mode==='reshte'): در جست‌وجوی مؤثر، هر فصل به سری رشته‌ای «*» نگاشت می‌شود */
   function idxMerged(A, bank, ch, fOnly) { var out = {}, B = (typeof window !== 'undefined' && window.IDX_BANK) || null, bb = B && B[bank], src, k;
@@ -5201,6 +5205,27 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   function idxAt(A, bank, ch, y, q, fOnly) { var tb = idxMerged(A, bank, ch, fOnly); var v = tb[qk(y, q)]; if (v > 0) return { v: v, y: y, q: q, prov: false };
     if (A.fb !== false) { var best = null; for (var k in tb) { var pr = k.split('-').map(Number), n = pr[0] * 4 + pr[1]; if (tb[k] > 0 && n <= y * 4 + q && (!best || n > best.n)) best = { v: tb[k], y: pr[0], q: pr[1], n: n }; } if (best) return { v: best.v, y: best.y, q: best.q, prov: true }; }
     return null; }
+  /* شاخص مؤثر هر سه‌ماهه را یک‌بار تعیین می‌کند تا دوره‌هایی که به یک شاخص منتشرشده می‌رسند، در یک ردیف تجمیع شوند. */
+  function idxForQuarter(A, bank, ch, q, tbT) {
+    var sh = qShift(q.y, q.q, A.lag || 0), a = idxAt(A, bank, ch, sh[0], sh[1]);
+    if (tbT) {
+      var a1 = idxAt(A, bank, '*', sh[0], sh[1]), a2 = idxAt(A, 'abn', '*', sh[0], sh[1]);
+      if (a1 && a2) a = { v: (a1.v + a2.v) / 2, y: a1.y, q: a1.q, prov: a1.prov || a2.prov };
+      else a = a1 || a2 || a;
+    }
+    return a;
+  }
+  function mergeQuartersByIndex(A, bank, ch, quarters, tbT) {
+    var out = [], by = {};
+    (quarters || []).forEach(function (q) {
+      var a = idxForQuarter(A, bank, ch, q, tbT), key = a ? 'i:' + qk(a.y, a.q) : 'm:' + qk(q.y, q.q), g = by[key];
+      if (!g) { g = { k: a ? qk(a.y, a.q) : q.k, y: a ? a.y : q.y, q: a ? a.q : q.q, days: 0, workPeriods: [], provisional: false }; by[key] = g; out.push(g); }
+      g.days += q.days;
+      g.workPeriods.push({ y: q.y, q: q.q, days: q.days });
+      if (a && a.prov) g.provisional = true;
+    });
+    return out;
+  }
   function docsLabel(sel) { var n = sel.map(function (d) { return d.no; }); if (n.length > 2 && sel.every(function (d, i) { return i === 0 || (Number(d.seq) || 0) === (Number(sel[i - 1].seq) || 0) + 1; })) return n[0] + ' تا ' + n[n.length - 1]; return n.join(' و '); }
   function adjCalc(p, it, docs) {
     var A = getAdj(p); docs = docs.slice().sort(function (a, b) { return (a.seq || 0) - (b.seq || 0); });
@@ -5251,11 +5276,9 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
         tbT = {}; Object.keys(allK).forEach(function (k) { var v1 = t1[k], v2 = t2[k]; tbT[k] = (v1 > 0 && v2 > 0) ? (v1 + v2) / 2 : (v1 > 0 ? v1 : v2); }); }
       var mkRow = function (q, amt, srcDiff, ratio) {
         var w = { q: q, amt: amt, ratio: ratio || '', A: null, B: null, use: null, prov: false, kk: null, adj: null, src: 'fasl' };
-        if (R.sp && q) { var sh = qShift(q.y, q.q, A.lag || 0), uy = sh[0], uq = sh[1], a = idxAt(A, bank, ch, uy, uq), bv = tb[qk(A.baseY, A.baseQ)];
-          if (tbT) { var a1 = idxAt(A, bank, '*', uy, uq), a2 = idxAt(A, 'abn', '*', uy, uq);
-            if (a1 && a2) a = { v: (a1.v + a2.v) / 2, y: a1.y, q: a1.q, prov: a1.prov || a2.prov }; else a = a1 || a2 || a;
-            bv = tbT[qk(A.baseY, A.baseQ)]; w.src = 'reshte'; }
-          w.use = a ? { y: a.y, q: a.q } : { y: uy, q: uq }; w.A = a ? a.v : null; w.prov = !!(a && a.prov); w.B = bv > 0 ? bv : null;
+        if (R.sp && q) { var sh = qShift(q.y, q.q, A.lag || 0), uy = sh[0], uq = sh[1], a = idxForQuarter(A, bank, ch, q, tbT), bv = tb[qk(A.baseY, A.baseQ)];
+          if (tbT) { bv = tbT[qk(A.baseY, A.baseQ)]; w.src = 'reshte'; }
+          w.use = a ? { y: a.y, q: a.q } : { y: uy, q: uq }; w.A = a ? a.v : null; w.prov = !!(a && a.prov) || !!q.provisional; w.workPeriods = q.workPeriods || [{ y: q.y, q: q.q, days: q.days }]; w.B = bv > 0 ? bv : null;
           /* منبع شاخص: اگر جست‌وجوی صرفاً فصلی (با همان fb) در دورهٔ به‌کاررفته یا مبنا خالی است ولی مقدار مؤثر از سری رشته‌ای «*» آمده، src='reshte' است (مثل تجهیز که شاخص فصلی ندارد) */
           if (A.mode === 'reshte') w.src = 'reshte';
           else { var aF = idxAt(A, bank, ch, uy, uq, true), bvF = idxMerged(A, bank, ch, true)[qk(A.baseY, A.baseQ)];
@@ -5266,7 +5289,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       /* ردیف‌های متصل به پایکارِ قبلی: مبلغ‌شان از شکافت عادی دورهٔ این تعدیل بیرون می‌آید و روی دورهٔ سند مبدأ شکافته می‌شود */
       var linkParts = mo ? [] : (linkDiff[key] || []).map(function (part) { var L = null, li = -1; docs.forEach(function (dd, ix) { if (dd.id === part.from) { L = dd; li = ix; } }); return L ? { amt: part.amt, L: L, li: li } : null; }).filter(Boolean);
       var linkTot = linkParts.reduce(function (s, x) { return s + x.amt; }, 0), restDiff = diff - linkTot;
-      var qs = R.sp ? R.sp.quarters : [null], rest = restDiff;
+      var qs = R.sp ? mergeQuartersByIndex(A, bank, ch, R.sp.quarters, tbT) : [null], rest = restDiff;
       qs.forEach(function (q, i) {
         var isLast = i === qs.length - 1, amt = R.sp ? (isLast ? rest : Math.round(restDiff * q.days / R.sp.T)) : null; if (R.sp && !isLast) rest -= amt;
         mkRow(q, amt, restDiff, R.sp ? q.days + ':' + R.sp.T : '');
@@ -6154,7 +6177,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       '<option value="ext"' + (A.bMode === 'ext' ? ' selected' : '') + '>اتمام تا مدت پیمان (تأخیر مجاز) — ۰٫۹۷۵</option>' +
       '<option value="late"' + (A.bMode === 'late' ? ' selected' : '') + '>تأخیر غیرمجاز — ۰٫۹۵</option></select></label>' +
       '<label>تعداد اعشار ضریب <input type="text" value="' + (A.kdec == null ? '' : E(String(A.kdec))) + '" onchange="SV12.aSet(\'kdec\',this)"></label>' +
-      '<label>تأخیر شاخص (سه‌ماهه) <input type="text" value="' + (A.lag == null ? '' : E(String(A.lag))) + '" onchange="SV12.aSet(\'lag\',this)"></label>' +
+      '<label>جابجایی شاخص (سه‌ماهه؛ صفر = همان دوره) <input type="text" value="' + (A.lag == null ? '' : E(String(A.lag))) + '" onchange="SV12.aSet(\'lag\',this)"></label>' +
       '<label>سال مبنا <input type="text" value="' + (A.baseY == null ? '' : E(String(A.baseY))) + '" onchange="SV12.aSet(\'baseY\',this)"></label>' +
       '<label>سه‌ماههٔ مبنا <select onchange="SV12.aSetQ(this.value)">' + [1, 2, 3, 4].map(function (q) { return '<option value="' + q + '" ' + (A.baseQ === q ? 'selected' : '') + '>' + E(AQ[q - 1]) + '</option>'; }).join('') + '</select></label>' +
       '<label>سال فهرست‌بها <input type="text" value="' + (A.plYear == null ? '' : E(String(A.plYear))) + '" onchange="SV12.aSet(\'plYear\',this)"></label>' +
@@ -6215,7 +6238,9 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     var rows = r.groups.map(function (g) {
       var head = '<tr style="background:#f7f3ea"><td colspan="8"><b>' + E(BN[g.bank] || g.bank) + (g.ch === '*' ? ' — شاخص رشته‌ای' : ' — فصل ' + E(g.ch)) + '</b>' + (g.manual ? ' (مبلغ تجمعی دستی)' : '') + (g.bad ? ' <span style="color:#c8463c">⚠ شاخص ناقص</span>' : '') + ' — فعلی: ' + fmtM(g.cur) + ' | قبلی: ' + fmtM(g.prev) + ' | مابه‌التفاوت: ' + fmtM(g.diff) + ' | جمع تعدیل فصل: <b>' + fmtM(g.sumAdj) + '</b></td></tr>';
       var qrows = g.rows.map(function (w) {
-        return '<tr><td>' + (w.q ? E(w.q.y + ' — ' + AQ[w.q.q - 1]) : '—') + '</td><td>' + (w.use ? E(w.use.y + '-' + w.use.q) + (w.prov ? ' (موقت)' : '') + (w.via ? ' (از فصل ارشد ' + E(w.via) + ')' : (w.src === 'reshte' ? ' (شاخص رشته)' : '')) : '—') + '</td><td>' + E(w.ratio || '') + '</td><td class="res">' + (w.amt == null ? '—' : fmtM(w.amt)) + '</td><td class="res">' + (w.B == null ? '—' : fmtQ(w.B)) + '</td><td class="res">' + (w.A == null ? '—' : fmtQ(w.A)) + '</td><td class="res">' + kTxt(w.kk, A) + '</td><td class="res">' + (w.adj == null ? '—' : fmtM(w.adj)) + '</td></tr>';
+        var qLabel = w.q ? (w.q.y + ' — ' + AQ[w.q.q - 1]) : '—';
+        if (w.q && w.workPeriods && w.workPeriods.some(function (x) { return x.y !== w.q.y || x.q !== w.q.q; })) qLabel += ' (کارکرد ' + w.workPeriods.map(function (x) { return x.y + ' — ' + AQ[x.q - 1]; }).join(' + ') + ')';
+        return '<tr><td>' + E(qLabel) + '</td><td>' + (w.use ? E(w.use.y + '-' + w.use.q) + (w.prov ? ' (موقت)' : '') + (w.via ? ' (از فصل ارشد ' + E(w.via) + ')' : (w.src === 'reshte' ? ' (شاخص رشته)' : '')) : '—') + '</td><td>' + E(w.ratio || '') + '</td><td class="res">' + (w.amt == null ? '—' : fmtM(w.amt)) + '</td><td class="res">' + (w.B == null ? '—' : fmtQ(w.B)) + '</td><td class="res">' + (w.A == null ? '—' : fmtQ(w.A)) + '</td><td class="res">' + kTxt(w.kk, A) + '</td><td class="res">' + (w.adj == null ? '—' : fmtM(w.adj)) + '</td></tr>';
       }).join('');
       return head + qrows;
     }).join('');
@@ -6446,22 +6471,38 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       }
       secs.push(repSection(p, d, 'ریز متره', sub, tblHtml(['ردیف', 'کد', 'شرح', 'شرح عملیات / محل', 'تعداد', 'طول', 'عرض', 'ارتفاع', 'وزن', 'جزئی', 'ملاحظات'], rr)));
     }
-    var mK = {}, mP = {}; (dd.rows || []).forEach(function (r) { if (!r.code) return; var mm = (d.type === 'emp' && r.pk) ? mP : mK; mm[r.code] = r6((mm[r.code] || 0) + partial(r)); });
-    var mAll = {}; Object.keys(mK).forEach(function (c) { mAll[c] = 1; }); Object.keys(mP).forEach(function (c) { mAll[c] = 1; });
-    var tot = 0, srn = 0;
-    var sr = Object.keys(mAll).map(function (code) { var sn = (dd.snap || {})[code] || {}, out = '';
-      if (code in mK) { var amt = Math.round(mK[code] * (sn.price || 0)); tot += amt;
-        out += '<tr>' + td(fmtQ(++srn), 1) + td(E(BANKS[sn.bank] || ''), 1) + td(E(code)) + td(E(sn.desc || '')) + td(fmtQ(mK[code]), 1) + td(fmtM(sn.price || 0), 1) + td(fmtM(amt), 1) + '</tr>'; }
-      if (code in mP) { var amt2 = Math.round(mP[code] * (sn.price || 0)); tot += amt2;
-        out += '<tr>' + td(fmtQ(++srn), 1) + td(E(BANKS[sn.bank] || ''), 1) + td(E(code)) + td(E((sn.desc || '') + ' (مصالح پایکار)')) + td(fmtQ(mP[code]), 1) + td(fmtM(sn.price || 0), 1) + td(fmtM(amt2), 1) + '</tr>'; }
-      return out; }).join('') +
-      '<tr>' + td('', 1) + td('', 1) + td('<b>جمع</b>') + td('') + td('', 1) + td('', 1) + td('<b>' + fmtM(tot) + '</b>', 1) + '</tr>';
-    var khol = tblHtml(['ردیف', 'رشته', 'کد', 'شرح', 'مقدار کل', 'بهای واحد (ریال)', 'مبلغ (ریال)'], sr);
+    var khol = '';
     if (dd.lump) {
-      var segs = lumpSegs(dd, p), SS = function (k) { return segs.reduce(function (s, x) { return s + x[k]; }, 0); };
-      khol += '<h4 style="margin:.8rem 0 .3rem">روکش مالی به تفکیک پله‌های قیمتی قرارداد</h4>' + tblHtml(['پله (از ٪ تا ٪)', 'قیمت واحد (ریال)', 'مبلغ پله', 'تا صورت‌وضعیت قبل', 'پیشرفت این دوره ٪', 'مبلغ این صورت‌وضعیت', 'تجمعی', 'مانده'],
-        segs.map(function (x) { return '<tr>' + td(fmtQ(x.from) + ' تا ' + fmtQ(x.to), 1) + td(fmtM(x.rate), 1) + td(fmtM(x.tierAmt), 1) + td(fmtM(x.prevAmt), 1) + td(x.len ? fmtQ(x.len) : '—', 1) + td(fmtM(x.amt), 1) + td(fmtM(x.cumAmt), 1) + td(fmtM(x.remAmt), 1) + '</tr>'; }).join('') +
-        '<tr>' + td('<b>جمع قرارداد</b>', 1) + td('', 1) + td('<b>' + fmtM(SS('tierAmt')) + '</b>', 1) + td('<b>' + fmtM(SS('prevAmt')) + '</b>', 1) + td('', 1) + td('<b>' + fmtM(SS('amt')) + '</b>', 1) + td('<b>' + fmtM(SS('cumAmt')) + '</b>', 1) + td('<b>' + fmtM(SS('remAmt')) + '</b>', 1) + '</tr>');
+      /* خلاصه مترهٔ سرجمع فقط در سطح سربخش‌های WBS است؛ ردیف فعالیت و هرگونه مبلغ در این فرم نمی‌آید. */
+      var lumpBlocks = [], lumpSeen = {};
+      (dd.rows || []).forEach(function (r) {
+        var sn = (dd.snap || {})[r.code] || {}, key = sn.blk || '__all__';
+        if (!lumpSeen[key]) { lumpSeen[key] = 1; lumpBlocks.push({ key: key, title: key === '__all__' ? 'کل پروژه' : (sn.blkTitle || sn.desc || 'سربخش') }); }
+      });
+      if (!lumpBlocks.length) lumpBlocks.push({ key: '__all__', title: 'کل پروژه' });
+      var lumpSummaryRows = lumpBlocks.map(function (b0, i) {
+        var st;
+        if (b0.key === '__all__') {
+          var ww = (dd.rows || []).reduce(function (a, r) { return a + (((dd.snap || {})[r.code] || {}).w || 0); }, 0);
+          var pv = ww ? (dd.rows || []).reduce(function (a, r) { return a + (((dd.snap || {})[r.code] || {}).w || 0) * (r.prevc || 0); }, 0) / ww * 100 : 0;
+          var cu = ww ? (dd.rows || []).reduce(function (a, r) { return a + (((dd.snap || {})[r.code] || {}).w || 0) * (r.cum || 0); }, 0) / ww * 100 : 0;
+          st = { w: ww, prev: pv, cum: cu };
+        } else st = blkStat(dd, b0.key);
+        return '<tr>' + td(fmtQ(i + 1), 1) + td(E(b0.title)) + td(fmtQ(st.w || 0), 1) + td(fmtQ(st.prev || 0), 1) + td(fmtQ(r6((st.cum || 0) - (st.prev || 0))), 1) + td(fmtQ(st.cum || 0), 1) + '</tr>';
+      }).join('');
+      khol = tblHtml(['ردیف', 'سربخش', 'وزن ٪', 'پیشرفت قبلی ٪', 'پیشرفت این دوره ٪', 'پیشرفت تجمعی ٪'], lumpSummaryRows);
+    } else {
+      var mK = {}, mP = {}; (dd.rows || []).forEach(function (r) { if (!r.code) return; var mm = (d.type === 'emp' && r.pk) ? mP : mK; mm[r.code] = r6((mm[r.code] || 0) + partial(r)); });
+      var mAll = {}; Object.keys(mK).forEach(function (c) { mAll[c] = 1; }); Object.keys(mP).forEach(function (c) { mAll[c] = 1; });
+      var tot = 0, srn = 0;
+      var sr = Object.keys(mAll).map(function (code) { var sn = (dd.snap || {})[code] || {}, out = '';
+        if (code in mK) { var amt = Math.round(mK[code] * (sn.price || 0)); tot += amt;
+          out += '<tr>' + td(fmtQ(++srn), 1) + td(E(BANKS[sn.bank] || '')) + td(E(code)) + td(E(sn.desc || '')) + td(fmtQ(mK[code]), 1) + td(fmtM(sn.price || 0), 1) + td(fmtM(amt), 1) + '</tr>'; }
+        if (code in mP) { var amt2 = Math.round(mP[code] * (sn.price || 0)); tot += amt2;
+          out += '<tr>' + td(fmtQ(++srn), 1) + td(E(BANKS[sn.bank] || '')) + td(E(code)) + td(E((sn.desc || '') + ' (مصالح پایکار)')) + td(fmtQ(mP[code]), 1) + td(fmtM(sn.price || 0), 1) + td(fmtM(amt2), 1) + '</tr>'; }
+        return out; }).join('') +
+        '<tr>' + td('', 1) + td('', 1) + td('<b>جمع</b>') + td('') + td('', 1) + td('', 1) + td('<b>' + fmtM(tot) + '</b>', 1) + '</tr>';
+      khol = tblHtml(['ردیف', 'رشته', 'کد', 'شرح', 'مقدار کل', 'بهای واحد (ریال)', 'مبلغ (ریال)'], sr);
     }
     secs.push(repSection(p, d, 'خلاصه متره', sub, khol));
     if (d.type !== 'min') {
@@ -6474,7 +6515,14 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
             '<tr>' + td('اثر ضریب پایکار (' + fmtQ(spP.coef) + ')') + td(fmtM(spP.maliP - spP.netP), 1) + '</tr>'
             : '<tr>' + td('جمع مصالح پایکار') + td(fmtM(spP.maliP), 1) + '</tr>') : '') +
         '<tr>' + td('<b>مبلغ قابل پرداخت</b>') + td('<b>' + fmtM(spP ? spP.maliTotal : n.net) + '</b>', 1) + '</tr>';
-      secs.push(repSection(p, d, 'روکش مالی', sub, tblHtml(['شرح', 'مبلغ (ریال)'], fr)));
+      var frHTML = tblHtml(['شرح', 'مبلغ (ریال)'], fr);
+      if (dd.lump) {
+        var segs = lumpSegs(dd, p), SS = function (k) { return segs.reduce(function (s, x) { return s + x[k]; }, 0); };
+        var segRows = segs.map(function (x) { return '<tr>' + td(fmtQ(x.from) + ' تا ' + fmtQ(x.to), 1) + td(fmtM(x.rate), 1) + td(fmtM(x.tierAmt), 1) + td(fmtM(x.prevAmt), 1) + td(x.len ? fmtQ(x.len) : '—', 1) + td(fmtM(x.amt), 1) + td(fmtM(x.cumAmt), 1) + td(fmtM(x.remAmt), 1) + '</tr>'; }).join('') +
+          '<tr>' + td('<b>جمع قرارداد</b>', 1) + td('', 1) + td('<b>' + fmtM(SS('tierAmt')) + '</b>', 1) + td('<b>' + fmtM(SS('prevAmt')) + '</b>', 1) + td('', 1) + td('<b>' + fmtM(SS('amt')) + '</b>', 1) + td('<b>' + fmtM(SS('cumAmt')) + '</b>', 1) + td('<b>' + fmtM(SS('remAmt')) + '</b>', 1) + '</tr>';
+        frHTML += '<h4 style="margin:.8rem 0 .3rem">روکش مالی به تفکیک پله‌های قیمتی قرارداد</h4>' + tblHtml(['پله (از ٪ تا ٪)', 'قیمت واحد (ریال)', 'مبلغ پله', 'تا صورت‌وضعیت قبل', 'پیشرفت این دوره ٪', 'مبلغ این صورت‌وضعیت', 'تجمعی', 'مانده'], segRows);
+      }
+      secs.push(repSection(p, d, 'روکش مالی', sub, frHTML));
     }
     if (d.whDed && d.whDed.length) {
       var wsum = 0;
