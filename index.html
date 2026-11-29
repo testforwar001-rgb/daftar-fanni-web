@@ -5193,7 +5193,14 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     if (!a || a.v !== 3) { var old = a; a = p.adj = { v: 3, b: 0.95, kdec: 4, lag: 0, fb: true, baseY: 1404, baseQ: 3, plYear: 1404, months: null, monthsExt: null, start: '', idx: {}, img: {}, list: [], mode: 'fasli', reshte: '' }; if (old && (old.comps || old.a != null || old.per)) a.old = old; }
     if (!a.idx) a.idx = {}; if (!a.img) a.img = {}; if (!Array.isArray(a.list)) a.list = []; if (!a.mode) a.mode = 'fasli'; if (a.reshte == null) a.reshte = '';
     /* مهاجرت یک‌باره: تأخیر پیش‌فرض قدیمیِ یک فصل، به نگاشت هم‌دوره تبدیل می‌شود؛ علی‌الحساب فقط با نبود شاخص همان دوره انجام می‌شود. */
-    if (!a.qMapV2) { if (Number(a.lag) === 1) a.lag = 0; a.qMapV2 = 2; }
+    if (!a.qMapV2) { if (Number(a.lag) === 1) { a.legacyLag = 1; a.lag = 0; } a.qMapV2 = 3; }
+    else if (Number(a.qMapV2) === 2) {
+      /* نسخهٔ میانی قبلاً lag را صفر کرده بود؛ اگر سند قطعی قدیمی داریم، مقدار قبلی یک فصل را برای بازسازی همان سابقه نگه می‌داریم. */
+      var hasLegacyFinal = Array.isArray(a.list) && a.list.some(function (x) { return x && x.type === 'قطعی' && !x.periodLogicVersion; });
+      if (a.legacyLag == null && hasLegacyFinal) a.legacyLag = Number(a.lag) === 0 ? 1 : Number(a.lag);
+      if (Number(a.lag) === 1) a.lag = 0;
+      a.qMapV2 = 3;
+    }
     if (a.lag == null) a.lag = 0;
     return a; }
   /* جدول شاخص مؤثر هر فصل: بانک داخلی (df-fix52) رشته‌ای «*» ← بانک فصلی ← ورود دستی کاربر (اولویت با دستی؛ خانهٔ خالی دستی، مقدار بانک را نمی‌پوشاند) */
@@ -5206,8 +5213,8 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     if (A.fb !== false) { var best = null; for (var k in tb) { var pr = k.split('-').map(Number), n = pr[0] * 4 + pr[1]; if (tb[k] > 0 && n <= y * 4 + q && (!best || n > best.n)) best = { v: tb[k], y: pr[0], q: pr[1], n: n }; } if (best) return { v: best.v, y: best.y, q: best.q, prov: true }; }
     return null; }
   /* شاخص مؤثر هر سه‌ماهه را یک‌بار تعیین می‌کند تا دوره‌هایی که به یک شاخص منتشرشده می‌رسند، در یک ردیف تجمیع شوند. */
-  function idxForQuarter(A, bank, ch, q, tbT) {
-    var sh = qShift(q.y, q.q, A.lag || 0), a = idxAt(A, bank, ch, sh[0], sh[1]);
+  function idxForQuarter(A, bank, ch, q, tbT, lag) {
+    var sh = qShift(q.y, q.q, lag == null ? (A.lag || 0) : lag), a = idxAt(A, bank, ch, sh[0], sh[1]);
     if (tbT) {
       var a1 = idxAt(A, bank, '*', sh[0], sh[1]), a2 = idxAt(A, 'abn', '*', sh[0], sh[1]);
       if (a1 && a2) a = { v: (a1.v + a2.v) / 2, y: a1.y, q: a1.q, prov: a1.prov || a2.prov };
@@ -5215,11 +5222,12 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     }
     return a;
   }
-  function mergeQuartersByIndex(A, bank, ch, quarters, tbT) {
+  function mergeQuartersByIndex(A, bank, ch, quarters, tbT, lag) {
     var out = [], by = {};
     (quarters || []).forEach(function (q) {
-      var a = idxForQuarter(A, bank, ch, q, tbT), key = a ? 'i:' + qk(a.y, a.q) : 'm:' + qk(q.y, q.q), g = by[key];
-      if (!g) { g = { k: a ? qk(a.y, a.q) : q.k, y: a ? a.y : q.y, q: a ? a.q : q.q, days: 0, workPeriods: [], provisional: false }; by[key] = g; out.push(g); }
+      var sh = qShift(q.y, q.q, lag == null ? (A.lag || 0) : lag);
+      var a = idxForQuarter(A, bank, ch, q, tbT, lag), key = a ? 'i:' + qk(a.y, a.q) : 'm:' + qk(q.y, q.q), g = by[key];
+      if (!g) { g = { k: a ? qk(a.y, a.q) : q.k, y: a ? a.y : q.y, q: a ? a.q : q.q, days: 0, workPeriods: [], provisional: false, indexResolved: true, indexResult: a, lookupY: sh[0], lookupQ: sh[1] }; by[key] = g; out.push(g); }
       g.days += q.days;
       g.workPeriods.push({ y: q.y, q: q.q, days: q.days });
       if (a && a.prov) g.provisional = true;
@@ -5229,6 +5237,9 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   function docsLabel(sel) { var n = sel.map(function (d) { return d.no; }); if (n.length > 2 && sel.every(function (d, i) { return i === 0 || (Number(d.seq) || 0) === (Number(sel[i - 1].seq) || 0) + 1; })) return n[0] + ' تا ' + n[n.length - 1]; return n.join(' و '); }
   function adjCalc(p, it, docs) {
     var A = getAdj(p); docs = docs.slice().sort(function (a, b) { return (a.seq || 0) - (b.seq || 0); });
+    /* نسخهٔ محاسبه: اسناد قطعی قدیمی با جابه‌جایی قبلی حفظ می‌شوند؛ اسناد جدید و موقت از نگاشت جدید استفاده می‌کنند. */
+    var newPeriodLogic = Number(it.periodLogicVersion) >= 2 || it.type !== 'قطعی';
+    var calcLag = newPeriodLogic ? (Number(A.lag) || 0) : (A.legacyLag == null ? (Number(A.lag) || 0) : Number(A.legacyLag));
     var ver = it.ver || 'k', pver = it.pver || 'k', sel = docs.filter(function (d) { return (it.docIds || []).indexOf(d.id) >= 0; });
     var R = { it: it, sel: sel, ver: ver, pver: pver, groups: [], total: 0, byBank: {}, miss: 0, prov: 0, from: '', fromExcl: '', to: '', sp: null, prevDoc: null, ok: false, err: '', prevCum: 0, cum: 0 };
     if (!sel.length) { R.err = 'هیچ صورت‌وضعیتی انتخاب نشده است'; return R; }
@@ -5276,7 +5287,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
         tbT = {}; Object.keys(allK).forEach(function (k) { var v1 = t1[k], v2 = t2[k]; tbT[k] = (v1 > 0 && v2 > 0) ? (v1 + v2) / 2 : (v1 > 0 ? v1 : v2); }); }
       var mkRow = function (q, amt, srcDiff, ratio) {
         var w = { q: q, amt: amt, ratio: ratio || '', A: null, B: null, use: null, prov: false, kk: null, adj: null, src: 'fasl' };
-        if (R.sp && q) { var sh = qShift(q.y, q.q, A.lag || 0), uy = sh[0], uq = sh[1], a = idxForQuarter(A, bank, ch, q, tbT), bv = tb[qk(A.baseY, A.baseQ)];
+        if (R.sp && q) { var sh = qShift(q.y, q.q, calcLag), uy = q.lookupY == null ? sh[0] : q.lookupY, uq = q.lookupQ == null ? sh[1] : q.lookupQ, a = q.indexResolved ? q.indexResult : idxForQuarter(A, bank, ch, q, tbT, calcLag), bv = tb[qk(A.baseY, A.baseQ)];
           if (tbT) { bv = tbT[qk(A.baseY, A.baseQ)]; w.src = 'reshte'; }
           w.use = a ? { y: a.y, q: a.q } : { y: uy, q: uq }; w.A = a ? a.v : null; w.prov = !!(a && a.prov) || !!q.provisional; w.workPeriods = q.workPeriods || [{ y: q.y, q: q.q, days: q.days }]; w.B = bv > 0 ? bv : null;
           /* منبع شاخص: اگر جست‌وجوی صرفاً فصلی (با همان fb) در دورهٔ به‌کاررفته یا مبنا خالی است ولی مقدار مؤثر از سری رشته‌ای «*» آمده، src='reshte' است (مثل تجهیز که شاخص فصلی ندارد) */
@@ -5289,7 +5300,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       /* ردیف‌های متصل به پایکارِ قبلی: مبلغ‌شان از شکافت عادی دورهٔ این تعدیل بیرون می‌آید و روی دورهٔ سند مبدأ شکافته می‌شود */
       var linkParts = mo ? [] : (linkDiff[key] || []).map(function (part) { var L = null, li = -1; docs.forEach(function (dd, ix) { if (dd.id === part.from) { L = dd; li = ix; } }); return L ? { amt: part.amt, L: L, li: li } : null; }).filter(Boolean);
       var linkTot = linkParts.reduce(function (s, x) { return s + x.amt; }, 0), restDiff = diff - linkTot;
-      var qs = R.sp ? mergeQuartersByIndex(A, bank, ch, R.sp.quarters, tbT) : [null], rest = restDiff;
+      var qs = R.sp ? (newPeriodLogic ? mergeQuartersByIndex(A, bank, ch, R.sp.quarters, tbT, calcLag) : R.sp.quarters) : [null], rest = restDiff;
       qs.forEach(function (q, i) {
         var isLast = i === qs.length - 1, amt = R.sp ? (isLast ? rest : Math.round(restDiff * q.days / R.sp.T)) : null; if (R.sp && !isLast) rest -= amt;
         mkRow(q, amt, restDiff, R.sp ? q.days + ':' + R.sp.T : '');
@@ -5300,7 +5311,8 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
         var spL = fxL ? qSplit(fxL, part.L.date ? (addDay(part.L.date, 0) || part.L.date) : '') : null;
         if (!spL) { var w0 = mkRow(null, part.amt, part.amt, ''); if (w0) w0.link = part.L.no || ''; return; }
         var restL = part.amt;
-        spL.quarters.forEach(function (q, i) {
+        var spLQs = newPeriodLogic ? mergeQuartersByIndex(A, bank, ch, spL.quarters, tbT, calcLag) : spL.quarters;
+        spLQs.forEach(function (q, i) {
           var isLast = i === spL.quarters.length - 1, amt = isLast ? restL : Math.round(part.amt * q.days / spL.T); if (!isLast) restL -= amt;
           var w = mkRow(q, amt, part.amt, q.days + ':' + spL.T); if (w) w.link = part.L.no || '';
         });
@@ -6409,7 +6421,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     dlg.querySelector('#ajOk').onclick = function () {
       var ids = []; dlg.querySelectorAll('[data-did]:checked').forEach(function (c) { ids.push(c.dataset.did); });
       if (!ids.length) { T('دست‌کم یک صورت‌وضعیت را انتخاب کنید.', 1); return; }
-      var it = { id: nid('sva'), no: dlg.querySelector('#ajNo').value.trim() || String(no), type: dlg.querySelector('#ajType').value, docIds: ids, ver: dlg.querySelector('#ajVer').value, pver: dlg.querySelector('#ajPver').value, from: dlg.querySelector('#ajFrom').value.trim(), to: dlg.querySelector('#ajTo').value.trim(), prev: null, man: {} };
+      var it = { id: nid('sva'), no: dlg.querySelector('#ajNo').value.trim() || String(no), type: dlg.querySelector('#ajType').value, periodLogicVersion: 2, docIds: ids, ver: dlg.querySelector('#ajVer').value, pver: dlg.querySelector('#ajPver').value, from: dlg.querySelector('#ajFrom').value.trim(), to: dlg.querySelector('#ajTo').value.trim(), prev: null, man: {} };
       A.list.push(it); SV(); dlg.close(); S.adjSel = it.id; adjPage();
     };
     dlg.showModal();
