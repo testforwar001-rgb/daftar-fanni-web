@@ -5193,7 +5193,14 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     if (!a || a.v !== 3) { var old = a; a = p.adj = { v: 3, b: 0.95, kdec: 4, lag: 0, fb: true, baseY: 1404, baseQ: 3, plYear: 1404, months: null, monthsExt: null, start: '', idx: {}, img: {}, list: [], mode: 'fasli', reshte: '' }; if (old && (old.comps || old.a != null || old.per)) a.old = old; }
     if (!a.idx) a.idx = {}; if (!a.img) a.img = {}; if (!Array.isArray(a.list)) a.list = []; if (!a.mode) a.mode = 'fasli'; if (a.reshte == null) a.reshte = '';
     /* مهاجرت یک‌باره: تأخیر پیش‌فرض قدیمیِ یک فصل، به نگاشت هم‌دوره تبدیل می‌شود؛ علی‌الحساب فقط با نبود شاخص همان دوره انجام می‌شود. */
-    if (!a.qMapV2) { if (Number(a.lag) === 1) { a.legacyLag = 1; a.lag = 0; } a.qMapV2 = 2; }
+    if (!a.qMapV2) { if (Number(a.lag) === 1) { a.legacyLag = 1; a.lag = 0; } a.qMapV2 = 3; }
+    else if (Number(a.qMapV2) === 2) {
+      /* نسخهٔ میانی قبلاً lag را صفر کرده بود؛ اگر سند قطعی قدیمی داریم، مقدار قبلی یک فصل را برای بازسازی همان سابقه نگه می‌داریم. */
+      var hasLegacyFinal = Array.isArray(a.list) && a.list.some(function (x) { return x && x.type === 'قطعی' && !x.periodLogicVersion; });
+      if (a.legacyLag == null && hasLegacyFinal) a.legacyLag = Number(a.lag) === 0 ? 1 : Number(a.lag);
+      if (Number(a.lag) === 1) a.lag = 0;
+      a.qMapV2 = 3;
+    }
     if (a.lag == null) a.lag = 0;
     return a; }
   /* جدول شاخص مؤثر هر فصل: بانک داخلی (df-fix52) رشته‌ای «*» ← بانک فصلی ← ورود دستی کاربر (اولویت با دستی؛ خانهٔ خالی دستی، مقدار بانک را نمی‌پوشاند) */
