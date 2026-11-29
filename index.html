@@ -13651,4 +13651,134 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
 })();
 </script>
 
+<script id="df-fix90">
+/* df-fix90 — پشتیبان بیرونی: داده‌ها در حافظهٔ مرورگر (IndexedDB/localStorage) ذخیره می‌شوند و «پاک کردن کش/داده‌ی سایت» همه‌ی آن‌ها را با پشتیبان‌های خودکار داخلی می‌برد.
+   این لایه یک فایل واقعی روی دستگاه نگه می‌دارد (File System Access API) یا یادآوری دانلود می‌دهد، و در صورت خالی بودن داده‌ها نوار بازیابی نشان می‌دهد. */
+(function () {
+  'use strict';
+  var XDB = 'df_extbk', XS = 'h', FSA = typeof window.showSaveFilePicker === 'function';
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function fa(n) { return String(n).replace(/\d/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[d]; }); }
+  function ready() { try { return typeof db !== 'undefined' && db && Array.isArray(db.contracts); } catch (e) { return false; } }
+  function hasData() { try { return !!((db.projects && db.projects.length) || (db.contracts && db.contracts.length) || (db.contractors && db.contractors.length)); } catch (e) { return false; } }
+  function note(t, bad) { try { toast(t, bad ? 1 : 0); } catch (e) { } }
+  function hsh(s) { var h = 5381; for (var i = 0; i < s.length; i += 7) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return s.length + ':' + h; }
+  function openX() { return new Promise(function (res, rej) { var r = indexedDB.open(XDB, 1); r.onupgradeneeded = function () { r.result.createObjectStore(XS); }; r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; }); }
+  function xGet() { return openX().then(function (d) { return new Promise(function (res) { var r = d.transaction(XS).objectStore(XS).get('h'); r.onsuccess = function () { res(r.result || null); }; r.onerror = function () { res(null); }; }); }).catch(function () { return null; }); }
+  function xSet(h) { return openX().then(function (d) { return new Promise(function (res) { var t = d.transaction(XS, 'readwrite'); t.objectStore(XS).put(h, 'h'); t.oncomplete = function () { res(1); }; t.onerror = function () { res(0); }; }); }).catch(function () { return 0; }); }
+  async function payload() {
+    var idb = {}, ls = {};
+    for (var i = 0; i < db.contracts.length; i++) { var c = db.contracts[i]; var d = await idbDump('surat-yar-' + c.id); if (d && Object.keys(d).length) idb[c.id] = d; }
+    kvKeys('office_analysis_v2_').forEach(function (k) { ls[k] = kvGet(k); });
+    techFlush();
+    var files = await filesDump();
+    return JSON.stringify({ format: 'daftar-fani-v14', at: new Date().toISOString(), by: (typeof userName === 'function' ? userName() : ''), db: db, ls: ls, idb: idb, files: files });
+  }
+  function dlFile(name, text) { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 800); }
+  var handle = null, lastSig = lsGet('df_x_sig') || '', busy = false, state = 'none'; /* none | ok | need-perm | error */
+  async function perm(h, ask) {
+    try { var o = { mode: 'readwrite' }; if (await h.queryPermission(o) === 'granted') return true; if (ask && await h.requestPermission(o) === 'granted') return true; } catch (e) { }
+    return false;
+  }
+  async function writeNow(force) {
+    if (busy || !ready() || !hasData()) return false;   /* هرگز با داده‌ی خالی روی فایل خوب نمی‌نویسد */
+    busy = true;
+    try {
+      var cur = hsh(JSON.stringify(db) + '|' + kvKeys('office_analysis_v2_').map(function (k) { return k + (kvGet(k) || '').length; }).join());
+      if (!force && cur === lastSig) return true;
+      if (!handle) return false;
+      if (!(await perm(handle, force))) { state = 'need-perm'; return false; }
+      var txt = await payload();
+      var w = await handle.createWritable(); await w.write(txt); await w.close();
+      lastSig = cur; lsSet('df_x_sig', cur); lsSet('df_x_at', String(Date.now())); state = 'ok'; return true;
+    } catch (e) { state = 'error'; return false; } finally { busy = false; paint(); }
+  }
+  async function chooseFile() {
+    if (!ready()) return;
+    if (!hasData()) { note('هنوز داده‌ای برای پشتیبان‌گیری وجود ندارد.', 1); return; }
+    try {
+      var h = await window.showSaveFilePicker({ suggestedName: 'دفتر-فنی-پشتیبان-خودکار.json', types: [{ description: 'پشتیبان دفتر فنی', accept: { 'application/json': ['.json'] } }] });
+      handle = h; await xSet(h); lastSig = '';
+      if (await writeNow(true)) note('فایل پشتیبان خودکار فعال شد؛ با هر تغییر به‌روز می‌شود.'); else note('نوشتن در فایل ناموفق بود.', 1);
+    } catch (e) { /* انصراف */ }
+  }
+  async function manualDownload() {
+    try { var txt = await payload(); dlFile('پشتیبان-دفتر-فنی-' + new Date().toISOString().slice(0, 10) + '.json', txt); lsSet('df_x_dl', String(Date.now())); lsSet('df_x_dlsig', hsh(JSON.stringify(db))); note('فایل پشتیبان دریافت شد. آن را در جای امن نگه دارید.'); } catch (e) { note('پشتیبان‌گیری ناموفق بود.', 1); }
+    paint();
+  }
+  function pickRestore() {
+    var i = document.getElementById('dfx-rf');
+    if (!i) { i = document.createElement('input'); i.type = 'file'; i.id = 'dfx-rf'; i.accept = '.json,application/json'; i.hidden = true; i.onchange = function () { restoreFile(i); }; document.body.appendChild(i); }
+    i.click();
+  }
+  function ago(ms) { if (!ms) return 'هرگز'; var m = Math.round((Date.now() - ms) / 60000); if (m < 1) return 'هم‌اکنون'; if (m < 60) return fa(m) + ' دقیقه پیش'; var h = Math.round(m / 60); if (h < 48) return fa(h) + ' ساعت پیش'; return fa(Math.round(h / 24)) + ' روز پیش'; }
+  /* ——— نوار بالای صفحه ——— */
+  function bar() {
+    var b = document.getElementById('dfx-bar');
+    if (!b) { b = document.createElement('div'); b.id = 'dfx-bar'; b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99998;border-radius:10px;padding:8px 12px;font-size:.85rem;display:none;gap:8px;align-items:center;flex-wrap:wrap;direction:rtl;box-shadow:0 2px 12px rgba(0,0,0,.3)'; document.body.appendChild(b); }
+    return b;
+  }
+  function show(html, color, acts) {
+    var b = bar(); b.style.display = 'flex'; b.style.background = color; b.style.color = '#fff'; b.innerHTML = '<span style="flex:1;min-width:200px">' + html + '</span>';
+    acts.forEach(function (a) { var x = document.createElement('button'); x.className = 'btn'; x.type = 'button'; x.textContent = a[0]; x.onclick = a[1]; b.appendChild(x); });
+  }
+  function hide() { var b = document.getElementById('dfx-bar'); if (b) b.style.display = 'none'; }
+  var emptyShown = false;
+  function paint() {
+    try {
+      if (!ready()) return;
+      var st = document.getElementById('dfx-status'); if (st) st.innerHTML = statusHtml();
+      if (!hasData()) {
+        if (lsGet('df_x_at') || lsGet('df_x_dl') || lsGet('df_build')) { show('⚠ اطلاعاتی در این مرورگر یافت نشد (احتمالاً کش/داده‌ی سایت پاک شده است). برای بازگرداندن، آخرین فایل پشتیبان را انتخاب کنید.', '#b3261e', [['بازیابی از فایل پشتیبان', pickRestore]]); emptyShown = true; return; }
+        hide(); return;
+      }
+      if (emptyShown) { emptyShown = false; hide(); }
+      if (FSA) {
+        if (!handle) { if ((Date.now() - (+lsGet('df_x_ask') || 0)) > 864e5 * 3 || !lsGet('df_x_ask')) show('داده‌های شما فقط داخل مرورگر است و با پاک کردن کش از بین می‌رود. یک فایل پشتیبان خودکار روی دستگاه فعال کنید.', '#8a5a00', [['فعال‌سازی', chooseFile], ['بعداً', function () { lsSet('df_x_ask', String(Date.now())); hide(); }]]); }
+        else if (state === 'need-perm') show('برای ادامه‌ی پشتیبان‌گیری خودکار، اجازه‌ی نوشتن در فایل را تأیید کنید.', '#8a5a00', [['تأیید', function () { writeNow(true).then(function (ok) { if (ok) hide(); }); }]]);
+        else if (state === 'error') show('نوشتن در فایل پشتیبان ناموفق بود.', '#b3261e', [['دانلود دستی', manualDownload], ['انتخاب فایل جدید', chooseFile]]);
+        else hide();
+      } else {
+        var dl = +lsGet('df_x_dl') || 0, changed = hsh(JSON.stringify(db)) !== lsGet('df_x_dlsig');
+        if (changed && (Date.now() - dl) > 864e5) show('آخرین فایل پشتیبان: ' + ago(dl) + '. این مرورگر پشتیبان خودکار روی فایل را پشتیبانی نمی‌کند؛ لطفاً فایل را دریافت کنید.', '#8a5a00', [['دریافت فایل پشتیبان', manualDownload], ['بعداً', function () { lsSet('df_x_dl', String(Date.now() - 864e5 + 36e5 * 6)); hide(); }]]);
+        else hide();
+      }
+    } catch (e) { }
+  }
+  function statusHtml() {
+    var s = '<b>پشتیبان بیرونی:</b> ';
+    if (FSA) s += handle ? (state === 'ok' ? 'فعال؛ آخرین نوشتن ' + ago(+lsGet('df_x_at')) : state === 'need-perm' ? 'نیازمند تأیید اجازه' : state === 'error' ? 'خطا' : 'فعال') : 'غیرفعال';
+    else s += 'خودکار پشتیبانی نمی‌شود؛ آخرین دانلود: ' + ago(+lsGet('df_x_dl'));
+    return s;
+  }
+  setInterval(function () {
+    try {
+      var hs = document.querySelectorAll('.panel h3');
+      for (var i = 0; i < hs.length; i++) {
+        if (hs[i].textContent.indexOf('اطلاعات و پشتیبان‌گیری') < 0) continue;
+        var p = hs[i].parentNode; if (p.querySelector('#dfx-box')) continue;
+        var bx = document.createElement('div'); bx.id = 'dfx-box'; bx.style.cssText = 'margin-top:10px;padding:8px;border:1px dashed var(--border,#999);border-radius:8px';
+        bx.innerHTML = '<p style="margin:0 0 6px;font-size:.85rem">⚠ داده‌ها داخل مرورگر ذخیره می‌شوند؛ «پاک کردن کش/داده‌ی سایت» همه‌ی آن‌ها و پشتیبان‌های خودکار داخلی را حذف می‌کند. برای اطمینان یک فایل بیرونی نگه دارید.</p><div id="dfx-status" style="font-size:.85rem;margin-bottom:6px">' + statusHtml() + '</div><div class="row"></div>';
+        var row = bx.lastChild;
+        var add = function (t, f) { var x = document.createElement('button'); x.className = 'btn'; x.type = 'button'; x.textContent = t; x.onclick = f; row.appendChild(x); };
+        if (FSA) add(handle ? '📁 تغییر فایل پشتیبان خودکار' : '📁 فعال‌سازی فایل پشتیبان خودکار', chooseFile);
+        if (FSA && handle) add('ذخیره‌ی همین حالا', function () { writeNow(true).then(function (ok) { note(ok ? 'در فایل پشتیبان ذخیره شد.' : 'ذخیره ناموفق بود.', !ok); }); });
+        add('⬇ دریافت فایل پشتیبان کامل', manualDownload);
+        p.appendChild(bx);
+      }
+    } catch (e) { }
+  }, 1200);
+  /* ——— راه‌اندازی ——— */
+  (async function () {
+    try { if (navigator.storage && navigator.storage.persist) { var pr = await navigator.storage.persisted(); if (!pr) await navigator.storage.persist(); } } catch (e) { }
+    if (FSA) { handle = await xGet(); if (handle) { state = (await perm(handle, false)) ? 'ok' : 'need-perm'; } }
+    var n = 0, t = setInterval(function () { n++; if (ready()) { clearInterval(t); paint(); } else if (n > 120) clearInterval(t); }, 500);
+    setInterval(function () { if (handle && ready()) writeNow(false); paint(); }, 15000);
+    addEventListener('pagehide', function () { if (handle && state === 'ok') writeNow(false); });
+  })();
+  window.DFX = { choose: chooseFile, write: writeNow, download: manualDownload };
+})();
+</script>
+
 </body></html>
