@@ -246,7 +246,7 @@ input,select,textarea{max-width:100%}
    if(iv==null){if(lv!=null){C[k]=lv;pend[k]=1}}
    else if(lv!=null&&lv!==iv&&(()=>{const ss=localStorage.getItem('df_sig_'+k);return ss!==null&&ss!==sig(lv)})()){C[k]=lv;pend[k]=1}   /* localStorage خارج از این لایه تغییر کرده (نسخهٔ قدیمی‌تر برنامه) */
    else C[k]=iv}
-  window.__kvInfo.mode='idb';try{await flush()}catch(e){}try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}
+  window.__kvInfo.mode='idb';try{await flush()}catch(e){}try{if(navigator.storage&&navigator.storage.persist){const p=navigator.storage.persist();if(p&&p.catch)p.catch(()=>{})}}catch(e){}
  }catch(e){window.__kvInfo.mode='localStorage';window.__kvInfo.err=1}go()})();
 })();
 
