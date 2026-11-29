@@ -237,7 +237,7 @@ input,select,textarea{max-width:100%}
  window.kvFlush=flush;
  window.kvUsage=async()=>{let ls=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);ls+=(k.length+(localStorage.getItem(k)||'').length)*2}}catch(e){}let est=null;try{est=await navigator.storage.estimate()}catch(e){}return{ls,lsLimit:5*1024*1024,idb:window.__kvInfo.mode==='idb',usage:est&&est.usage,quota:est&&est.quota}};
  addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush()});
- const go=()=>{const m=document.getElementById('__main');if(!m||window.__mainRan)return;window.__mainRan=1;const s=document.createElement('script');s.textContent=m.textContent;document.head.appendChild(s)};
+ const go=()=>{if(window.__mainRan)return;if(document.readyState==='loading'){if(!go.w){go.w=1;document.addEventListener('readystatechange',()=>{if(document.readyState!=='loading')go()})}return}const m=document.getElementById('__main');if(!m)return;window.__mainRan=1;const s=document.createElement('script');s.textContent=m.textContent;document.head.appendChild(s)};
  const t=setTimeout(go,3000);
  (async()=>{try{
   DB=await new Promise((res,rej)=>{const q=indexedDB.open('df_kv',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);q.onblocked=()=>rej(new Error('blocked'))});
