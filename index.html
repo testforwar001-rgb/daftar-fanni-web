@@ -5313,7 +5313,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
         var restL = part.amt;
         var spLQs = newPeriodLogic ? mergeQuartersByIndex(A, bank, ch, spL.quarters, tbT, calcLag) : spL.quarters;
         spLQs.forEach(function (q, i) {
-          var isLast = i === spL.quarters.length - 1, amt = isLast ? restL : Math.round(part.amt * q.days / spL.T); if (!isLast) restL -= amt;
+          var isLast = i === spLQs.length - 1, amt = isLast ? restL : Math.round(part.amt * q.days / spL.T); if (!isLast) restL -= amt;
           var w = mkRow(q, amt, part.amt, q.days + ':' + spL.T); if (w) w.link = part.L.no || '';
         });
       });
