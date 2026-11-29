@@ -1,17 +1,16 @@
 {
-  "name": "دفتر فنی",
-  "short_name": "دفتر فنی",
-  "description": "سامانه مدیریت پروژه‌های عمرانی",
-  "lang": "fa",
-  "dir": "rtl",
-  "start_url": "./",
-  "scope": "./",
-  "display": "standalone",
-  "background_color": "#fdf3e7",
-  "theme_color": "#c2410c",
-  "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  "name":"دفتر فنی",
+  "short_name":"دفتر فنی",
+  "description":"سامانه یکپارچه دفتر فنی پروژه‌های عمرانی",
+  "lang":"fa",
+  "dir":"rtl",
+  "start_url":"./",
+  "scope":"./",
+  "display":"standalone",
+  "background_color":"#f8fafc",
+  "theme_color":"#1e3a8a",
+  "icons":[
+    {"src":"icon-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png"}
   ]
 }
