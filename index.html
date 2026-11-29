@@ -3872,18 +3872,49 @@ table.mb-grid .op-in{min-width:150px}
   function reshteOf(code) { var b = bankItem(code); if (b) return b.reshte; var s = starItem(code); if (s) return s.reshte || ''; return ''; }
   function listPrice(code) { var b = bankItem(code); if (b) return b.price; var s = starItem(code); if (s) return num(s.price); return 0; }
 
-  /* تابع کامپایل‌شدهٔ هر فرمول یک بار ساخته و کش می‌شود (به‌جای کامپایل در هر ردیف).
-     اعتبارسنجی و پیش‌فرض‌ها (خالی: N/X/Y/Z برابر ۱ و W برابر ۰) عیناً مثل قبل است و نتیجهٔ حسابی همان است. */
-  var _evalCache = {};
-  function evalRow(r) {
-    var f = String(r.formula || 'N*X*Y*Z+W').toUpperCase().replace(/\s+/g, '');
-    if (!/^[NX YZW0-9.+\-*/()]+$/.test(f)) return 0;
-    var fn = _evalCache[f];
-    if (fn === undefined) { try { fn = _evalCache[f] = Function('N', 'X', 'Y', 'Z', 'W', 'return (' + f + ')'); } catch (e) { fn = _evalCache[f] = null; } }
-    if (!fn) return 0;
-    function v(L) { var x = r[L]; var n = (x === '' || x == null) ? (L === 'W' ? 0 : 1) : num(x); return isFinite(n) ? n : 0; }
-    try { var out = fn(v('N'), v('X'), v('Y'), v('Z'), v('W')); return isFinite(out) ? out : 0; } catch (e) { return 0; }
+  /* نوع مترهٔ صریح؛ ردیف‌های قدیمی بدون formulaType به‌صورت custom و با فرمول قبلی حفظ می‌شوند. */
+  var METER_MODES = {
+    count: { label: 'تعداد', expr: 'N', fields: ['N'] },
+    linear: { label: 'طولی', expr: 'N*X', fields: ['N','X'] },
+    area: { label: 'مساحت', expr: 'N*X*Y', fields: ['N','X','Y'] },
+    volume: { label: 'حجم', expr: 'N*X*Y*Z', fields: ['N','X','Y','Z'] },
+    weight: { label: 'وزن', expr: 'N*W', fields: ['N','W'] },
+    custom: { label: 'فرمول دلخواه', expr: '', fields: [] }
+  };
+  function meterNumber(v) {
+    if (v === '' || v == null) return null;
+    try { var n = typeof pn === 'function' ? pn(v) : Number(String(v).replace(/[۰-۹]/g, function(c){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)}).replace(/٫/g,'.').replace(/[٬,\s]/g,'')); return isFinite(n) ? n : null; }
+    catch (e) { return null; }
   }
+  function meterMissing(r) {
+    var m=METER_MODES[String(r && r.formulaType || 'custom')];
+    return !m || !m.fields.length ? [] : m.fields.filter(function(k){return meterNumber(r[k])===null;});
+  }
+  window.DF_METER_QTY = window.DF_METER_QTY || function (r) {
+    if (!r) return 0;
+    var mode = String(r.formulaType || 'custom'), def = METER_MODES[mode];
+    if (def && mode !== 'custom') {
+      var vals = {};
+      for (var i=0;i<def.fields.length;i++) {
+        var k=def.fields[i], v=meterNumber(r[k]);
+        if (v === null) return 0;
+        vals[k]=v;
+      }
+      if (mode==='count') return vals.N;
+      if (mode==='linear') return vals.N*vals.X;
+      if (mode==='area') return vals.N*vals.X*vals.Y;
+      if (mode==='volume') return vals.N*vals.X*vals.Y*vals.Z;
+      if (mode==='weight') return vals.N*vals.W;
+    }
+    var f = String(r.formula || 'N*X*Y*Z+W').toUpperCase().replace(/\s+/g, '');
+    if (!/^[NXYZW0-9.+\-*/() ]+$/.test(f)) return 0;
+    var fn;
+    try { fn = Function('N','X','Y','Z','W','return ('+f+')'); } catch (e) { return 0; }
+    function legacy(k) { var x=r[k], n=(x===''||x==null)?(k==='W'?0:1):meterNumber(x); return n===null?0:n; }
+    try { var out=fn(legacy('N'),legacy('X'),legacy('Y'),legacy('Z'),legacy('W')); return isFinite(out)?out:0; } catch(e) { return 0; }
+  };
+  function modeExpr(r) { var m=METER_MODES[String(r && r.formulaType || 'custom')]; return m && m.expr ? m.expr.replace(/\*/g,'×') : String(r && r.formula || 'N*X*Y*Z+W'); }
+  function evalRow(r) { return window.DF_METER_QTY ? window.DF_METER_QTY(r) : 0; }
   function aggEst() { /* تجمیع متره → برآورد: هر کد+ف/ج فقط یک بار */
     var d = D(); if (!d) return [];
     var map = {}, order = [];
@@ -3987,7 +4018,7 @@ table.mb-grid .op-in{min-width:150px}
     var cols = MB.cols;
     var selR = selMetreRow();
     var rowTr = function (r, i) {
-      var res = evalRow(r);
+      var missing = meterMissing(r), res = evalRow(r);
       return '<tr data-rid="' + r.id + '"' + (r.id === MB.selId ? ' class="sel"' : '') + ' onclick="MB10.mSelRow(\'' + r.id + '\')">' +
         '<td><input type="checkbox" class="mb-sel" data-id="' + r.id + '" onchange="MB10.mCountSel()"></td>' +
         '<td>' + (i + 1) + '</td>' +
@@ -4000,8 +4031,9 @@ table.mb-grid .op-in{min-width:150px}
         (cols.Y ? '<td><input type="text" class="num" value="' + E(r.Y == null ? '' : r.Y) + '" onchange="MB10.mF(\'' + r.id + '\',\'Y\',this)"></td>' : '') +
         (cols.Z ? '<td><input type="text" class="num" value="' + E(r.Z == null ? '' : r.Z) + '" onchange="MB10.mF(\'' + r.id + '\',\'Z\',this)"></td>' : '') +
         (cols.W ? '<td><input type="text" class="num" value="' + E(r.W == null ? '' : r.W) + '" onchange="MB10.mF(\'' + r.id + '\',\'W\',this)"></td>' : '') +
-        (cols.formula ? '<td><input type="text" class="num" style="min-width:86px" value="' + E(r.formula || 'N*X*Y*Z+W') + '" onchange="MB10.mF(\'' + r.id + '\',\'formula\',this)"></td>' : '') +
-        '<td class="res" id="mres-' + r.id + '">' + fmtQ(res) + '</td>' +
+        '<td><select aria-label="نوع متره" onchange="MB10.mF(\'' + r.id + '\',\'formulaType\',this)">' + Object.keys(METER_MODES).map(function(k){return '<option value="' + k + '" ' + (String(r.formulaType || 'custom')===k?'selected':'') + '>' + E(METER_MODES[k].label) + '</option>';}).join('') + '</select></td>' +
+        (cols.formula ? '<td>' + (String(r.formulaType || 'custom')==='custom' ? '<input type="text" class="num" style="min-width:86px" value="' + E(r.formula || 'N*X*Y*Z+W') + '" onchange="MB10.mF(\'' + r.id + '\',\'formula\',this)">' : '<span title="فرمول محاسبه">' + E(modeExpr(r)) + '</span>') + '</td>' : '') +
+        '<td class="res" id="mres-' + r.id + '" title="' + E(missing.length ? 'فیلدهای الزامی: ' + missing.join('، ') : '') + '" style="' + (missing.length ? 'color:#b91c1c;font-weight:700' : '') + '">' + (missing.length ? 'ناقص' : fmtQ(res)) + '</td>' +
         '<td>' + E(r.unit || '') + '</td>' +
         (cols.sec ? '<td><select onchange="MB10.mF(\'' + r.id + '\',\'sec\',this)"><option value="">—</option>' + d.sections.map(function (s) { return '<option value="' + s.id + '" ' + (r.sec === s.id ? 'selected' : '') + '>' + E(s.name) + '</option>'; }).join('') + '</select></td>' : '') +
         (cols.note ? '<td><input type="text" value="' + E(r.note || '') + '" onchange="MB10.mF(\'' + r.id + '\',\'note\',this)"></td>' : '') +
@@ -4057,7 +4089,7 @@ table.mb-grid .op-in{min-width:150px}
       '<label><input type="checkbox" ' + (MB.starOnly ? 'checked' : '') + ' onchange="MB10.mSetF(\'starOnly\',this.checked)"> فقط ستاره‌دارها</label>' +
       '</div>' +
       '<div class="mb-scroll"><table class="mb-grid"><thead><tr><th><input type="checkbox" onchange="MB10.mSelAll(this)"></th><th>ردیف</th><th>شماره ردیف</th><th>ف/ج</th><th>شرح عملیات</th><th>مرتبط</th>' +
-      (cols.N ? '<th>N</th>' : '') + (cols.X ? '<th>X</th>' : '') + (cols.Y ? '<th>Y</th>' : '') + (cols.Z ? '<th>Z</th>' : '') + (cols.W ? '<th>W</th>' : '') + (cols.formula ? '<th>فرمول</th>' : '') +
+      (cols.N ? '<th>تعداد (N)</th>' : '') + (cols.X ? '<th>طول (X)</th>' : '') + (cols.Y ? '<th>عرض (Y)</th>' : '') + (cols.Z ? '<th>ارتفاع (Z)</th>' : '') + (cols.W ? '<th>وزن/ضریب (W)</th>' : '') + '<th>نوع متره</th>' + (cols.formula ? '<th>فرمول</th>' : '') +
       '<th>حاصل</th><th>واحد</th>' + (cols.sec ? '<th>بخش</th>' : '') + (cols.note ? '<th>ملاحظات</th>' : '') + '<th></th></tr></thead><tbody id="mbGridBody">' +
       (firstTrs || '<tr><td colspan="20" style="text-align:center;padding:1rem" class="muted">هنوز ردیفی نیست — شماره ردیف را بالا بنویسید یا از فهرست‌بها انتخاب کنید.</td></tr>') +
       '</tbody></table></div>' +
@@ -4095,24 +4127,25 @@ table.mb-grid .op-in{min-width:150px}
     var it = resolveItem(code);
     if (!it && !silent) { T('ردیف «' + code + '» در فهرست‌بها یا ستاره‌دارها پیدا نشد؛ ردیف خالی ساخته شد — شرح عملیات را دستی بنویسید.', 1); }
     var _id = nid('mbr');
-    d.rows.push({ id: _id, code: code, desc: it ? (it.desc || '') : '', unit: it ? (it.unit || '') : '', fj: fj || 'ف', op: op || '', sec: '', N: '', X: '', Y: '', Z: '', W: '', formula: 'N*X*Y*Z+W', note: '' });
+    d.rows.push({ id: _id, code: code, desc: it ? (it.desc || '') : '', unit: it ? (it.unit || '') : '', fj: fj || 'ف', op: op || '', sec: '', N: '', X: '', Y: '', Z: '', W: '', formulaType: 'count', formula: 'N', note: '' });
     MB.selId = _id;
     SV(); metrePage();
   }
   G.mQuick = function () { var el = document.getElementById('mbQCode'); mAddByCode(el ? el.value : ''); };
-  G.mAddEmpty = function () { var d = D(); if (!d) return; d.rows.push({ id: nid('mbr'), code: '', desc: '', unit: '', fj: 'ف', op: '', sec: '', N: '', X: '', Y: '', Z: '', W: '', formula: 'N*X*Y*Z+W', note: '' }); SV(); metrePage(); };
+  G.mAddEmpty = function () { var d = D(); if (!d) return; d.rows.push({ id: nid('mbr'), code: '', desc: '', unit: '', fj: 'ف', op: '', sec: '', N: '', X: '', Y: '', Z: '', W: '', formulaType: 'count', formula: 'N', note: '' }); SV(); metrePage(); };
   G.mF = function (id, f, el) {
     var d = D(); if (!d) return; var r = d.rows.find(function (x) { return x.id === id; }); if (!r) return;
     r[f] = el.value;
+    if (f === 'formulaType' && METER_MODES[r.formulaType] && r.formulaType !== 'custom') r.formula = METER_MODES[r.formulaType].expr;
     if (f === 'code') { var it = resolveItem(el.value); if (it) { if (!r.desc) r.desc = it.desc || ''; if (!r.unit) r.unit = it.unit || ''; } }
     SV();
-    var c = document.getElementById('mres-' + id); if (c) c.textContent = fmtQ(evalRow(r));
+    var c = document.getElementById('mres-' + id); if (c) { var miss = meterMissing(r); c.textContent = miss.length ? 'ناقص' : fmtQ(evalRow(r)); c.title = miss.length ? 'فیلدهای الزامی: ' + miss.join('، ') : ''; c.style.color = miss.length ? '#b91c1c' : ''; c.style.fontWeight = miss.length ? '700' : ''; }
     if (MB.selId === id) { var _e1 = document.getElementById('mbStEst'); if (_e1) _e1.textContent = fmtQ(aggQtyFor(r.code, r.fj, '', false)); var _e2 = document.getElementById('mbStSec'); if (_e2) _e2.textContent = fmtQ(aggQtyFor(r.code, r.fj, r.sec, true)); }
-    if (f === 'code') metrePage();
+    if (f === 'code' || f === 'formulaType') metrePage();
   };
   G.mDel = function (id) { var d = D(); if (!d) return; d.rows = d.rows.filter(function (x) { return x.id !== id; }); SV(); metrePage(); };
   G.mDup = function (id) { var d = D(); if (!d) return; var i = d.rows.findIndex(function (x) { return x.id === id; }); if (i < 0) return; var c = JSON.parse(JSON.stringify(d.rows[i])); c.id = nid('mbr'); d.rows.splice(i + 1, 0, c); SV(); metrePage(); };
-  G.mIns = function (id) { var d = D(); if (!d) return; var i = d.rows.findIndex(function (x) { return x.id === id; }); if (i < 0) return; d.rows.splice(i + 1, 0, { id: nid('mbr'), code: '', desc: '', unit: '', fj: 'ف', op: '', sec: d.rows[i].sec || '', N: '', X: '', Y: '', Z: '', W: '', formula: 'N*X*Y*Z+W', note: '' }); SV(); metrePage(); };
+  G.mIns = function (id) { var d = D(); if (!d) return; var i = d.rows.findIndex(function (x) { return x.id === id; }); if (i < 0) return; d.rows.splice(i + 1, 0, { id: nid('mbr'), code: '', desc: '', unit: '', fj: 'ف', op: '', sec: d.rows[i].sec || '', N: '', X: '', Y: '', Z: '', W: '', formulaType: 'count', formula: 'N', note: '' }); SV(); metrePage(); };
   G.mMj = function (id) { var d = D(); if (!d) return; var r = d.rows.find(function (x) { return x.id === id; }); if (!r) return; r.mj = !r.mj; SV(); metrePage(); };
   G.mSelAll = function (chk) { document.querySelectorAll('.mb-sel').forEach(function (c) { c.checked = chk.checked; }); };
   G.mDelSel = function () {
@@ -4178,8 +4211,8 @@ table.mb-grid .op-in{min-width:150px}
   };
   G.mExcelOut = function () {
     var d = D(); if (!d) return;
-    var aoa = [['شماره ردیف', 'ف/ج', 'شرح عملیات', 'شرح آیتم', 'واحد', 'بخش', 'N', 'X', 'Y', 'Z', 'W', 'فرمول', 'حاصل', 'ملاحظات']];
-    d.rows.forEach(function (r) { aoa.push([r.code, r.fj || 'ف', r.op || '', r.desc || '', r.unit || '', secName(r.sec), r.N || '', r.X || '', r.Y || '', r.Z || '', r.W || '', r.formula || 'N*X*Y*Z+W', evalRow(r), r.note || '']); });
+    var aoa = [['شماره ردیف', 'ف/ج', 'شرح عملیات', 'شرح آیتم', 'واحد', 'بخش', 'N', 'X', 'Y', 'Z', 'W', 'نوع متره', 'فرمول', 'حاصل', 'ملاحظات']];
+    d.rows.forEach(function (r) { aoa.push([r.code, r.fj || 'ف', r.op || '', r.desc || '', r.unit || '', secName(r.sec), r.N || '', r.X || '', r.Y || '', r.Z || '', r.W || '', r.formulaType || 'custom', r.formula || 'N*X*Y*Z+W', evalRow(r), r.note || '']); });
     try { dl('متره.xlsx', makeXlsx([{ name: 'ریزمتره', aoa: aoa, widths: [14, 6, 46, 10, 14, 8, 8, 8, 8, 8, 16, 14, 24] }]), XLSX_T); T('فایل Excel آماده شد.'); } catch (e) { T('خطا در ساخت Excel: ' + e.message, 1); }
   };
   G.mExcelIn = function () {
@@ -4187,13 +4220,15 @@ table.mb-grid .op-in{min-width:150px}
     pickFile('.xlsx', async function (f) {
       try {
         var x = await readXlsx(await f.arrayBuffer()); var rows = x.sheets[x.names[0]] || []; var n = 0;
-        var _nw = String((rows[0] || [])[3] || '') === 'شرح آیتم';
-        var ix = _nw ? { op: 2, desc: 3, unit: 4, sec: 5, N: 6, X: 7, Y: 8, Z: 9, W: 10, f: 11, note: 13 } : { op: -1, desc: 2, unit: 3, sec: 4, N: 5, X: 6, Y: 7, Z: 8, W: 9, f: 10, note: 12 };
+        var hdr = rows[0] || [];
+        var _nw = String(hdr[3] || '') === 'شرح آیتم';
+        var _modeIdx = hdr.indexOf('نوع متره');
+        var ix = _nw ? { op: 2, desc: 3, unit: 4, sec: 5, N: 6, X: 7, Y: 8, Z: 9, W: 10, f: _modeIdx >= 0 ? 12 : 11, note: _modeIdx >= 0 ? 14 : 13 } : { op: -1, desc: 2, unit: 3, sec: 4, N: 5, X: 6, Y: 7, Z: 8, W: 9, f: _modeIdx >= 0 ? 11 : 10, note: _modeIdx >= 0 ? 13 : 12 };
         rows.slice(1).forEach(function (r) {
           var code = String(r[0] == null ? '' : r[0]).trim(); if (!code) return;
           var sec = null; if (r[ix.sec]) { sec = d.sections.find(function (sx) { return sx.name === String(r[ix.sec]).trim(); }); if (!sec) { sec = { id: nid('sec'), name: String(r[ix.sec]).trim() }; d.sections.push(sec); } }
           var it = resolveItem(code);
-          d.rows.push({ id: nid('mbr'), code: code, fj: ['ف', 'ج', '*'].indexOf(String(r[1] || 'ف').trim()) >= 0 ? String(r[1]).trim() : 'ف', op: ix.op >= 0 ? String(r[ix.op] || '') : '', desc: String(r[ix.desc] || (it ? it.desc : '') || ''), unit: String(r[ix.unit] || (it ? it.unit : '') || ''), sec: sec ? sec.id : '', N: r[ix.N] == null ? '' : r[ix.N], X: r[ix.X] == null ? '' : r[ix.X], Y: r[ix.Y] == null ? '' : r[ix.Y], Z: r[ix.Z] == null ? '' : r[ix.Z], W: r[ix.W] == null ? '' : r[ix.W], formula: String(r[ix.f] || 'N*X*Y*Z+W'), note: String(r[ix.note] || '') });
+          d.rows.push({ id: nid('mbr'), code: code, fj: ['ف', 'ج', '*'].indexOf(String(r[1] || 'ف').trim()) >= 0 ? String(r[1]).trim() : 'ف', op: ix.op >= 0 ? String(r[ix.op] || '') : '', desc: String(r[ix.desc] || (it ? it.desc : '') || ''), unit: String(r[ix.unit] || (it ? it.unit : '') || ''), sec: sec ? sec.id : '', N: r[ix.N] == null ? '' : r[ix.N], X: r[ix.X] == null ? '' : r[ix.X], Y: r[ix.Y] == null ? '' : r[ix.Y], Z: r[ix.Z] == null ? '' : r[ix.Z], W: r[ix.W] == null ? '' : r[ix.W], formulaType: _modeIdx >= 0 ? String(r[_modeIdx] || 'custom') : 'custom', formula: String(r[ix.f] || 'N*X*Y*Z+W'), note: String(r[ix.note] || '') });
           n++;
         });
         SV(); metrePage(); T(fmtQ(n) + ' ردیف از Excel وارد شد.');
@@ -4701,9 +4736,7 @@ table.mb-grid .op-in{min-width:150px}
         var dims = [r.N, r.X, r.Y, r.Z, r.W].map(function (v) { return '<td class="rz-c">' + (v === '' || v == null ? '' : fmtQ(Number(v))) + '</td>'; }).join('');
         var fx = '';
         if (s.formula) {
-          var parts = [r.N, r.X, r.Y, r.Z].filter(function (v) { return v !== '' && v != null; }).map(function (v) { return fmtQ(Number(v)); });
-          var expr = parts.join('×');
-          if (r.W !== '' && r.W != null) expr = expr ? expr + '+' + fmtQ(Number(r.W)) : fmtQ(Number(r.W));
+          var expr = modeExpr(r);
           fx = '<td class="rz-c">' + E(expr) + '</td>';
         }
         var op = (s.symbols && s.symB && r.sec ? '<span class="rz-b">ب</span>' : '') + E(r.op || '');
@@ -4731,7 +4764,7 @@ table.mb-grid .op-in{min-width:150px}
   };
   G.rDiscrep = function () {
     var d = D(); if (!d) return; var issues = [];
-    d.rows.forEach(function (r, i) { if (!resolveItem(r.code)) issues.push('ردیف ' + (i + 1) + ' متره: کد «' + r.code + '» در فهرست‌بها/ستاره‌دارها نیست.'); if (evalRow(r) === 0) issues.push('ردیف ' + (i + 1) + ' متره (کد ' + r.code + '): حاصل صفر است.'); });
+    d.rows.forEach(function (r, i) { if (!resolveItem(r.code)) issues.push('ردیف ' + (i + 1) + ' متره: کد «' + r.code + '» در فهرست‌بها/ستاره‌دارها نیست.'); if (evalRow(r) === 0) issues.push('ردیف ' + (i + 1) + ' متره (کد ' + r.code + '): حاصل صفر یا فیلد الزامی خالی/نامعتبر است.'); });
     aggEst().forEach(function (r) { var n = estNums(r); if (!n.b) issues.push('برآورد: ردیف «' + r.code + '» بهای واحد ندارد.'); });
     var seen = {}; d.stars.forEach(function (s) { if (seen[s.code]) issues.push('ستاره‌دار: کد «' + s.code + '» تکراری است.'); seen[s.code] = 1; if (bankItem(s.code)) issues.push('ستاره‌دار: کد «' + s.code + '» در فهرست‌بها هم وجود دارد.'); });
     var dlg = document.createElement('dialog'); dlg.className = 'mb-d'; document.body.appendChild(dlg);
@@ -7669,15 +7702,7 @@ input,select,textarea{max-width:100%}
   function isStar(code) { return !!starItem(code) && !bankItem(code); }
   function listPrice(code) { var b = bankItem(code); if (b) return b.price; var s = starItem(code); if (s) return num(s.price); return 0; }
   var _evalCache16 = {};
-  function evalRow(r) {
-    var f = String(r.formula || 'N*X*Y*Z+W').toUpperCase().replace(/\s+/g, '');
-    if (!/^[NXYZW0-9.+\-*/() ]+$/.test(f)) return 0;
-    var fn = _evalCache16[f];
-    if (fn === undefined) { try { fn = _evalCache16[f] = Function('N', 'X', 'Y', 'Z', 'W', 'return (' + f + ')'); } catch (e) { fn = _evalCache16[f] = null; } }
-    if (!fn) return 0;
-    function v(L) { var x = r[L]; var n = (x === '' || x == null) ? (L === 'W' ? 0 : 1) : num(x); return isFinite(n) ? n : 0; }
-    try { var out = fn(v('N'), v('X'), v('Y'), v('Z'), v('W')); return isFinite(out) ? out : 0; } catch (e) { return 0; }
-  }
+  function evalRow(r) { return window.DF_METER_QTY ? window.DF_METER_QTY(r) : 0; }
   function aggEst() {
     var d = D(); if (!d) return [];
     var map = {}, order = [];
@@ -8797,12 +8822,7 @@ input,select,textarea{max-width:100%}
     for (var i = 0; i < l.length; i++) if (String(l[i].code).trim() === String(code).trim()) return num(l[i].price);
     return null;
   }
-  function evalRowLite(r) {
-    var f = String(r.formula || 'N*X*Y*Z+W').toUpperCase().replace(/\s+/g, '');
-    if (!/^[NXYZW0-9.+\-*/() ]+$/.test(f)) return 0;
-    var ex = f.replace(/[NXZWY]/g, function (L) { var v = r[L]; var n = (v === '' || v == null) ? (L === 'W' ? 0 : 1) : num(v); return '(' + (isFinite(n) ? n : 0) + ')'; });
-    try { var o = Function('return (' + ex + ')')(); return isFinite(o) ? o : 0; } catch (e) { return 0; }
-  }
+  function evalRowLite(r) { return window.DF_METER_QTY ? window.DF_METER_QTY(r) : 0; }
   function aggAll(d) {
     var map = {}, order = [];
     (d.rows || []).forEach(function (r) {
@@ -9249,12 +9269,7 @@ input,select,textarea{max-width:100%}
     for (var k in BANK_RESH) { var l = m[k] || []; for (var i = 0; i < l.length; i++) if (String(l[i].code).trim() === String(code).trim()) return { desc: l[i].desc || '', unit: l[i].unit || '', price: num(l[i].price), bank: k }; }
     return null;
   }
-  function evalRowLite(r) {
-    var f = String(r.formula || 'N*X*Y*Z+W').toUpperCase().replace(/\s+/g, '');
-    if (!/^[NXYZW0-9.+\-*/() ]+$/.test(f)) return 0;
-    var ex = f.replace(/[NXZWY]/g, function (L) { var v = r[L]; var n = (v === '' || v == null) ? (L === 'W' ? 0 : 1) : num(v); return '(' + (isFinite(n) ? n : 0) + ')'; });
-    try { var o = Function('return (' + ex + ')')(); return isFinite(o) ? o : 0; } catch (e) { return 0; }
-  }
+  function evalRowLite(r) { return window.DF_METER_QTY ? window.DF_METER_QTY(r) : 0; }
   function items(d) {
     var map = {}, order = [];
     (d.rows || []).forEach(function (r) {
@@ -9716,12 +9731,7 @@ input,select,textarea{max-width:100%}
   function projName() { var p = (db.projects || []).find(function (x) { return x.id === activeId; }); return p ? (p.name || '') : ''; }
   function projCode() { var p = (db.projects || []).find(function (x) { return x.id === activeId; }); return p ? (p.code || '') : ''; }
   /* ---------- data layer (aggEst-equivalent) ---------- */
-  function evalRow(r) {
-    var v = { N: 1, X: 1, Y: 1, Z: 1, W: 0 };
-    ['N', 'X', 'Y', 'Z', 'W'].forEach(function (k) { var n = parseFloat(r[k]); if (!isNaN(n)) v[k] = n; else if (r[k] === '' || r[k] == null) v[k] = (k === 'W' ? 0 : 1); });
-    var f = String(r.formula || 'N*X*Y*Z+W').replace(/[^NX YZW0-9.+*/() -]/g, '');
-    try { var out = Function('N', 'X', 'Y', 'Z', 'W', 'return (' + f + ')')(v.N, v.X, v.Y, v.Z, v.W); return isFinite(out) ? out : 0; } catch (e) { return 0; }
-  }
+  function evalRow(r) { return window.DF_METER_QTY ? window.DF_METER_QTY(r) : 0; }
   var BANKS = [['bk_abn', 'ابنیه'], ['bk_mech', 'تأسیسات مکانیکی'], ['bk_elec', 'تأسیسات برقی']];
   function bankItem(code) {
     for (var i = 0; i < BANKS.length; i++) {
@@ -13333,7 +13343,7 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
    هیچ منطق دادهٔ موجود تغییر نمی‌کند؛ پشتیبان‌ها در IndexedDB جدا (df_autobackups) نگه‌داری می‌شوند (۵ تای آخر). */
 (function () {
   'use strict';
-  var BUILD = 'final79';
+  var BUILD = 'final81';
   var BKDB = 'df_autobackups', BKS = 'b', KEEP = 5;
   function openBk() {
     return new Promise(function (res, rej) {
