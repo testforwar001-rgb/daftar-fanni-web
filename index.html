@@ -5700,7 +5700,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       var open = has || (S.partyOpen && S.partyOpen[r.id]);
       if (!open) return '';
       var inp = function (f, v, ph) { return '<input type="text" class="num" style="width:104px" value="' + (v == null ? '' : E(String(v))) + '" placeholder="' + E(ph) + '" onchange="SV12.rPartyF(\'' + r.id + '\',\'' + f + '\',this)"' + dis + '>'; };
-      var h = '<tr class="sv-partyrow"><td colspan="' + (isEmp ? 15 : 14) + '"><div style="display:flex;flex-wrap:wrap;gap:.7rem;align-items:center;padding:.15rem .2rem">' +
+      var h = '<tr class="sv-partyrow"><td colspan="' + (isEmp ? 16 : 15) + '"><div style="display:flex;flex-wrap:wrap;gap:.7rem;align-items:center;padding:.15rem .2rem">' +
         '<b style="font-size:.78rem">سطوح طرف‌ها (تطبیق پایکار):</b>' +
         '<label style="font-size:.76rem">مقدار مشاور ' + inp('qtyM', r.qtyM, 'برابر پیمانکار: ' + fmtQ(partial(r))) + '</label>' +
         '<label style="font-size:.76rem">مقدار کارفرما ' + inp('qtyK', r.qtyK, 'برابر مشاور') + '</label>';
@@ -5713,8 +5713,8 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       var sn = (vd.snap || {})[r.code] || {};
       return '<tr' + (r.pk ? ' class="sv-pkrow"' : '') + '><td>' + (lk ? '' : '<input type="checkbox" class="sv-sel" title="انتخاب برای کپی"' + (S.sel && S.sel[r.id] ? ' checked' : '') + ' onchange="SV12.selRow(\'' + r.id + '\',this)"> ') + fmtQ(dispNo) + '</td>' +
         '<td><input type="text" class="code-in" value="' + E(r.code || '') + '" onchange="SV12.rCode(\'' + r.id + '\',this)"' + dis + ' placeholder="کد فهرست‌بها">' +
-        (r.from && !r.from.haml ? '<div class="muted" style="font-size:.72rem">منتقل از صورت‌جلسه احجام ' + E(r.from.docNo || '') + '</div>' : '') +
-        '<div class="muted" style="font-size:.74rem">' + E(sn.desc || '') + '</div></td>' +
+        (r.from && !r.from.haml ? '<div class="muted" style="font-size:.72rem">منتقل از صورت‌جلسه احجام ' + E(r.from.docNo || '') + '</div>' : '') + '</td>' +
+        '<td><div class="sv-item-desc" style="min-width:220px;white-space:normal;line-height:1.7">' + E(sn.desc || '') + '</div></td>' +
         '<td><input type="text" class="desc-in" value="' + E(r.sub || '') + '" onchange="SV12.rF(\'' + r.id + '\',\'sub\',this)"' + dis + ' placeholder="شرح عملیات / محل اجرا"></td>' +
         '<td><input type="text" value="' + E(r.floor || '') + '" onchange="SV12.rF(\'' + r.id + '\',\'floor\',this)"' + dis + '></td>' +
         '<td><input type="text" value="' + E(r.axis || '') + '" onchange="SV12.rF(\'' + r.id + '\',\'axis\',this)"' + dis + '></td>' +
@@ -5729,8 +5729,8 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     var kRows = [], pRows = [];
     vd.rows.forEach(function (r) { if (isEmp && r.pk) pRows.push(r); else kRows.push(r); });
     var n = 0, trs = kRows.map(function (r) { return rowHtml(r, ++n); }).join('');
-    if (pRows.length) trs += '<tr class="sv-pksep"><td colspan="' + (isEmp ? 15 : 14) + '">مصالح پایکار</td></tr>' + pRows.map(function (r) { return rowHtml(r, ++n); }).join('');
-    return '<h4 style="margin:.7rem 0 .3rem">ریز متره</h4><div class="sv-gridwrap"><table class="mb-grid"><thead><tr><th>ردیف</th><th>کد</th><th>شرح عملیات</th><th>طبقه</th><th>محور</th><th>تعداد</th><th>طول</th><th>عرض</th><th>ارتفاع</th><th>وزن</th><th>جزئی</th><th>مبلغ (ریال)</th>' + (isEmp ? '<th>نوع</th>' : '') + '<th>ملاحظات</th><th></th></tr></thead><tbody>' + trs + '</tbody></table></div>' +
+    if (pRows.length) trs += '<tr class="sv-pksep"><td colspan="' + (isEmp ? 16 : 15) + '">مصالح پایکار</td></tr>' + pRows.map(function (r) { return rowHtml(r, ++n); }).join('');
+    return '<h4 style="margin:.7rem 0 .3rem">ریز متره</h4><div class="sv-gridwrap"><table class="mb-grid"><thead><tr><th>ردیف</th><th>کد</th><th>شرح آیتم</th><th>شرح عملیات / محل اجرا</th><th>طبقه</th><th>محور</th><th>تعداد</th><th>طول</th><th>عرض</th><th>ارتفاع</th><th>وزن</th><th>جزئی</th><th>مبلغ (ریال)</th>' + (isEmp ? '<th>نوع</th>' : '') + '<th>ملاحظات</th><th></th></tr></thead><tbody>' + trs + '</tbody></table></div>' +
       (lk ? '' : '<div class="mb-tools"><button class="btn" onclick="SV12.rAdd()">＋ ردیف جدید</button>' +
         '<button class="btn" onclick="SV12.selAll(true)">☑ انتخاب همه</button><button class="btn" onclick="SV12.selAll(false)">☐ برداشتن انتخاب</button>' +
         '<button class="btn" onclick="SV12.rCopy()">📋 کپی ردیف‌های انتخاب‌شده</button>' +
