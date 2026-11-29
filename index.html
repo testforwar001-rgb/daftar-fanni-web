@@ -5638,7 +5638,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       return '<tr' + (r.pk ? ' class="sv-pkrow"' : '') + '><td>' + (lk ? '' : '<input type="checkbox" class="sv-sel" title="انتخاب برای کپی"' + (S.sel && S.sel[r.id] ? ' checked' : '') + ' onchange="SV12.selRow(\'' + r.id + '\',this)"> ') + fmtQ(dispNo) + '</td>' +
         '<td><input type="text" class="code-in" value="' + E(r.code || '') + '" onchange="SV12.rCode(\'' + r.id + '\',this)"' + dis + ' placeholder="کد فهرست‌بها">' +
         (r.from && !r.from.haml ? '<div class="muted" style="font-size:.72rem">منتقل از صورت‌جلسه احجام ' + E(r.from.docNo || '') + '</div>' : '') +
-        '<div class="muted" style="font-size:.74rem">' + E(sn.desc || '') + '</div></td>' +
+        '</td>' +
         '<td><input type="text" class="desc-in" value="' + E(r.sub || '') + '" onchange="SV12.rF(\'' + r.id + '\',\'sub\',this)"' + dis + ' placeholder="شرح عملیات / محل اجرا"></td>' +
         '<td><input type="text" value="' + E(r.floor || '') + '" onchange="SV12.rF(\'' + r.id + '\',\'floor\',this)"' + dis + '></td>' +
         '<td><input type="text" value="' + E(r.axis || '') + '" onchange="SV12.rF(\'' + r.id + '\',\'axis\',this)"' + dis + '></td>' +
@@ -5654,7 +5654,10 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     vd.rows.forEach(function (r) { if (isEmp && r.pk) pRows.push(r); else kRows.push(r); });
     var n = 0, trs = kRows.map(function (r) { return rowHtml(r, ++n); }).join('');
     if (pRows.length) trs += '<tr class="sv-pksep"><td colspan="' + (isEmp ? 15 : 14) + '">مصالح پایکار</td></tr>' + pRows.map(function (r) { return rowHtml(r, ++n); }).join('');
-    return '<h4 style="margin:.7rem 0 .3rem">ریز متره</h4><div class="sv-gridwrap"><table class="mb-grid"><thead><tr><th>ردیف</th><th>کد</th><th>شرح عملیات</th><th>طبقه</th><th>محور</th><th>تعداد</th><th>طول</th><th>عرض</th><th>ارتفاع</th><th>وزن</th><th>جزئی</th><th>مبلغ (ریال)</th>' + (isEmp ? '<th>نوع</th>' : '') + '<th>ملاحظات</th><th></th></tr></thead><tbody>' + trs + '</tbody></table></div>' +
+    var descRow = vd.rows.find(function (r) { return r.id === S.descFocus && r.code; }) || vd.rows.slice().reverse().find(function (r) { return !!r.code; });
+    var descSnap = descRow ? ((vd.snap || {})[descRow.code] || {}) : {};
+    var descBar = '<div class="sv-code-descbar" role="status" aria-live="polite" style="display:flex;align-items:center;gap:.55rem;flex:1 1 360px;min-width:220px;max-width:100%;padding:.28rem .7rem;border:1px solid var(--line,#ddd);border-radius:8px;background:var(--surface-2,#f7f5ef);font-size:.82rem;line-height:1.6;min-height:34px"><b style="white-space:nowrap;color:var(--muted)">شرح فهرست‌بها:</b><span style="min-width:0;flex:1">' + E(descSnap.desc || (descRow ? 'شرح این کد در بانک اطلاعاتی پیدا نشد.' : 'پس از ورود کد، شرح آن اینجا نمایش داده می‌شود.')) + '</span>' + (descSnap.unit ? '<span style="white-space:nowrap;color:var(--muted)">واحد: ' + E(descSnap.unit) + '</span>' : '') + '</div>';
+    return '<div style="display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin:.7rem 0 .3rem"><h4 style="margin:0;white-space:nowrap">ریز متره</h4>' + descBar + '</div><div class="sv-gridwrap"><table class="mb-grid"><thead><tr><th>ردیف</th><th>کد</th><th>شرح عملیات</th><th>طبقه</th><th>محور</th><th>تعداد</th><th>طول</th><th>عرض</th><th>ارتفاع</th><th>وزن</th><th>جزئی</th><th>مبلغ (ریال)</th>' + (isEmp ? '<th>نوع</th>' : '') + '<th>ملاحظات</th><th></th></tr></thead><tbody>' + trs + '</tbody></table></div>' +
       (lk ? '' : '<div class="mb-tools"><button class="btn" onclick="SV12.rAdd()">＋ ردیف جدید</button>' +
         '<button class="btn" onclick="SV12.selAll(true)">☑ انتخاب همه</button><button class="btn" onclick="SV12.selAll(false)">☐ برداشتن انتخاب</button>' +
         '<button class="btn" onclick="SV12.rCopy()">📋 کپی ردیف‌های انتخاب‌شده</button>' +
@@ -5736,7 +5739,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     if (NUMK.indexOf(f) >= 0) r[f] = el.value === '' ? null : num(el.value); else r[f] = el.value;
     d.updated = Date.now(); SV(); refreshSums(d); };
   G.rCode = function (id, el) { var d = curDoc(); if (!d || locked(d)) return; var vd = VD(d); var r = vd.rows.find(function (x) { return x.id === id; }); if (!r) return;
-    var code = el.value.trim(); r.code = code;
+    var code = el.value.trim(); r.code = code; S.descFocus = id;
     if (code) { var f = resolveCode(code); if (f) vd.snap[code] = { bank: f.bank, code: code, desc: f.desc, unit: f.unit, price: f.price }; }
     d.updated = Date.now(); SV(); docPage(); };
   G.rAdd = function () { var d = curDoc(); if (!d || locked(d)) return; var vd = VD(d);
@@ -5893,7 +5896,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       dlg.querySelector('#svpL').innerHTML = L.length ? '<table class="mb-grid" style="min-width:0"><tbody>' + L.map(function (r) { return '<tr><td style="white-space:nowrap"><b>' + E(r.code) + '</b></td><td>' + E(r.desc || '') + '</td><td>' + E(r.unit || '') + '</td><td>' + fmtM(r.price) + '</td><td><button class="btn" data-code="' + E(r.code) + '">افزودن</button></td></tr>'; }).join('') + '</tbody></table>' : '<div class="muted" style="padding:.6rem">موردی نیست.</div>';
       dlg.querySelectorAll('[data-code]').forEach(function (btn) { btn.onclick = function () {
         var code = btn.dataset.code, f = resolveCode(code), vd = VD(d), r = vd.rows.find(function (x) { return x.id === rowId; });
-        if (r && f) { r.code = code; vd.snap[code] = { bank: f.bank, code: code, desc: f.desc, unit: f.unit, price: f.price }; SV(); }
+        if (r && f) { r.code = code; S.descFocus = rowId; vd.snap[code] = { bank: f.bank, code: code, desc: f.desc, unit: f.unit, price: f.price }; SV(); }
         dlg.close(); docPage();
       }; });
     }
