@@ -3914,6 +3914,11 @@ table.mb-grid .op-in{min-width:150px}
     try { var out=fn(legacy('N'),legacy('X'),legacy('Y'),legacy('Z'),legacy('W')); return isFinite(out)?out:0; } catch(e) { return 0; }
   };
   function modeExpr(r) { var m=METER_MODES[String(r && r.formulaType || 'custom')]; return m && m.expr ? m.expr.replace(/\*/g,'×') : String(r && r.formula || 'N*X*Y*Z+W'); }
+  function modeValues(r) {
+    var m=METER_MODES[String(r && r.formulaType || 'custom')];
+    if (!m || !m.fields.length) return String(r && r.formula || 'N*X*Y*Z+W');
+    return m.fields.map(function(k){var n=meterNumber(r[k]);return n===null?'—':fmtQ(n);}).join('×');
+  }
   function evalRow(r) { return window.DF_METER_QTY ? window.DF_METER_QTY(r) : 0; }
   function aggEst() { /* تجمیع متره → برآورد: هر کد+ف/ج فقط یک بار */
     var d = D(); if (!d) return [];
@@ -4736,7 +4741,7 @@ table.mb-grid .op-in{min-width:150px}
         var dims = [r.N, r.X, r.Y, r.Z, r.W].map(function (v) { return '<td class="rz-c">' + (v === '' || v == null ? '' : fmtQ(Number(v))) + '</td>'; }).join('');
         var fx = '';
         if (s.formula) {
-          var expr = modeExpr(r);
+          var expr = modeValues(r);
           fx = '<td class="rz-c">' + E(expr) + '</td>';
         }
         var op = (s.symbols && s.symB && r.sec ? '<span class="rz-b">ب</span>' : '') + E(r.op || '');
@@ -13343,7 +13348,7 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
    هیچ منطق دادهٔ موجود تغییر نمی‌کند؛ پشتیبان‌ها در IndexedDB جدا (df_autobackups) نگه‌داری می‌شوند (۵ تای آخر). */
 (function () {
   'use strict';
-  var BUILD = 'final81';
+  var BUILD = 'final82';
   var BKDB = 'df_autobackups', BKS = 'b', KEEP = 5;
   function openBk() {
     return new Promise(function (res, rej) {
