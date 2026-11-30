@@ -5624,6 +5624,43 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     var t = document.getElementById('svTotals'); if (t) t.innerHTML = totalsHTML(d);
     document.querySelectorAll('.svw-amt').forEach(function (el) { var y = (d.whDed || []).find(function (x) { return x.tx === el.dataset.tx; }); if (y) el.textContent = fmtM(y.amt || 0); });
   }
+
+  /* df-fix93: کرکره‌ای (جمع/باز) در ریز متره و گرید سرجمع — وضعیت باز/بسته ماندگار */
+  var GRP_KEY = 'df93_coll';
+  function grpState() { try { return JSON.parse(localStorage.getItem(GRP_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function grpSave(o) { try { localStorage.setItem(GRP_KEY, JSON.stringify(o)); } catch (e) {} }
+  function grpId(k) { return (S.docId || '') + '|' + k; }
+  function grpClosed(k) { return !!grpState()[grpId(k)]; }
+  var GRP_CSS = '<style>tr.sv-grp td{background:var(--soft,#eef3fb);font-weight:700;cursor:pointer;user-select:none;border-top:2px solid var(--border,#ccd)}tr.sv-grp .sv-gar{display:inline-block;width:1.1em;transition:transform .15s}tr.sv-grp.shut .sv-gar{transform:rotate(90deg)}tr.sv-grp .sv-gsum{font-weight:400;font-size:.8rem;margin-inline-start:.8rem;opacity:.85}</style>';
+  function grpHead(kind, key, title, sumTxt, cols) {
+    var shut = grpClosed(kind + key);
+    return '<tr class="sv-grp' + (shut ? ' shut' : '') + '" data-gh="' + E(kind + key) + '" onclick="SV12.grpTog(this)"><td colspan="' + cols + '"><span class="sv-gar">▾</span> ' + E(title) + '<span class="sv-gsum">' + sumTxt + '</span></td></tr>';
+  }
+  function grpTr(html, kind, key) {
+    var shut = grpClosed(kind + key);
+    return html.replace(/<tr/g, '<tr data-g="' + E(kind + key) + '"' + (shut ? ' hidden' : ''));
+  }
+  function grpTools(kind) {
+    return '<div class="mb-tools"><button class="btn" onclick="SV12.grpAll(\'' + kind + '\',false)">▾ باز کردن همه</button><button class="btn" onclick="SV12.grpAll(\'' + kind + '\',true)">▸ بستن همه</button></div>';
+  }
+  G.grpTog = function (tr) {
+    var key = tr.getAttribute('data-gh'), st = grpState(), id = grpId(key), shut = !st[id];
+    if (shut) st[id] = 1; else delete st[id];
+    grpSave(st); tr.classList.toggle('shut', shut);
+    var tb = tr.closest('table');
+    Array.prototype.forEach.call(tb.querySelectorAll('tr[data-g]'), function (x) { if (x.getAttribute('data-g') === key) x.hidden = shut; });
+  };
+  G.grpAll = function (kind, shut) {
+    var st = grpState();
+    Array.prototype.forEach.call(document.querySelectorAll('tr[data-gh]'), function (h) {
+      var key = h.getAttribute('data-gh'); if (key.indexOf(kind) !== 0) return;
+      var id = grpId(key); if (shut) st[id] = 1; else delete st[id];
+      h.classList.toggle('shut', !!shut);
+      Array.prototype.forEach.call(h.closest('table').querySelectorAll('tr[data-g]'), function (x) { if (x.getAttribute('data-g') === key) x.hidden = !!shut; });
+    });
+    grpSave(st);
+  };
+
   function docPage() {
     var b = B(); if (!b) { body('<div class="notice">ابتدا پروژه و پیمان را انتخاب کنید.</div>'); return; }
     if (!S.migDone) { body(head('سند', 'در حال بررسی داده‌های صورت‌یار…')); migReady().then(function () { docPage(); }); return; }
@@ -5728,16 +5765,37 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     /* ردیف‌های پایکار در بلوک جدا زیر عنوان «مصالح پایکار» می‌آیند (ترتیب ورود داخل هر بلوک حفظ می‌شود) */
     var kRows = [], pRows = [];
     vd.rows.forEach(function (r) { if (isEmp && r.pk) pRows.push(r); else kRows.push(r); });
-    var n = 0, trs = kRows.map(function (r) { return rowHtml(r, ++n); }).join('');
-    if (pRows.length) trs += '<tr class="sv-pksep"><td colspan="' + (isEmp ? 16 : 15) + '">مصالح پایکار</td></tr>' + pRows.map(function (r) { return rowHtml(r, ++n); }).join('');
-    return '<h4 style="margin:.7rem 0 .3rem">ریز متره</h4><div class="sv-gridwrap"><table class="mb-grid"><thead><tr><th>ردیف</th><th>کد</th><th>شرح آیتم</th><th>شرح عملیات / محل اجرا</th><th>طبقه</th><th>محور</th><th>تعداد</th><th>طول</th><th>عرض</th><th>ارتفاع</th><th>وزن</th><th>جزئی</th><th>مبلغ (ریال)</th>' + (isEmp ? '<th>نوع</th>' : '') + '<th>ملاحظات</th><th></th></tr></thead><tbody>' + trs + '</tbody></table></div>' +
+    var n = 0, NC = isEmp ? 16 : 15, anyGrp = false;
+    function grouped(list, kind) {
+      var order = [], by = {}, free = [];
+      list.forEach(function (r) { var c = r.code || ''; if (!c) { free.push(r); return; } if (!by[c]) { by[c] = []; order.push(c); } by[c].push(r); });
+      var out = '';
+      order.forEach(function (c) {
+        var g = by[c];
+        if (g.length < 2) { out += rowHtml(g[0], ++n); return; }
+        anyGrp = true;
+        var sn = (vd.snap || {})[c] || {}, tq = 0, ta = 0;
+        g.forEach(function (r) { var q = partial(r); tq += q; ta += Math.round(q * (sn.price || 0)); });
+        out += grpHead(kind, c, c + ' — ' + (sn.desc || ''), fmtQ(g.length) + ' ردیف · مقدار کل: ' + fmtQ(r6(tq)) + ' ' + E(sn.unit || '') + ' · مبلغ: ' + fmtM(ta) + ' ریال', NC);
+        out += g.map(function (r) { return grpTr(rowHtml(r, ++n), kind, c); }).join('');
+      });
+      free.forEach(function (r) { out += rowHtml(r, ++n); });
+      return out;
+    }
+    var trs = grouped(kRows, 'm:');
+    if (pRows.length) trs += '<tr class="sv-pksep"><td colspan="' + NC + '">مصالح پایکار</td></tr>' + grouped(pRows, 'mp:');
+    return GRP_CSS + (anyGrp ? grpTools('m:') : '') + '<h4 style="margin:.7rem 0 .3rem">ریز متره</h4><div class="sv-gridwrap"><table class="mb-grid"><thead><tr><th>ردیف</th><th>کد</th><th>شرح آیتم</th><th>شرح عملیات / محل اجرا</th><th>طبقه</th><th>محور</th><th>تعداد</th><th>طول</th><th>عرض</th><th>ارتفاع</th><th>وزن</th><th>جزئی</th><th>مبلغ (ریال)</th>' + (isEmp ? '<th>نوع</th>' : '') + '<th>ملاحظات</th><th></th></tr></thead><tbody>' + trs + '</tbody></table></div>' +
       (lk ? '' : '<div class="mb-tools"><button class="btn" onclick="SV12.rAdd()">＋ ردیف جدید</button>' +
         '<button class="btn" onclick="SV12.selAll(true)">☑ انتخاب همه</button><button class="btn" onclick="SV12.selAll(false)">☐ برداشتن انتخاب</button>' +
         '<button class="btn" onclick="SV12.rCopy()">📋 کپی ردیف‌های انتخاب‌شده</button>' +
         '<button class="btn" onclick="SV12.rPaste()">📥 چسباندن' + (S.clip && S.clip.rows && S.clip.rows.length ? ' (' + fmtQ(S.clip.rows.length) + ' ردیف)' : '') + '</button></div>');
   }
   function lumpGridHTML(d, p, vd, dis, lk) {
-    var trs = vd.rows.map(function (r, i) {
+    var lBlk = {}, lOrd = [];
+    vd.rows.forEach(function (r) { var sn0 = (vd.snap || {})[r.code] || {}, k = sn0.blkTitle || ''; if (!lBlk[k]) { lBlk[k] = []; lOrd.push(k); } lBlk[k].push(r); });
+    var useGrp = lOrd.length > 1 || (lOrd.length === 1 && lOrd[0] !== '');
+    var rowIdx = {}; vd.rows.forEach(function (r, i) { rowIdx[r.id] = i; });
+    var lumpRow = function (r, i) {
       var sn = (vd.snap || {})[r.code] || {};
       return '<tr><td>' + fmtQ(i + 1) + '</td><td>' + E(r.sub || sn.desc || '') + (sn.blkTitle ? '<div class="muted" style="font-size:.74rem">بخش: ' + E(sn.blkTitle) + '</div>' : '') + '</td>' +
         '<td class="res">' + fmtQ(sn.w || 0) + '</td><td class="res">' + fmtQ(r6((r.prevc || 0) * 100)) + '</td>' +
@@ -5745,8 +5803,16 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
         '<td class="res">' + fmtQ(r.count || 0) + '</td>' +
         '<td class="res" id="sva_' + r.id + '">' + fmtM(Math.round((r.count || 0) * (sn.price || 0))) + '</td>' +
         '<td><input type="text" value="' + E(r.note || '') + '" onchange="SV12.rF(\'' + r.id + '\',\'note\',this)"' + dis + '></td></tr>';
-    }).join('');
-    return '<h4 style="margin:.7rem 0 .3rem">پیشرفت فعالیت‌ها (ساختار شکست)</h4>' +
+    };
+    var trs = '';
+    if (!useGrp) trs = vd.rows.map(function (r, i) { return lumpRow(r, i); }).join('');
+    else lOrd.forEach(function (k) {
+      var g = lBlk[k], tw = 0, ta = 0;
+      g.forEach(function (r) { var sn = (vd.snap || {})[r.code] || {}; tw += (sn.w || 0); ta += Math.round((r.count || 0) * (sn.price || 0)); });
+      trs += grpHead('l:', k, k || 'بدون بخش', fmtQ(g.length) + ' فعالیت · وزن: ' + fmtQ(r6(tw)) + '٪ · مبلغ دوره: ' + fmtM(ta) + ' ریال', 8);
+      trs += g.map(function (r) { return grpTr(lumpRow(r, rowIdx[r.id]), 'l:', k); }).join('');
+    });
+    return GRP_CSS + (useGrp ? grpTools('l:') : '') + '<h4 style="margin:.7rem 0 .3rem">پیشرفت فعالیت‌ها (ساختار شکست)</h4>' +
       (lk ? '' : '<div class="mb-tools"><button class="btn" onclick="SV12.lumpResync()">🔄 همگام‌سازی با ساختار شکست</button><button class="btn" onclick="SV12.go(\'sv:wbs\')">🌳 ویرایش ساختار شکست</button></div>') +
       '<div class="sv-gridwrap"><table class="mb-grid"><thead><tr><th>ردیف</th><th>فعالیت</th><th>وزن ٪</th><th>پیشرفت قبلی ٪</th><th>پیشرفت تجمعی ٪</th><th>پیشرفت دوره ٪</th><th>مبلغ دوره (ریال)</th><th>ملاحظات</th></tr></thead><tbody>' + trs + '</tbody></table></div>';
   }
@@ -13128,6 +13194,62 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
     } catch (e) { return html; }
   }
 
+
+  /* df-fix93: امضاها — یک بلوک برای هر برگه، برچسب/ترتیب/نمایش و «نام» زیر هر امضا از قالب واحد */
+  function sigAuto93(k) {
+    try { var c = contract55() || {}; if (k === 'sigCon') return c.contractor || ''; if (k === 'sigEmp') return c.employer || ''; if (k === 'sigCons') return c.consultant || ''; } catch (e) {}
+    return '';
+  }
+  function escS93(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function sigPass93(root) {
+    var rec = cfgOf55('uni:sig') || {}, F = rec.f || {};
+    var ord = (rec.ord && rec.ord.length) ? rec.ord.slice() : [];
+    SIG_FIELDS.forEach(function (fd) { if (ord.indexOf(fd[0]) < 0) ord.push(fd[0]); });
+    /* (۱) بلوک امضای تکراری در یک برگه حذف می‌شود */
+    var cand = Array.prototype.slice.call(root.querySelectorAll('.df46-sig,.adj-sign,table.t5-sig,table.r23-sig,.sig')).filter(function (el) {
+      if (el.classList.contains('df46-sig') || el.classList.contains('adj-sign')) return true;
+      return /امض/.test(el.textContent || '');
+    });
+    var groups = [];
+    cand.forEach(function (el) {
+      var host = el.closest('section.page,.page,[data-tatbigh],.t5p,.df46-sheet') || (el.ownerDocument || root).body;
+      var g = groups.find(function (x) { return x.h === host; }); if (!g) { g = { h: host, l: [] }; groups.push(g); } g.l.push(el);
+    });
+    groups.forEach(function (g) {
+      if (g.l.length < 2) return;
+      var keep = g.l.filter(function (el) { return el.classList.contains('df46-sig') || el.classList.contains('adj-sign'); });
+      keep = keep.length ? keep[keep.length - 1] : g.l[g.l.length - 1];
+      g.l.forEach(function (el) { if (el !== keep && !el.contains(keep) && !keep.contains(el)) el.remove(); });
+    });
+    /* (۲) برچسب، ترتیب، نمایش و نام */
+    root.querySelectorAll('.df46-sig').forEach(function (sig) {
+      var spans = Array.prototype.slice.call(sig.children).filter(function (e) { return e.tagName === 'SPAN'; });
+      if (!spans.length) return;
+      var by = {};
+      spans.forEach(function (sp) {
+        var k = sp.getAttribute('data-role');
+        if (!k) {
+          SIG_FIELDS.forEach(function (fd) { if (!k && sp.textContent.indexOf(fd[1]) >= 0) k = fd[0]; });
+          if (k) {
+            sp.setAttribute('data-role', k);
+            var nm = ''; var dv = sp.querySelector('div'); if (dv) nm = dv.textContent.trim(); else { var m = sp.textContent.match(/ـ\s*(.+)$/); if (m) nm = m[1].trim(); }
+            sp.setAttribute('data-name', nm);
+          }
+        }
+        if (k) by[k] = sp;
+      });
+      if (!Object.keys(by).length) return;
+      spans.forEach(function (sp) { if (sp.parentNode === sig) sig.removeChild(sp); });
+      ord.forEach(function (k) {
+        var fd = SIG_FIELDS.find(function (x) { return x[0] === k; }); if (!fd) return;
+        var o = F[k] || {}; if (o.hide) return;
+        var sp = by[k]; if (!sp) return;
+        var name = sp.getAttribute('data-name') || o.n || sigAuto93(k);
+        sp.innerHTML = 'مهر و امضای ' + escS93(o.l || fd[1]) + (name ? '<div class="df93-n" style="margin-top:1.5mm;font-weight:400">' + escS93(name) + '</div>' : '');
+        sig.appendChild(sp);
+      });
+    });
+  }
   /* ================= fixDom: برتری colgroup قالب + برچسب/ترتیب امضاها (پس از df-fix46) ================= */
   function fixDom(root) {
     try {
@@ -13144,25 +13266,7 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
           if (ch.tagName === 'COLGROUP' && !ch.classList.contains('uni-cg')) ch.remove();
         });
       });
-      var rec = cfgOf55('uni:sig');
-      if (rec && ((rec.f && Object.keys(rec.f).length) || (rec.ord && rec.ord.length))) {
-        var ord = (rec.ord && rec.ord.length) ? rec.ord : SIG_FIELDS.map(function (x) { return x[0]; });
-        root.querySelectorAll('.df46-sig').forEach(function (sig) {
-          var spans = Array.prototype.slice.call(sig.children);
-          if (!spans.length) return;
-          var byRole = {};
-          spans.forEach(function (sp) { SIG_FIELDS.forEach(function (fd) { if (sp.textContent.indexOf(fd[1]) >= 0) byRole[fd[0]] = sp; }); });
-          if (!Object.keys(byRole).length) return;
-          sig.innerHTML = '';
-          ord.forEach(function (k) {
-            var fd = SIG_FIELDS.find(function (x) { return x[0] === k; }); if (!fd) return;
-            var o = (rec.f || {})[k] || {}; if (o.hide) return;
-            var sp = byRole[k]; if (!sp) return;
-            if (o.l) sp.textContent = 'مهر و امضای ' + o.l;
-            sig.appendChild(sp);
-          });
-        });
-      }
+      sigPass93(root);
       /* df-fix57: سربرگ و امضا روی همهٔ صفحه‌های چاپ — سربرگ در thead و امضا در tfoot تا مرورگر در هر صفحه تکرار کند */
       root.querySelectorAll('section.page[data-uni]').forEach(function (sec) {
         if (sec.getAttribute('data-uni-rep')) return;
@@ -13324,7 +13428,7 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
     function sheetHtml() {
       var m = demoModel(kind === 'sig' ? 'rookes' : kind);
       if (kind === 'hdr') return '<div style="background:#fff;padding:6mm">' + uniRender('hdr', m, draft) + '</div>';
-      if (kind === 'sig') return '<div style="background:#fff;padding:6mm"><div style="display:flex;justify-content:space-between;gap:4mm;font-weight:700;font-size:12.5px">' + SIG_FIELDS.map(function (fd) { var o = draft.f[fd[0]] || {}; return o.hide ? '' : '<span>مهر و امضای ' + E(o.l || fd[1]) + '</span>'; }).join('') + '</div><div class="muted" style="margin-top:4mm;font-size:.8rem">نمایش نمونهٔ بلوک امضا — در چاپ، طرف‌ها از تیک‌های دیالوگ گزارش می‌آیند و این قالب فقط برچسب/ترتیب/نمایش را تعیین می‌کند.</div></div>';
+      if (kind === 'sig') return '<div style="background:#fff;padding:6mm"><div style="display:flex;justify-content:space-between;gap:4mm;font-weight:700;font-size:12.5px">' + SIG_FIELDS.map(function (fd) { var o = draft.f[fd[0]] || {}; return o.hide ? '' : '<span>مهر و امضای ' + E(o.l || fd[1]) + ((o.n || sigAuto93(fd[0])) ? '<div style="font-weight:400;margin-top:1.5mm">' + E(o.n || sigAuto93(fd[0])) + '</div>' : '') + '</span>'; }).join('') + '</div><div class="muted" style="margin-top:4mm;font-size:.8rem">نمایش نمونهٔ بلوک امضا — در چاپ، طرف‌ها از تیک‌های دیالوگ گزارش می‌آیند و این قالب فقط برچسب/ترتیب/نمایش را تعیین می‌کند.</div></div>';
       var sec = uniRender(kind, m, draft);
       return '<div style="background:#fff">' + sec.replace(/padding:10mm/, 'padding:6mm').replace('page-break-after:always', 'page-break-after:auto') + '</div>';
     }
@@ -13334,7 +13438,7 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
       }
       if (kind === 'sig') {
         var ord = (draft.ord && draft.ord.length) ? draft.ord : SIG_FIELDS.map(function (x) { return x[0]; });
-        return '<div style="margin-top:.6rem"><b>طرف‌های امضا (برچسب و ترتیب)</b>' + ord.map(function (k, i) { var fd = SIG_FIELDS.find(function (x) { return x[0] === k; }); if (!fd) return ''; var o = draft.f[k] || {}; return '<div style="display:flex;gap:.5rem;align-items:center;margin:.25rem 0"><button class="btn" data-mv="' + k + '|-1">▲</button><button class="btn" data-mv="' + k + '|1">▼</button><span style="min-width:90px">' + E(fd[1]) + '</span><input data-hl="' + k + '" value="' + E(o.l || '') + '" placeholder="' + E(fd[1]) + '" style="flex:1"><label style="display:inline-flex;gap:.3rem;align-items:center"><input type="checkbox" data-hh="' + k + '"' + (o.hide ? ' checked' : '') + ' style="width:auto"> مخفی</label></div>'; }).join('') + '</div>';
+        return '<div style="margin-top:.6rem"><b>طرف‌های امضا (برچسب و ترتیب)</b>' + ord.map(function (k, i) { var fd = SIG_FIELDS.find(function (x) { return x[0] === k; }); if (!fd) return ''; var o = draft.f[k] || {}; return '<div style="display:flex;gap:.5rem;align-items:center;margin:.25rem 0"><button class="btn" data-mv="' + k + '|-1">▲</button><button class="btn" data-mv="' + k + '|1">▼</button><span style="min-width:90px">' + E(fd[1]) + '</span><input data-hl="' + k + '" value="' + E(o.l || '') + '" placeholder="عنوان: ' + E(fd[1]) + '" style="flex:1"><input data-hn="' + k + '" value="' + E(o.n || '') + '" placeholder="نام زیر امضا' + (sigAuto93(k) ? ' (خودکار: ' + E(sigAuto93(k)) + ')' : '') + '" style="flex:1"><label style="display:inline-flex;gap:.3rem;align-items:center"><input type="checkbox" data-hh="' + k + '"' + (o.hide ? ' checked' : '') + ' style="width:auto"> مخفی</label></div>'; }).join('') + '</div>';
       }
       var cols = colCfg(kind, draft);
       return '<div style="margin-top:.6rem"><b>ستون‌ها</b> — عنوان هر ستون را روی خود برگه هم می‌توانید ویرایش کنید.' + cols.map(function (c) {
@@ -13349,14 +13453,17 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
         '<label>اندازهٔ فونت <input id="u55Fs" type="number" min="8" max="20" value="' + E(draft.fs || '') + '" style="width:70px"></label>' +
         '<label style="flex:1;min-width:200px">متن بالای جدول <input id="u55Top" value="' + E(draft.topNote || '') + '"></label>' +
         '<label style="flex:1;min-width:200px">متن زیر جدول <input id="u55Bot" value="' + E(draft.bottomNote || '') + '"></label></div>' +
+        fsInputsHtml(draft, 'u5_') +
         '<div id="u55Sheet" style="border:1px solid #bbb;box-shadow:0 2px 10px rgba(0,0,0,.15);margin:0 auto;max-width:' + (ls ? '980px' : '720px') + ';overflow:auto"><style>' + UNI_CSS + '</style>' + sheetHtml() + '</div>' +
         colsEditor() +
         '<div class="mb-tools" style="justify-content:flex-end;margin-top:.8rem"><button class="btn" id="u55X">انصراف</button><button class="btn primary" id="u55Save">ذخیره و اعمال</button></div><div id="u55Err" style="color:#b00;font-size:.8rem"></div>';
       dlg.querySelector('#u55Ori').onchange = function () { draft.orient = this.value; draw(); };
       dlg.querySelector('#u55Fs').onchange = function () { draft.fs = this.value === '' ? '' : Number(this.value); };
+      fsWire(dlg, 'u5_', function (k, v) { draft[k] = v; });
       dlg.querySelector('#u55Top').onchange = function () { draft.topNote = this.value; draw(); };
       dlg.querySelector('#u55Bot').onchange = function () { draft.bottomNote = this.value; draw(); };
       dlg.querySelectorAll('[data-hl]').forEach(function (inp) { inp.onchange = function () { var k = inp.getAttribute('data-hl'); draft.f[k] = draft.f[k] || {}; draft.f[k].l = inp.value; draw(); }; });
+      dlg.querySelectorAll('[data-hn]').forEach(function (inp) { inp.onchange = function () { var k = inp.getAttribute('data-hn'); draft.f[k] = draft.f[k] || {}; draft.f[k].n = inp.value.trim(); draw(); }; });
       dlg.querySelectorAll('[data-hh]').forEach(function (inp) { inp.onchange = function () { var k = inp.getAttribute('data-hh'); draft.f[k] = draft.f[k] || {}; draft.f[k].hide = inp.checked ? 1 : 0; draw(); }; });
       dlg.querySelectorAll('[data-cw]').forEach(function (inp) { inp.onchange = function () { var k = inp.getAttribute('data-cw'); draft.f[k] = draft.f[k] || {}; draft.f[k].w = Number(inp.value) || 0; draw(); }; });
       dlg.querySelectorAll('[data-ch]').forEach(function (inp) { inp.onchange = function () { var k = inp.getAttribute('data-ch'); draft.f[k] = draft.f[k] || {}; draft.f[k].hide = inp.checked ? 1 : 0; draw(); }; });
@@ -13379,6 +13486,88 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
       };
     }
     draw();
+    dlg.addEventListener('close', function () { dlg.remove(); });
+    dlg.showModal();
+  }
+
+
+  /* ================= df-fix93: تنظیم چاپ همه‌ی خروجی‌ها (اندازه‌ی فونت اجزا) ================= */
+  var PRN_KINDS = [
+    ['prn:all', 'همه‌ی چاپ‌ها (پیش‌فرض کلی)', 'همه‌ی بخش‌ها ← پیش‌نمایش و چاپ'],
+    ['prn:stmt', 'گزارش‌های صورت‌وضعیت (خلاصه مالی، فصول، مقایسه، دفترچه …)', 'صورت‌وضعیت و صورت‌جلسه ← گزارشات'],
+    ['prn:adj', 'تعدیل: همه‌ی گزارش‌های تعدیل (محاسبات، خلاصه، سه‌ماهه، تطبیق پایکار، تفکیک فصول، دوره‌ها)', 'تعدیل ← چاپ گزارش‌ها'],
+    ['prn:est', 'برآورد و پیشنهاد قیمت', 'برآورد / پیشنهاد قیمت ← چاپ'],
+    ['prn:ana', 'آنالیز بها (برگ آنالیز، جدول ۵ و ۶)', 'آنالیز بها ← چاپ'],
+    ['prn:proj', 'پرونده‌ی پروژه، پیمان و کارهای جدید', 'پروژه‌ها / قراردادها ← چاپ']
+  ];
+  function prnKey(title) {
+    var t = String(title || '');
+    if (/تعدیل|پایکار|دوره های صورت|تفکیک فصول/.test(t)) return 'prn:adj';
+    if (/آنالیز|جدول ۵|جدول ۶|جدول 5|جدول 6/.test(t)) return 'prn:ana';
+    if (/برآورد|پیشنهاد/.test(t) && !/مقایسه/.test(t)) return 'prn:est';
+    if (/پرونده|پیمان|کارهای جدید/.test(t) && !/صورت/.test(t)) return 'prn:proj';
+    if (/صورت|خلاصه|مالی|مقایسه|دفترچه/.test(t)) return 'prn:stmt';
+    return '';
+  }
+  var FS_PARTS = [['fsH', 'سربرگ (بالای صفحه)'], ['fsT', 'سرستون‌های جدول'], ['fsB', 'سلول‌های جدول'], ['fsS', 'امضاها']];
+  function pvTitle93(pvm) { try { var b = pvm.querySelector('b'); return (b ? b.textContent : '').replace(/^\s*پیش‌نمایش چاپ\s*—?\s*/, ''); } catch (e) { return ''; } }
+  function fsNum(v) { var n = Number(String(v == null ? '' : v).replace(/[۰-۹]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); })); return (n >= 6 && n <= 30) ? n : 0; }
+  function fsCss(rec, scope) {
+    if (!rec) return '';
+    var o = '', sc = scope ? scope + ' ' : '';
+    var H = fsNum(rec.fsH), T = fsNum(rec.fsT), B = fsNum(rec.fsB), S = fsNum(rec.fsS);
+    if (H) o += sc + '.uni-hd,' + sc + '.hd,' + sc + '.adjs-head,' + sc + '.sv41-hd,' + sc + '.r23-h,' + sc + '.uni-sub,' + sc + '.uni-parties,' + sc + '.uni-meta,' + sc + '.uni-proj{font-size:' + H + 'px!important}' + sc + '.uni-title{font-size:' + (H + 3) + 'px!important}';
+    if (T) o += sc + 'th{font-size:' + T + 'px!important}';
+    if (B) o += sc + 'td{font-size:' + B + 'px!important}';
+    if (S) o += sc + '.df46-sig,' + sc + '.df46-sig span,' + sc + '.df46-sig div{font-size:' + S + 'px!important}';
+    return o;
+  }
+  function applyFonts93(doc, title) {
+    try {
+      if (!doc || !doc.head) return;
+      var css = '';
+      css += fsCss(cfgOf55('prn:all'), '');
+      var k = prnKey(title); if (k) css += fsCss(cfgOf55(k), '');
+      KINDS.forEach(function (kd) { if (kd === 'sig' || kd === 'hdr') return; var r = cfgOf55('uni:' + kd); if (r) css += fsCss(r, 'section.page[data-uni="' + kd + '"]'); });
+      var r2 = cfgOf55('uni:sig'); if (r2 && fsNum(r2.fsS)) css += '.df46-sig,.df46-sig span,.df46-sig div{font-size:' + fsNum(r2.fsS) + 'px!important}';
+      var r3 = cfgOf55('uni:hdr'); if (r3) css += fsCss({ fsH: r3.fsH }, '');
+      var st = doc.getElementById('df93fs');
+      if (!css) { if (st) st.remove(); return; }
+      if (!st) { st = doc.createElement('style'); st.id = 'df93fs'; doc.head.appendChild(st); }
+      st.textContent = css;
+    } catch (e) {}
+  }
+  function fsInputsHtml(rec, pre) {
+    return '<div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end;margin:.4rem 0"><b style="flex:1 1 100%">اندازه‌ی فونت در برگه‌ی چاپ (پیکسل؛ خالی = پیش‌فرض)</b>' + FS_PARTS.map(function (x) {
+      return '<label style="display:flex;flex-direction:column;gap:.2rem;font-size:.82rem">' + x[1] + '<span style="display:flex;gap:.2rem"><button type="button" class="btn" data-fsd="' + pre + x[0] + '|-1">−</button><input id="' + pre + x[0] + '" type="number" min="6" max="30" step="0.5" value="' + E(rec[x[0]] || '') + '" style="width:64px"><button type="button" class="btn" data-fsd="' + pre + x[0] + '|1">＋</button></span></label>';
+    }).join('') + '</div>';
+  }
+  function fsWire(dlg, pre, setFn) {
+    dlg.querySelectorAll('[data-fsd]').forEach(function (b) {
+      var pp = b.getAttribute('data-fsd').split('|'); if (pp[0].indexOf(pre) !== 0) return;
+      b.onclick = function () { var inp = dlg.querySelector('#' + pp[0]); var cur = fsNum(inp.value) || 11; var nv = Math.max(6, Math.min(30, cur + (+pp[1]) * 0.5)); inp.value = nv; setFn(pp[0].slice(pre.length), nv); };
+    });
+    FS_PARTS.forEach(function (x) { var inp = dlg.querySelector('#' + pre + x[0]); if (inp) inp.onchange = function () { setFn(x[0], inp.value === '' ? '' : fsNum(inp.value) || ''); }; });
+  }
+  function prnDialog(fid) {
+    if (typeof can === 'function' && !can('forms', 'edit')) { try { secDeny(); } catch (e) {} return; }
+    var meta = PRN_KINDS.find(function (x) { return x[0] === fid; }); if (!meta) return;
+    var rec = JSON.parse(JSON.stringify(cfgOf55(fid) || { fid: fid, version: 1 }));
+    var old = document.getElementById('prn93Dlg'); if (old) old.remove();
+    var dlg = document.createElement('dialog'); dlg.id = 'prn93Dlg'; dlg.style.cssText = 'width:min(640px,96vw)'; document.body.appendChild(dlg);
+    dlg.innerHTML = '<h3 style="margin:.1rem 0 .4rem">تنظیم چاپ: ' + E(meta[1]) + '</h3><div class="muted" style="font-size:.82rem">محل استفاده: ' + E(meta[2]) + '. اندازه‌ها فقط روی برگه‌ی چاپ و پیش‌نمایش اعمال می‌شود، نه محیط کار. تنظیم هر گروه روی تنظیم «همه‌ی چاپ‌ها» برتری دارد.</div>' +
+      fsInputsHtml(rec, 'pf_') + '<div class="mb-tools" style="justify-content:flex-end;margin-top:.8rem"><button class="btn" id="pfR">بازنشانی</button><button class="btn" id="pfX">انصراف</button><button class="btn primary" id="pfS">ذخیره و اعمال</button></div>';
+    fsWire(dlg, 'pf_', function (k, v) { rec[k] = v; });
+    dlg.querySelector('#pfX').onclick = function () { dlg.close(); };
+    dlg.querySelector('#pfR').onclick = function () { FS_PARTS.forEach(function (x) { rec[x[0]] = ''; dlg.querySelector('#pf_' + x[0]).value = ''; }); };
+    dlg.querySelector('#pfS').onclick = function () {
+      var A = cfgArr(), i = A.findIndex(function (x) { return x.fid === fid; });
+      var any = FS_PARTS.some(function (x) { return fsNum(rec[x[0]]); });
+      FS_PARTS.forEach(function (x) { rec[x[0]] = fsNum(rec[x[0]]) || ''; });
+      if (!any) { if (i >= 0) A.splice(i, 1); }
+      else { rec.version = ((i >= 0 && A[i].version) || 1) + 1; if (!rec.id) rec.id = 'prn_' + fid.slice(4); if (i >= 0) A[i] = rec; else A.push(rec); }
+      save55(); dlg.close(); toast55('تنظیم چاپ ذخیره شد.');
+    };
     dlg.addEventListener('close', function () { dlg.remove(); });
     dlg.showModal();
   }
@@ -13433,18 +13622,20 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
           KINDS.forEach(function (k) {
             if (!R.some(function (r) { return r.fid === 'uni:' + k; })) R.push({ fid: 'uni:' + k, kind: 'uni', title: KIND_TITLE[k], where: 'صورت‌وضعیت و صورت‌جلسه ← گزارشات صورت‌وضعیت (قالب واحد)', page: 'engineering', tab: 'docs', spec: function () { return (k === 'hdr' ? HDR_FIELDS : (k === 'sig' ? SIG_FIELDS : (COLS[k] || []))).map(function (c) { return { k: c[0] }; }); } });
           });
+          PRN_KINDS.forEach(function (x) { if (!R.some(function (r) { return r.fid === x[0]; })) R.push({ fid: x[0], kind: 'out', prn: 1, title: 'تنظیم چاپ: ' + x[1], where: x[2], page: '', spec: function () { return []; } }); });
           return R;
         };
         rgw.__df55 = 1; window.frmRegistry = rgw;
       }
       if (typeof window.fxEdit === 'function' && !window.fxEdit.__df55) {
         var fe = window.fxEdit;
-        var few = function (fid) { if (String(fid).indexOf('uni:') === 0) { design(fid); return; } return fe.apply(this, arguments); };
+        var few = function (fid) { if (String(fid).indexOf('prn:') === 0) { prnDialog(fid); return; } if (String(fid).indexOf('uni:') === 0) { design(fid); return; } return fe.apply(this, arguments); };
         few.__df55 = 1; window.fxEdit = few;
       }
       if (typeof window.fxPreview === 'function' && !window.fxPreview.__df55) {
         var fp = window.fxPreview;
         var fpw = function (fid) {
+          if (String(fid).indexOf('prn:') === 0) { try { toast55('برای دیدن اثر، یکی از چاپ‌های همین گروه را باز کنید.'); } catch (e) {} return; }
           if (String(fid).indexOf('uni:') === 0) { var k = String(fid).slice(4); try { showPreview('<div dir="rtl"><style>' + UNI_CSS + '</style>' + uniRender(k, demoModel(k)) + '</div>', KIND_TITLE[k]); } catch (e) {} return; }
           return fp.apply(this, arguments);
         };
@@ -13453,6 +13644,7 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
       if (typeof window.fxDefsOf === 'function' && !window.fxDefsOf.__df55) {
         var fd0 = window.fxDefsOf;
         var fdw = function (r) {
+          if (r && r.prn) return { cols: [] };
           if (r && r.kind === 'uni') { var k = String(r.fid).slice(4); return { cols: (k === 'hdr' ? HDR_FIELDS : (k === 'sig' ? SIG_FIELDS : (COLS[k] || []))).map(function (c) { return { k: c[0], l: c[1], w: c[2] || 0, np: false }; }) }; }
           return fd0.apply(this, arguments);
         };
@@ -13462,9 +13654,9 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
       var pvm = document.getElementById('pvm');
       if (pvm) {
         var ifr = pvm.querySelector('iframe');
-        if (ifr && ifr.contentDocument && ifr.contentDocument.body && !ifr.contentDocument.body.__uniFixed) { fixDom(ifr.contentDocument); ifr.contentDocument.body.__uniFixed = 1; }
+        if (ifr && ifr.contentDocument && ifr.contentDocument.body && !ifr.contentDocument.body.__uniFixed) { fixDom(ifr.contentDocument); applyFonts93(ifr.contentDocument, pvTitle93(pvm)); ifr.contentDocument.body.__uniFixed = 1; }
         var btn = pvm.querySelector('#pvp');
-        if (btn && !btn.__uniCap) { btn.__uniCap = 1; btn.addEventListener('click', function () { try { var f2 = pvm.querySelector('iframe'); if (f2 && f2.contentDocument) fixDom(f2.contentDocument); } catch (e) {} }, true); }
+        if (btn && !btn.__uniCap) { btn.__uniCap = 1; btn.addEventListener('click', function () { try { var f2 = pvm.querySelector('iframe'); if (f2 && f2.contentDocument) { fixDom(f2.contentDocument); applyFonts93(f2.contentDocument, pvTitle93(pvm)); } } catch (e) {} }, true); }
       }
     } catch (e) {}
   }, 650);
