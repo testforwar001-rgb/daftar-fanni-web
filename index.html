@@ -12640,7 +12640,7 @@ input,select,textarea{max-width:100%}
    df-fix46 print finisher already read), so the ticks rule every sheet. */
 (function () {
   'use strict';
-  var ROLES = [['sigCon', 'پیمانکار'], ['sigSup', 'ناظر'], ['sigCons', 'مشاور'], ['sigEmp', 'کارفرما'], ['sigMgmt', 'مدیریت طرح']];
+  var ROLES = [['sigCon', 'پیمانکار', 'sigConN'], ['sigSup', 'ناظر', 'sigSupN'], ['sigCons', 'مشاور', 'sigConsN'], ['sigEmp', 'کارفرما', 'sigEmpN'], ['sigMgmt', 'مدیریت طرح', 'sigMgmtN']];
   function cfg() {
     try {
       var d = (db.mb || {})[activeProject]; if (!d) return null;
@@ -12650,9 +12650,13 @@ input,select,textarea{max-width:100%}
   }
   function rowHtml() {
     var c = cfg() || {};
-    return '<span style="font-weight:700">امضاها:</span>' + ROLES.map(function (r) {
+    function ea(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+    return '<span style="font-weight:700;flex:1 1 100%">امضاها (تیک = چاپ شود؛ عنوان و نام را می‌توانید بنویسید):</span>' + ROLES.map(function (r) {
       var on = c[r[0]] !== false && c[r[0]] !== 0;
-      return '<label style="display:inline-flex;align-items:center;gap:3px;cursor:pointer"><input type="checkbox" data-sig="' + r[0] + '" ' + (on ? 'checked' : '') + ' style="width:auto;margin:0">' + r[1] + '</label>';
+      var lb = (window.DFSIG && window.DFSIG.label(r[0])) || '';
+      return '<span style="display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap"><input type="checkbox" data-sig="' + r[0] + '" ' + (on ? 'checked' : '') + ' style="width:auto;margin:0">' +
+        '<input type="text" data-sigt="' + r[0] + '" value="' + ea(lb) + '" placeholder="عنوان: ' + r[1] + '" style="width:104px" title="عنوان امضا — برای همه‌ی چاپ‌ها">' +
+        '<input type="text" data-sign="' + r[2] + '" value="' + ea(c[r[2]] || '') + '" placeholder="نام زیر امضا" style="width:116px" title="نام زیر امضا"></span>';
     }).join('');
   }
   function inject(dlg, anchor) {
@@ -12661,14 +12665,17 @@ input,select,textarea{max-width:100%}
     row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:8px 0;font-size:.86rem';
     row.innerHTML = rowHtml();
     row.addEventListener('change', function (ev) {
-      var k = ev.target && ev.target.getAttribute && ev.target.getAttribute('data-sig'); if (!k) return;
+      var tg = ev.target; if (!tg || !tg.getAttribute) return;
+      var kt = tg.getAttribute('data-sigt'); if (kt) { try { window.DFSIG && DFSIG.setLabel(kt, tg.value); } catch (e) {} return; }
+      var kn = tg.getAttribute('data-sign'); if (kn) { var c2 = cfg(); if (c2) { c2[kn] = tg.value.trim(); try { save(); } catch (e) {} } else { try { DFSIG.setName(kn.replace(/N$/, ''), tg.value); } catch (e) {} } return; }
+      var k = tg.getAttribute('data-sig'); if (!k) return;
       var c = cfg(); if (!c) return;
-      c[k] = ev.target.checked; try { save(); } catch (e) {}
+      c[k] = tg.checked; try { save(); } catch (e) {}
     });
     if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(row, anchor.nextSibling);
     else dlg.insertBefore(row, dlg.firstChild);
   }
-  window.__df48 = { inject: inject };
+  window.__df48 = { inject: inject, cfg: cfg, rowHtml: rowHtml };
   setInterval(function () {
     try {
       if (window.AN23 && AN23.open && !AN23.open.__df48) {
@@ -14126,7 +14133,8 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
     ['prn:adj', 'تعدیل: همه‌ی گزارش‌های تعدیل (محاسبات، خلاصه، سه‌ماهه، تطبیق پایکار، تفکیک فصول، دوره‌ها)', 'تعدیل ← چاپ گزارش‌ها'],
     ['prn:est', 'برآورد و پیشنهاد قیمت', 'برآورد / پیشنهاد قیمت ← چاپ'],
     ['prn:ana', 'آنالیز بها (برگ آنالیز، جدول ۵ و ۶)', 'آنالیز بها ← چاپ'],
-    ['prn:proj', 'پرونده‌ی پروژه، پیمان و کارهای جدید', 'پروژه‌ها / قراردادها ← چاپ']
+    ['prn:proj', 'پرونده‌ی پروژه، پیمان و کارهای جدید', 'پروژه‌ها / قراردادها ← چاپ'],
+    ['prn:mod', 'سایر بخش‌ها: انبار، تدارکات، مکاتبات، مالی، HSE، کنترل کیفیت و لیست‌ها', 'همه‌ی بخش‌ها ← دکمه‌ی چاپ']
   ];
   function prnKey(title) {
     var t = String(title || '');
@@ -14135,7 +14143,7 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
     if (/برآورد|پیشنهاد/.test(t) && !/مقایسه/.test(t)) return 'prn:est';
     if (/پرونده|پیمان|کارهای جدید/.test(t) && !/صورت/.test(t)) return 'prn:proj';
     if (/صورت|خلاصه|مالی|مقایسه|دفترچه/.test(t)) return 'prn:stmt';
-    return '';
+    return 'prn:mod';
   }
   var FS_PARTS = [['fsH', 'سربرگ (بالای صفحه)'], ['fsT', 'سرستون‌های جدول'], ['fsB', 'سلول‌های جدول'], ['fsS', 'امضاها']];
   function pvTitle93(pvm) { try { var b = pvm.querySelector('b'); return (b ? b.textContent : '').replace(/^\s*پیش‌نمایش چاپ\s*—?\s*/, ''); } catch (e) { return ''; } }
@@ -14149,6 +14157,20 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
     if (B) o += sc + 'td{font-size:' + B + 'px!important}';
     if (S) o += sc + '.df46-sig,' + sc + '.df46-sig span,' + sc + '.df46-sig div{font-size:' + S + 'px!important}';
     return o;
+  }
+  function addSig93(doc, title) {
+    try {
+      if (!doc || !doc.body) return;
+      var rec = cfgOf55(prnKey(title)); if (!rec || !rec.sig) return;
+      if (doc.querySelector('.df46-sig,.adj-sign,.sig,table.t5-sig,table.r23-sig')) return;
+      if (!doc.querySelector('table')) return;
+      var c = (window.__df48 && __df48.cfg && __df48.cfg()) || {};
+      var roles = [['sigCon', 'پیمانکار', 'sigConN'], ['sigSup', 'ناظر', 'sigSupN'], ['sigCons', 'مشاور', 'sigConsN'], ['sigEmp', 'کارفرما', 'sigEmpN'], ['sigMgmt', 'مدیریت طرح', 'sigMgmtN']];
+      var spans = roles.filter(function (r) { return c[r[0]] !== false && c[r[0]] !== 0; }).map(function (r) { return '<span>مهر و امضای ' + r[1] + (c[r[2]] ? ' ـ ' + escS93(c[r[2]]) : '') + '</span>'; }).join('');
+      if (!spans) return;
+      var holder = doc.createElement('div'); holder.className = 'df46-sig'; holder.setAttribute('style', 'display:flex;justify-content:space-around;gap:6mm;margin-top:10mm;text-align:center;font-size:12px;font-weight:700'); holder.innerHTML = spans;
+      doc.body.appendChild(holder);
+    } catch (e) {}
   }
   function applyFonts93(doc, title) {
     try {
@@ -14184,13 +14206,21 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
     var old = document.getElementById('prn93Dlg'); if (old) old.remove();
     var dlg = document.createElement('dialog'); dlg.id = 'prn93Dlg'; dlg.style.cssText = 'width:min(640px,96vw)'; document.body.appendChild(dlg);
     dlg.innerHTML = '<h3 style="margin:.1rem 0 .4rem">تنظیم چاپ: ' + E(meta[1]) + '</h3><div class="muted" style="font-size:.82rem">محل استفاده: ' + E(meta[2]) + '. اندازه‌ها فقط روی برگه‌ی چاپ و پیش‌نمایش اعمال می‌شود، نه محیط کار. تنظیم هر گروه روی تنظیم «همه‌ی چاپ‌ها» برتری دارد.</div>' +
-      fsInputsHtml(rec, 'pf_') + '<div class="mb-tools" style="justify-content:flex-end;margin-top:.8rem"><button class="btn" id="pfR">بازنشانی</button><button class="btn" id="pfX">انصراف</button><button class="btn primary" id="pfS">ذخیره و اعمال</button></div>';
+      fsInputsHtml(rec, 'pf_') +
+      '<div style="margin:.6rem 0"><label style="display:flex;gap:.4rem;align-items:center"><input type="checkbox" id="pf_sig"' + (rec.sig ? ' checked' : '') + ' style="width:auto"> افزودن بلوک امضا زیر این چاپ‌ها (فقط اگر خودش امضا نداشته باشد)</label>' +
+      '<div id="pf_sigrow" style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:.5rem;font-size:.86rem">' + ((window.__df48 && window.__df48.rowHtml) ? window.__df48.rowHtml() : '') + '</div></div>' +
+      '<div class="mb-tools" style="justify-content:flex-end;margin-top:.8rem"><button class="btn" id="pfR">بازنشانی</button><button class="btn" id="pfX">انصراف</button><button class="btn primary" id="pfS">ذخیره و اعمال</button></div>';
     fsWire(dlg, 'pf_', function (k, v) { rec[k] = v; });
+    dlg.querySelector('#pf_sig').onchange = function () { rec.sig = this.checked ? 1 : 0; };
+    dlg.querySelector('#pf_sigrow').addEventListener('change', function (ev) {
+      var tg = ev.target, kt = tg.getAttribute('data-sigt'), kn = tg.getAttribute('data-sign'), k = tg.getAttribute('data-sig'), c = window.__df48 && __df48.cfg();
+      if (kt) { try { DFSIG.setLabel(kt, tg.value); } catch (e) {} } else if (kn) { if (c) { c[kn] = tg.value.trim(); try { save(); } catch (e) {} } else { try { DFSIG.setName(kn.replace(/N$/, ''), tg.value); } catch (e) {} } } else if (k && c) { c[k] = tg.checked; try { save(); } catch (e) {} }
+    });
     dlg.querySelector('#pfX').onclick = function () { dlg.close(); };
     dlg.querySelector('#pfR').onclick = function () { FS_PARTS.forEach(function (x) { rec[x[0]] = ''; dlg.querySelector('#pf_' + x[0]).value = ''; }); };
     dlg.querySelector('#pfS').onclick = function () {
       var A = cfgArr(), i = A.findIndex(function (x) { return x.fid === fid; });
-      var any = FS_PARTS.some(function (x) { return fsNum(rec[x[0]]); });
+      var any = FS_PARTS.some(function (x) { return fsNum(rec[x[0]]); }) || !!rec.sig;
       FS_PARTS.forEach(function (x) { rec[x[0]] = fsNum(rec[x[0]]) || ''; });
       if (!any) { if (i >= 0) A.splice(i, 1); }
       else { rec.version = ((i >= 0 && A[i].version) || 1) + 1; if (!rec.id) rec.id = 'prn_' + fid.slice(4); if (i >= 0) A[i] = rec; else A.push(rec); }
@@ -14203,6 +14233,9 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
   /* ================= نصب wrapها (با نظرسنجی، مثل بقیهٔ پارت‌ها) ================= */
   window.DFSIG = {
     label: function (k) { try { var r = cfgOf55('uni:sig'); var o = r && r.f && r.f[k]; return (o && o.l) || ''; } catch (e) { return ''; } },
+    setName: function (k, v) {
+      try { var r = uniRec('sig'); r.f = r.f || {}; r.f[k] = r.f[k] || {}; v = String(v || '').trim(); if (v) r.f[k].n = v; else delete r.f[k].n; r.version = (r.version || 1) + 1; save55(); } catch (e) {}
+    },
     setLabel: function (k, v) {
       try {
         if (typeof can === 'function' && !can('forms', 'edit')) { secDeny(); return; }
@@ -14293,9 +14326,9 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
       var pvm = document.getElementById('pvm');
       if (pvm) {
         var ifr = pvm.querySelector('iframe');
-        if (ifr && ifr.contentDocument && ifr.contentDocument.body && !ifr.contentDocument.body.__uniFixed) { fixDom(ifr.contentDocument); applyFonts93(ifr.contentDocument, pvTitle93(pvm)); ifr.contentDocument.body.__uniFixed = 1; }
+        if (ifr && ifr.contentDocument && ifr.contentDocument.body && !ifr.contentDocument.body.__uniFixed) { addSig93(ifr.contentDocument, pvTitle93(pvm)); fixDom(ifr.contentDocument); applyFonts93(ifr.contentDocument, pvTitle93(pvm)); ifr.contentDocument.body.__uniFixed = 1; }
         var btn = pvm.querySelector('#pvp');
-        if (btn && !btn.__uniCap) { btn.__uniCap = 1; btn.addEventListener('click', function () { try { var f2 = pvm.querySelector('iframe'); if (f2 && f2.contentDocument) { fixDom(f2.contentDocument); applyFonts93(f2.contentDocument, pvTitle93(pvm)); } } catch (e) {} }, true); }
+        if (btn && !btn.__uniCap) { btn.__uniCap = 1; btn.addEventListener('click', function () { try { var f2 = pvm.querySelector('iframe'); if (f2 && f2.contentDocument) { addSig93(f2.contentDocument, pvTitle93(pvm)); fixDom(f2.contentDocument); applyFonts93(f2.contentDocument, pvTitle93(pvm)); } } catch (e) {} }, true); }
       }
     } catch (e) {}
   }, 650);
