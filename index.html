@@ -3817,7 +3817,7 @@ table.mb-grid .op-in{min-width:150px}
    داده‌ها در db.mb[contractId] می‌نشینند تا با همگام‌سازی گیت‌هاب جابه‌جا شوند. */
 (function () {
   'use strict';
-  var MB = { q: '', fasl: '', sec: '', fj: '', starOnly: false, estQ: '', cols: null, pendingCode: '', pendingStarCode: '', selId: '', estSel: '', sugFirst: '', focusOp: false };
+  var MB = { q: '', fasl: '', sec: '', fj: '', starOnly: false, estQ: '', cols: null, pendingCode: '', pendingStarCode: '', bankFilter: '', selId: '', estSel: '', sugFirst: '', focusOp: false };
   try { MB.cols = JSON.parse(localStorage.getItem('df_mb_cols') || 'null'); } catch (e) {}
   if (!MB.cols) MB.cols = { N: 1, X: 1, Y: 1, Z: 1, W: 1, formula: 1, sec: 1, note: 1 };
 
@@ -4087,6 +4087,7 @@ table.mb-grid .op-in{min-width:150px}
       '<div class="mb-menubar">' + menus + '</div>' +
       '<div class="mb-entry"><span class="mb-entry-h">اطلاعات سطر جدید را وارد نمایید:</span>' +
       '<div class="mb-qwrap"><input type="text" id="mbQCode" placeholder="شماره ردیف (کد) — تایپ کنید، پیشنهاد می‌آید…" autocomplete="off" oninput="MB10.qSug(this)" onkeydown="MB10.qKey(event)" onblur="MB10.qBlur()"><div class="mb-sug" id="mbSug" style="display:none"></div></div>' +
+      '<select id="mbQBank" title="رشته" onchange="MB10.mSetBank(this.value)"><option value="">همه رشته‌ها</option><option value="bk_abn"' + (MB.bankFilter === 'bk_abn' ? ' selected' : '') + '>ابنیه</option><option value="bk_elec"' + (MB.bankFilter === 'bk_elec' ? ' selected' : '') + '>تأسیسات برقی</option><option value="bk_mech"' + (MB.bankFilter === 'bk_mech' ? ' selected' : '') + '>تأسیسات مکانیکی</option><option value="star"' + (MB.bankFilter === 'star' ? ' selected' : '') + '>⭐ ستاره‌دارها</option></select>' +
       '<input type="text" id="mbQOp" placeholder="شرح عملیات (مثل: دیوار ۱)" style="flex:1;min-width:150px">' +
       '<select id="mbQFj"><option>ف</option><option>ج</option><option>*</option></select>' +
       '<button class="btn primary" onclick="MB10.qAdd()">＋ افزودن</button>' +
@@ -4813,14 +4814,16 @@ table.mb-grid .op-in{min-width:150px}
     var d = D(); if (!d || !q) return [];
     var qn = normQ(q); if (!qn) return [];
     var out = [];
-    function consider(code, desc, unit, price, star) {
+    var _ord = { bk_abn: 0, bk_mech: 1, bk_elec: 2, star: 3 };
+    function consider(code, desc, unit, price, star, bank) {
+      if (MB.bankFilter && MB.bankFilter !== bank) return;
       var cn = normQ(code); var sc = -1;
       if (cn.indexOf(qn) === 0) sc = 0; else if (cn.indexOf(qn) >= 0) sc = 1; else if (normQ(desc).indexOf(qn) >= 0) sc = 2;
-      if (sc >= 0) out.push({ code: String(code), desc: desc || '', unit: unit || '', price: num(price), star: !!star, sc: sc });
+      if (sc >= 0) out.push({ code: String(code), desc: desc || '', unit: unit || '', price: num(price), star: !!star, sc: sc, bank: bank, reshte: star ? 'ستاره‌دار' : (BANK_RESH[bank] || '') });
     }
-    Object.keys(BANK_RESH).forEach(function (k) { ((db.mod || {})[k] || []).forEach(function (r) { consider(r.code, r.desc, r.unit, r.price, false); }); });
-    d.stars.forEach(function (s) { consider(s.code, s.desc, s.unit, s.price, true); });
-    out.sort(function (a, b) { return a.sc - b.sc || (a.code < b.code ? -1 : 1); });
+    Object.keys(BANK_RESH).forEach(function (k) { ((db.mod || {})[k] || []).forEach(function (r) { consider(r.code, r.desc, r.unit, r.price, false, k); }); });
+    d.stars.forEach(function (s) { consider(s.code, s.desc, s.unit, s.price, true, 'star'); });
+    out.sort(function (a, b) { return (_ord[a.bank] - _ord[b.bank]) || (a.sc - b.sc) || (a.code < b.code ? -1 : 1); });
     return out.slice(0, 12);
   }
   G.qSug = function (el) {
@@ -4828,11 +4831,15 @@ table.mb-grid .op-in{min-width:150px}
     var L = sugSearch(el.value);
     MB.sugFirst = L.length ? L[0].code : '';
     if (!L.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    var _last = '';
     box.innerHTML = L.map(function (r) {
-      return '<div class="mb-sug-i" onmousedown="MB10.qPick(\'' + E(r.code) + '\')"><b>' + E(r.code) + '</b>' + (r.star ? ' ⭐' : '') + '<span class="d">' + E(r.desc) + '</span><span class="u">' + E(r.unit) + '</span><span class="p">' + fmtM(r.price) + '</span></div>';
+      var h = (r.reshte !== _last) ? '<div style="padding:.3rem .5rem;font-weight:700;background:#eef2f7;position:sticky;top:0">' + E(r.reshte) + '</div>' : '';
+      _last = r.reshte;
+      return h + '<div class="mb-sug-i" onmousedown="MB10.qPick(\'' + E(r.code) + '\')"><b>' + E(r.code) + '</b>' + (r.star ? ' ⭐' : '') + '<span class="d">' + E(r.desc) + '</span><span class="u">' + E(r.unit) + '</span><span class="p">' + fmtM(r.price) + '</span></div>';
     }).join('');
     box.style.display = 'block';
   };
+  G.mSetBank = function (v) { MB.bankFilter = v || ''; var el = document.getElementById('mbQCode'); if (el && el.value) G.qSug(el); };
   G.qPick = function (code) {
     var el = document.getElementById('mbQCode'); if (el) el.value = code;
     var box = document.getElementById('mbSug'); if (box) box.style.display = 'none';
