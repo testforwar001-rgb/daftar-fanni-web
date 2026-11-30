@@ -232,23 +232,27 @@ input,select,textarea{max-width:100%}
  window.kvSet=(k,v)=>{C[k]=v;try{localStorage.setItem(k,v);localStorage.setItem('df_sig_'+k,sig(v))}catch(e){window.__kvInfo.lsFull=1;if(!DB)throw e}queue(k)};
  window.kvDel=k=>{delete C[k];try{localStorage.removeItem(k);localStorage.removeItem('df_sig_'+k)}catch(e){}pend[k]=1;queue(k)};
  window.kvKeys=p=>{const s=new Set(Object.keys(C).filter(k=>k.startsWith(p)));try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(p))s.add(k)}}catch(e){}return[...s]};
- function queue(k){if(!DB)return;pend[k]=1;clearTimeout(tm);tm=setTimeout(flush,150)}
- function flush(){if(!DB)return;const ks=Object.keys(pend);if(!ks.length)return;pend={};try{const tx=DB.transaction('kv','readwrite'),st=tx.objectStore('kv');ks.forEach(k=>(k in C)?st.put(C[k],k):st.delete(k));tx.onerror=tx.onabort=()=>{window.__kvInfo.err=1;try{if(typeof toast==='function')toast('ذخیره در IndexedDB ناموفق بود؛ پشتیبان بگیرید.',1)}catch(e){}}}catch(e){window.__kvInfo.err=1}}
+ function queue(k){if(!DB)return;pend[k]=(pend[k]||0)+1;clearTimeout(tm);tm=setTimeout(()=>flush().catch(()=>{}),150)}
+ function flush(){if(!DB)return Promise.resolve(false);const ks=Object.keys(pend);if(!ks.length)return Promise.resolve(true);const batch=ks.map(k=>({k,v:pend[k],exists:Object.prototype.hasOwnProperty.call(C,k),value:C[k]}));return new Promise((resolve,reject)=>{let tx;try{tx=DB.transaction('kv','readwrite');const st=tx.objectStore('kv');batch.forEach(x=>x.exists?st.put(x.value,x.k):st.delete(x.k));tx.oncomplete=()=>{batch.forEach(x=>{if(pend[x.k]===x.v)delete pend[x.k]});window.__kvInfo.err=0;if(Object.keys(pend).length){clearTimeout(tm);tm=setTimeout(()=>flush().catch(()=>{}),0)}resolve(true)};tx.onerror=tx.onabort=()=>{window.__kvInfo.err=1;try{if(typeof toast==='function')toast('ذخیره در IndexedDB ناموفق بود؛ تغییرات در صف باقی ماندند. اتصال را بررسی و دوباره تلاش کنید.',1)}catch(e){}reject(tx.error||new Error('IndexedDB transaction failed'))}}catch(e){window.__kvInfo.err=1;reject(e)}})}
  window.kvFlush=flush;
  window.kvUsage=async()=>{let ls=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);ls+=(k.length+(localStorage.getItem(k)||'').length)*2}}catch(e){}let est=null;try{est=await navigator.storage.estimate()}catch(e){}return{ls,lsLimit:5*1024*1024,idb:window.__kvInfo.mode==='idb',usage:est&&est.usage,quota:est&&est.quota}};
  addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush()});
  const go=()=>{if(window.__mainRan)return;if(document.readyState==='loading'){if(!go.w){go.w=1;document.addEventListener('readystatechange',()=>{if(document.readyState!=='loading')go()})}return}const m=document.getElementById('__main');if(!m)return;window.__mainRan=1;const s=document.createElement('script');s.textContent=m.textContent;document.head.appendChild(s)};
- const t=setTimeout(go,3000);
+ /* اجرای کد اصلی فقط پس از پایان آماده‌سازی و خواندن IndexedDB مجاز است. */
  (async()=>{try{
-  DB=await new Promise((res,rej)=>{const q=indexedDB.open('df_kv',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);q.onblocked=()=>rej(new Error('blocked'))});
+  DB=await new Promise((res,rej)=>{const q=indexedDB.open('df_kv',2);q.onupgradeneeded=()=>{try{if(!q.result.objectStoreNames.contains('kv'))q.result.createObjectStore('kv')}catch(e){}};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);q.onblocked=()=>rej(new Error('blocked'))});
   const idb={};await new Promise((res,rej)=>{const tx=DB.transaction('kv','readonly'),r=tx.objectStore('kv').openCursor();r.onsuccess=e=>{const c=e.target.result;if(c){idb[c.key]=c.value;c.continue()}};tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});
   const lsKeys=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&isK(k))lsKeys.push(k)}}catch(e){}
   for(const k of new Set([...Object.keys(idb),...lsKeys])){const iv=idb[k];let lv=null;try{lv=localStorage.getItem(k)}catch(e){}
    if(iv==null){if(lv!=null){C[k]=lv;pend[k]=1}}
    else if(lv!=null&&lv!==iv&&(()=>{const ss=localStorage.getItem('df_sig_'+k);return ss!==null&&ss!==sig(lv)})()){C[k]=lv;pend[k]=1}   /* localStorage خارج از این لایه تغییر کرده (نسخهٔ قدیمی‌تر برنامه) */
    else C[k]=iv}
-  window.__kvInfo.mode='idb';flush();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
- }catch(e){window.__kvInfo.mode='localStorage'}clearTimeout(t);go()})();
+  window.__kvInfo.mode='idb';try{await flush()}catch(e){}try{if(navigator.storage&&navigator.storage.persist){const p=navigator.storage.persist();if(p&&p.catch)p.catch(()=>{})}}catch(e){}
+ }catch(e){window.__kvInfo.mode='localStorage';window.__kvInfo.err=1}go()})();
+ /* Storage health check (read-only, no writes, no migration): run window.dfStorageInfo() in the console.
+    It lists every known database with stores, record counts and indexes, so empty indexes can be
+    told apart from empty data. df_kv/kv intentionally has no indexes: it is a key=>string store and
+    the keys themselves are the lookup. */ window.dfStorageInfo=async()=>{const out={mode:window.__kvInfo&&window.__kvInfo.mode,err:window.__kvInfo&&window.__kvInfo.err,dbs:[],allDatabases:[]};try{out.allDatabases=(await indexedDB.databases()).map(d=>d.name)}catch(e){}const known=[['df_kv',2],['df-files',2],['df_ghcache',1],['df_autobackups',2],['df_extbk',1]];for(const [name,ver] of known){try{const db=await new Promise((res,rej)=>{const q=indexedDB.open(name,ver);q.onupgradeneeded=()=>{try{q.transaction.abort()}catch(x){}};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);q.onblocked=()=>rej(new Error('blocked'))});const info={name:name,version:db.version,stores:[]};for(const sn of [...db.objectStoreNames]){const st=db.transaction(sn,'readonly').objectStore(sn);const count=await new Promise(r=>{const rq=st.count();rq.onsuccess=()=>r(rq.result);rq.onerror=()=>r(null)});info.stores.push({store:sn,count:count,indexes:[...st.indexNames]})}db.close();out.dbs.push(info)}catch(e){out.dbs.push({name:name,error:String((e&&e.message)||e)})}}return out};
 })();
 
 </script>
@@ -1548,7 +1552,7 @@ const JM=['فروردین','اردیبهشت','خرداد','تیر','مرداد'
 const monthName=k=>{const[y,m]=String(k).split('/');return JM[(+m||1)-1]+' '+fa(+y).replace(/٬/g,'')};
 /* ═══ پیوست فایل (IndexedDB) ═══ */
 const FileStore={_db:null,
- open(){return this._db||(this._db=new Promise((res,rej)=>{const q=indexedDB.open('df-files',1);q.onupgradeneeded=()=>q.result.createObjectStore('f',{keyPath:'id'});q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}))},
+ open(){return this._db||(this._db=new Promise((res,rej)=>{const q=indexedDB.open('df-files',2);q.onupgradeneeded=()=>{const idb=q.result;let st;if(idb.objectStoreNames.contains('f')){st=q.transaction.objectStore('f')}else{st=idb.createObjectStore('f',{keyPath:'id'})}try{if(!st.indexNames.contains('by_name'))st.createIndex('by_name','name',{unique:false})}catch(e){}try{if(!st.indexNames.contains('by_type'))st.createIndex('by_type','type',{unique:false})}catch(e){}};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);q.onblocked=()=>rej(q.error)}))},
  async put(id,name,type,blob){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('f','readwrite');t.objectStore('f').put({id,name,type,blob});t.oncomplete=res;t.onerror=()=>rej(t.error)})},
  async get(id){const d=await this.open();return new Promise((res,rej)=>{const q=d.transaction('f').objectStore('f').get(id);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
  async del(id){try{const d=await this.open();d.transaction('f','readwrite').objectStore('f').delete(id)}catch(e){}},
@@ -2077,7 +2081,7 @@ function aprCurve(C){const R=(db.mod.apr||[]).filter(r=>r.projectId===activeId&&
  return dates.map(t=>{let W=0,E=0;L.forEach(a=>{const w=hasW?wOf(a):Math.max(1,Number(a.dur)||1);W+=w;const rr=R.filter(r=>r.act===a.code&&dayNum(r.date)<=t).sort((x,y)=>dayNum(y.date)-dayNum(x.date)||String(y.approvedAt||'').localeCompare(String(x.approvedAt||'')))[0];E+=w*(rr?Math.min(100,pn(rr.pct)):0)/100});return{t,ph:W?E/W*100:0,fi:0}})}
 
 /* ═══ اتصال ساختار شکست پیمان (صورت‌وضعیت سرجمع) ⇄ فعالیت‌های کنترل پروژه ═══ */
-const v14Open=cid=>new Promise(res=>{try{const q=indexedDB.open('surat-yar-'+cid);q.onupgradeneeded=()=>{try{q.transaction.abort()}catch(e){}};q.onsuccess=()=>res(q.result);q.onerror=e=>{try{e.preventDefault()}catch(_){}res(null)};q.onblocked=()=>res(null)}catch(e){res(null)}});
+const v14Open=cid=>new Promise(res=>{try{const q=indexedDB.open('surat-yar-'+cid,2);q.onupgradeneeded=()=>{const idb=q.result;const mk=(n,ix)=>{let st;if(idb.objectStoreNames.contains(n)){st=q.transaction.objectStore(n)}else{st=idb.createObjectStore(n,{keyPath:'id'})}ix.forEach(([a,k])=>{try{if(!st.indexNames.contains(a))st.createIndex(a,k,{unique:false})}catch(e){}})};mk('projects',[['by_updated','updated']]);mk('docs',[['by_type','type'],['by_status','status']])};q.onsuccess=()=>res(q.result);q.onerror=e=>{try{e.preventDefault()}catch(_){}res(null)};q.onblocked=()=>res(null)}catch(e){res(null)}});
 const rqP=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 async function v14Get(cid){const d=await v14Open(cid);if(!d)return null;try{if(!d.objectStoreNames.contains('projects'))return null;const t=d.transaction(['projects','docs'],'readonly'),ps=await rqP(t.objectStore('projects').getAll()),docs=d.objectStoreNames.contains('docs')?await rqP(t.objectStore('docs').getAll()):[];const p=ps.find(x=>String(x.id)===String(cid))||ps[0];return p?{p,docs}:null}finally{d.close()}}
 async function v14Put(cid,p){const d=await v14Open(cid);if(!d)throw new Error('پایگاه پیمان باز نشد.');try{await new Promise((res,rej)=>{const t=d.transaction(['projects'],'readwrite');t.objectStore('projects').put({...p,updated:Date.now()});t.oncomplete=res;t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}finally{d.close()}}
@@ -13701,10 +13705,11 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
   function openBk() {
     return new Promise(function (res, rej) {
       try {
-        var r = indexedDB.open(BKDB, 1);
-        r.onupgradeneeded = function () { r.result.createObjectStore(BKS, { keyPath: 'id' }); };
+        var r = indexedDB.open(BKDB, 2);
+        r.onupgradeneeded = function () { var idb = r.result, st; if (idb.objectStoreNames.contains(BKS)) { st = r.transaction.objectStore(BKS); } else { st = idb.createObjectStore(BKS, { keyPath: 'id' }); } try { if (!st.indexNames.contains('by_at')) st.createIndex('by_at', 'at', { unique: false }); } catch (e) {} try { if (!st.indexNames.contains('by_build')) st.createIndex('by_build', 'build', { unique: false }); } catch (e) {} };
         r.onsuccess = function () { res(r.result); };
         r.onerror = function () { rej(r.error); };
+        r.onblocked = function () { rej(new Error('blocked')); };
       } catch (e) { rej(e); }
     });
   }
