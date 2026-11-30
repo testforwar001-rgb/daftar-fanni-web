@@ -4818,7 +4818,9 @@ table.mb-grid .op-in{min-width:150px}
     function consider(code, desc, unit, price, star, bank) {
       if (MB.bankFilter && MB.bankFilter !== bank) return;
       var cn = normQ(code); var sc = -1;
-      if (cn.indexOf(qn) === 0) sc = 0; else if (cn.indexOf(qn) >= 0) sc = 1; else if (normQ(desc).indexOf(qn) >= 0) sc = 2;
+      var _num = /^[0-9]+$/.test(qn);
+      if (cn.indexOf(qn) === 0) sc = 0;
+      else if (!_num && normQ(desc).indexOf(qn) >= 0) sc = 2;
       if (sc >= 0) out.push({ code: String(code), desc: desc || '', unit: unit || '', price: num(price), star: !!star, sc: sc, bank: bank, reshte: star ? 'ستاره‌دار' : (BANK_RESH[bank] || '') });
     }
     Object.keys(BANK_RESH).forEach(function (k) { ((db.mod || {})[k] || []).forEach(function (r) { consider(r.code, r.desc, r.unit, r.price, false, k); }); });
