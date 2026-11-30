@@ -4650,7 +4650,8 @@ table.mb-grid .op-in{min-width:150px}
   function sigFieldsS(kind) {
     var s = R(kind);
     return [['sigCon', 'sigConN', 'پیمانکار'], ['sigSup', 'sigSupN', 'ناظر'], ['sigCons', 'sigConsN', 'مشاور'], ['sigEmp', 'sigEmpN', 'کارفرما'], ['sigMgmt', 'sigMgmtN', 'مدیریت طرح']].map(function (x) {
-      return '<label><input type="checkbox" ' + (s[x[0]] ? 'checked' : '') + ' onchange="MB10.rF(\'' + kind + '\',\'' + x[0] + '\',this.checked)"> ' + x[2] + '<input type="text" value="' + E(s[x[1]] || '') + '" placeholder="نام امضاکننده" onchange="MB10.rF(\'' + kind + '\',\'' + x[1] + '\',this.value)"></label>';
+      var lb = (window.DFSIG && window.DFSIG.label(x[0])) || '';
+      return '<label><input type="checkbox" ' + (s[x[0]] ? 'checked' : '') + ' onchange="MB10.rF(\'' + kind + '\',\'' + x[0] + '\',this.checked)"> <input type="text" class="sig-title" value="' + E(lb) + '" placeholder="عنوان: ' + x[2] + '" title="عنوان امضا (برای همه‌ی چاپ‌ها)" style="width:110px" onchange="window.DFSIG&&DFSIG.setLabel(\'' + x[0] + '\',this.value)"><input type="text" value="' + E(s[x[1]] || '') + '" placeholder="نام امضاکننده" onchange="MB10.rF(\'' + kind + '\',\'' + x[1] + '\',this.value)"></label>';
     }).join('');
   }
   function rizCardHTML() {
@@ -8843,7 +8844,7 @@ input,select,textarea{max-width:100%}
     var rows = ROLES.map(function (x) {
       return '<label style="display:flex;align-items:center;gap:.5rem;padding:.34rem 0;border-bottom:1px dashed var(--border,#ddd)">' +
         '<input type="checkbox" style="width:auto" id="an20-' + x[0] + '"' + (s[x[0]] ? ' checked' : '') + '>' +
-        '<span style="min-width:92px">' + x[2] + '</span>' +
+        '<input type="text" id="an20t-' + x[0] + '" placeholder="عنوان: ' + x[2] + '" value="' + E((window.DFSIG && window.DFSIG.label(x[0])) || '') + '" title="عنوان امضا (برای همه‌ی چاپ‌ها)" style="width:110px" onchange="window.DFSIG&&DFSIG.setLabel(\'' + x[0] + '\',this.value)">' +
         '<input type="text" placeholder="نام امضاکننده" id="an20-' + x[1] + '" value="' + E(s[x[1]] || '') + '" style="flex:1"></label>';
     }).join('');
     dlg.innerHTML = '<div class="mb-card" style="margin:0"><h3 style="margin:.1rem 0 .5rem">✍️ امضاها</h3>' +
@@ -13573,6 +13574,17 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
   }
 
   /* ================= نصب wrapها (با نظرسنجی، مثل بقیهٔ پارت‌ها) ================= */
+  window.DFSIG = {
+    label: function (k) { try { var r = cfgOf55('uni:sig'); var o = r && r.f && r.f[k]; return (o && o.l) || ''; } catch (e) { return ''; } },
+    setLabel: function (k, v) {
+      try {
+        if (typeof can === 'function' && !can('forms', 'edit')) { secDeny(); return; }
+        var r = uniRec('sig'); r.f = r.f || {}; r.f[k] = r.f[k] || {}; v = String(v || '').trim();
+        if (v) r.f[k].l = v; else delete r.f[k].l;
+        r.version = (r.version || 1) + 1; save55();
+      } catch (e) {}
+    }
+  };
   window.UNI55 = { open: openDlg, design: design, uniRender: uniRender, uniRec: uniRec, transformUni: transformUni, reskinSV41: reskinSV41, fixDom: fixDom, fixDomHtml: fixDomHtml, demoModel: demoModel, COLS: COLS, state: UNI, tplValid: tplValid };
   setInterval(function () {
     try {
