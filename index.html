@@ -3757,6 +3757,14 @@ table.mb-grid .res{font-weight:700;color:#7a5b12;white-space:nowrap}
 .mb-chk label{display:inline-flex;gap:.3rem;align-items:center;font-size:.85rem;cursor:pointer;padding:.28rem .1rem}
 .mb-scope{max-height:180px;overflow:auto;border:1px solid #eee5d8;border-radius:8px;padding:.35rem .5rem}
 .mb-scope label{display:flex;gap:.4rem;align-items:center;font-size:.84rem;padding:.24rem .1rem;cursor:pointer}
+.mb-scope-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.6rem;align-items:start}
+.mb-scope-grid>div h4{margin:.1rem 0 .3rem}
+.mb-scope-grid .mb-scope{max-height:280px}
+.mb-scope-wide{grid-column:span 2}
+.mb-scope-wide .mb-scope{column-count:2;column-gap:1rem}
+.mb-scope-wide .mb-scope label{break-inside:avoid}
+@media(max-width:900px){.mb-scope-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mb-scope-wide{grid-column:span 2}}
+@media(max-width:560px){.mb-scope-grid{grid-template-columns:1fr}.mb-scope-wide{grid-column:auto}.mb-scope-wide .mb-scope{column-count:1}}
 .mb-kpi{display:flex;gap:.6rem;flex-wrap:wrap;margin:.5rem 0}
 .mb-kpi .k{border:1px solid #e7dcc8;background:#fdfaf3;border-radius:10px;padding:.45rem .7rem;font-size:.83rem}
 .mb-kpi .k b{display:block;font-size:1rem;color:#5b430d}
@@ -4531,10 +4539,11 @@ table.mb-grid .op-in{min-width:150px}
         '<div class="mb-frow"><div><h4>ردیف‌ها</h4><div class="mb-chk">' + ['همه', 'عادی', 'خاص'].map(function (t) { return '<label><input type="radio" name="crk" ' + (c.rowsKind === t ? 'checked' : '') + ' onchange="MB10.cF(\'rowsKind\',\'' + t + '\')"> ' + t + '</label>'; }).join('') + '</div></div>' +
         '<div><h4>اعمال روی</h4><div class="mb-chk">' + ['برآورد', 'پیشنهاد'].map(function (t) { return '<label><input type="checkbox" ' + chk(c.bp, t) + ' onchange="MB10.cArr(\'bp\',\'' + t + '\',this.checked)"> ' + t + '</label>'; }).join('') + '</div></div></div>' +
         '<div class="mb-chk"><label><input type="checkbox" ' + (c.noSec ? 'checked' : '') + ' onchange="MB10.cF(\'noSec\',this.checked)"> در ردیف‌های بدون بخش ضرب شود</label></div>' +
-        '<h4>رسته</h4><div class="mb-scope">' + RAS.map(function (t) { return '<label><input type="checkbox" ' + chk(c.scope.raste, t) + ' onchange="MB10.cScope(\'raste\',\'' + t + '\',this.checked)"> ' + t + '</label>'; }).join('') + '</div>' +
-        '<h4>رشته</h4><div class="mb-scope">' + RESHTE.map(function (t) { return '<label><input type="checkbox" ' + chk(c.scope.reshte, t) + ' onchange="MB10.cScope(\'reshte\',\'' + t + '\',this.checked)"> ' + t + '</label>'; }).join('') + '</div>' +
-        '<h4>فصل</h4><div class="mb-scope">' + Object.keys(FASL_NAMES).map(function (f) { return '<label><input type="checkbox" ' + ((c.scope.fasl || []).indexOf(+f) >= 0 ? 'checked' : '') + ' onchange="MB10.cScopeF(' + f + ',this.checked)"> فصل ' + f + ': ' + FASL_NAMES[f] + '</label>'; }).join('') + '</div>' +
-        '<h4>بخش</h4><div class="mb-scope">' + (d.sections.map(function (s) { return '<label><input type="checkbox" ' + chk(c.scope.sec, s.id) + ' onchange="MB10.cScope(\'sec\',\'' + s.id + '\',this.checked)"> ' + E(s.name) + '</label>'; }).join('') || '<span class="muted">بخشی تعریف نشده است.</span>') + '</div>';
+        '<div class="mb-scope-grid">' +
+        '<div><h4>رسته</h4><div class="mb-scope">' + RAS.map(function (t) { return '<label><input type="checkbox" ' + chk(c.scope.raste, t) + ' onchange="MB10.cScope(\'raste\',\'' + t + '\',this.checked)"> ' + t + '</label>'; }).join('') + '</div></div>' +
+        '<div><h4>رشته</h4><div class="mb-scope">' + RESHTE.map(function (t) { return '<label><input type="checkbox" ' + chk(c.scope.reshte, t) + ' onchange="MB10.cScope(\'reshte\',\'' + t + '\',this.checked)"> ' + t + '</label>'; }).join('') + '</div></div>' +
+        '<div class="mb-scope-wide"><h4>فصل</h4><div class="mb-scope">' + Object.keys(FASL_NAMES).map(function (f) { return '<label><input type="checkbox" ' + ((c.scope.fasl || []).indexOf(+f) >= 0 ? 'checked' : '') + ' onchange="MB10.cScopeF(' + f + ',this.checked)"> فصل ' + f + ': ' + FASL_NAMES[f] + '</label>'; }).join('') + '</div></div>' +
+        '<div><h4>بخش</h4><div class="mb-scope">' + (d.sections.map(function (s) { return '<label><input type="checkbox" ' + chk(c.scope.sec, s.id) + ' onchange="MB10.cScope(\'sec\',\'' + s.id + '\',this.checked)"> ' + E(s.name) + '</label>'; }).join('') || '<span class="muted">بخشی تعریف نشده است.</span>') + '</div></div></div>';
     }
     body(head('ضرایب', 'مرجع یگانه‌ی ضرایب پیمان — فصلی، رشته‌ای، کلی') +
       '<div class="mb-wrap"><div class="mb-two">' +
