@@ -2343,7 +2343,7 @@ const BK_HDR=k=>k==='bk_sup'?['نام','حوزه','تلفن','شهر','ارزی�
 function bankTpl(k){tbDownload('نمونه-'+MODS[k].title+'.xlsx',[{name:'بانک',aoa:[BK_HDR(k)],widths:[14,40,10,16,10,14]}])}
 function bankImport(k){if(!can('banks','create'))return secDeny();pickFile('.xlsx',async f=>{try{const x=await readXlsx(await f.arrayBuffer()),rows=x.sheets[x.names[0]]||[];if(rows.length<2)return toast('ردیفی وجود ندارد (ردیف اول باید عنوان باشد).',1);const A=(db.mod[k]??=[]),sup=k==='bk_sup';let add=0,upd=0,skip=0;
  for(const r of rows.slice(1)){const key=String(r[0]??'').trim();if(!key){skip++;continue}const o=sup?{name:key,field:r[1]||'',phone:r[2]||'',city:r[3]||'',rating:pn(r[4])}:{code:toEn(key),desc:String(r[1]||''),unit:String(r[2]||''),price:pn(r[3]),year:String(r[4]||''),src:String(r[5]||'')};if(!sup&&!o.desc){skip++;continue}
-  const ex=A.find(a=>sup?nameKey(a.name)===nameKey(o.name):a.code===o.code);if(ex){Object.assign(ex,o);ex.version=(ex.version||1)+1;upd++}else{A.push(Object.assign({id:uid('m'),projectId:'',contractId:'',version:1,createdAt:new Date().toISOString(),createdBy:userName()},o));add++}}
+  const ex=A.find(a=>sup?nameKey(a.name)===nameKey(o.name):(a.code===o.code&&String(a.year||'')===String(o.year||'')));if(ex){Object.assign(ex,o);ex.version=(ex.version||1)+1;upd++}else if(!sup&&o.year){const legacy=A.find(a=>a.code===o.code&&!a.year);if(legacy){Object.assign(legacy,o);legacy.version=(legacy.version||1)+1;upd++}else{A.push(Object.assign({id:uid('m'),projectId:'',contractId:'',version:1,createdAt:new Date().toISOString(),createdBy:userName()},o));add++}}else{A.push(Object.assign({id:uid('m'),projectId:'',contractId:'',version:1,createdAt:new Date().toISOString(),createdBy:userName()},o));add++}}
  secLog('import',k,'',add+'/'+upd);save();render();toast(`ورود انجام شد: ${faR(add)} جدید، ${faR(upd)} به‌روزرسانی، ${faR(skip)} ردشده.`)}catch(e){toast('خواندن Excel ناموفق: '+e.message,1)}})}
 function bankPick(){if(!curContract())return toast('ابتدا پیمان را انتخاب کنید.',1);const d=document.createElement('dialog');d.className='sm';document.body.appendChild(d);d.addEventListener('close',()=>d.remove());const bs=BANKS.filter(b=>b[0]!=='bk_sup'&&can('banks','view'));
  d.innerHTML=`<h3>افزودن از بانک مرجع</h3><div class="row"><select id="bpK">${bs.map(b=>`<option value="${b[0]}">${b[1]}</option>`).join('')}</select><input id="bpQ" placeholder="جستجو در کد یا شرح…"></div><div id="bpL" style="max-height:50vh;overflow:auto;margin-top:.5rem"></div><div class="row" style="margin-top:.6rem"><button class="btn" id="bpX">بستن</button></div>`;
@@ -3860,21 +3860,27 @@ table.mb-grid .op-in{min-width:150px}
   function faslOf(code) { var s = String(code || '').replace(/\D/g, ''); if (s.length < 2) return 0; return parseInt(s.slice(0, 2), 10) || 0; }
   /* نمایهٔ کد→ردیف برای هر بانک، یک بار در نشست ساخته می‌شود (به‌جای اسکن خطی در هر فراخوانی).
      بی‌اعتبارسازی: تعویض آرایهٔ بانک یا تغییر طول آن (افزودن/حذف ردیف) نمایه را از نو می‌سازد؛ اولین ردیفِ هم‌کد برنده است، مثل اسکن قبلی. */
+  /* سال فهرست‌بهای پیمان فعال (مشخصات پیمان؛ ۰ یعنی نامشخص و رفتار قبلی حفظ می‌شود) */
+  function plYearNow() { try { var c = (db.contracts || []).find(function (x) { return x.id === activeProject; }); var y = c && c.adj && c.adj.plYear; return y ? +y : 0; } catch (e) { return 0; } }
+  /* بهترین ردیف یک کد برای سال پیمان: سال دقیق، بعد ردیف بدون سال (قدیمی)؛ ردیف سال دیگر قبول نیست — هر سال لیست جداست */
+  function bankRowPick(rows, y) { var legacy = null; for (var i = 0; i < rows.length; i++) { var ry = String(rows[i].year || ''); if (y && ry === String(y)) return rows[i]; if (!ry && !legacy) legacy = rows[i]; } return y ? legacy : (rows[0] || null); }
   var _bankIdx = {}, _bankIdxSrc = {}, _bankIdxLen = {};
   function bankIdxFor(key) {
     var arr = (typeof db !== 'undefined' && db.mod && db.mod[key]) || [];
     if (_bankIdxSrc[key] !== arr || _bankIdxLen[key] !== arr.length) {
       var m = new Map();
-      for (var j = 0; j < arr.length; j++) { var c = String(arr[j].code).trim(); if (!m.has(c)) m.set(c, arr[j]); }
+      for (var j = 0; j < arr.length; j++) { var c = String(arr[j].code).trim(); if (!m.has(c)) m.set(c, []); m.get(c).push(arr[j]); }
       _bankIdx[key] = m; _bankIdxSrc[key] = arr; _bankIdxLen[key] = arr.length;
     }
     return _bankIdx[key];
   }
   function bankItem(code) {
     code = String(code || '').trim(); if (!code) return null;
+    var y = plYearNow();
     var keys = Object.keys(BANK_RESH);
     for (var i = 0; i < keys.length; i++) {
-      var r = bankIdxFor(keys[i]).get(code);
+      var rows = bankIdxFor(keys[i]).get(code);
+      var r = rows ? bankRowPick(rows, y) : null;
       if (r) return { code: code, desc: r.desc || '', unit: r.unit || '', price: num(r.price), reshte: BANK_RESH[keys[i]], bank: keys[i] };
     }
     return null;
@@ -4846,7 +4852,17 @@ table.mb-grid .op-in{min-width:150px}
       else if (!_num && normQ(desc).indexOf(qn) >= 0) sc = 2;
       if (sc >= 0) out.push({ code: String(code), desc: desc || '', unit: unit || '', price: num(price), star: !!star, sc: sc, bank: bank, reshte: star ? 'ستاره‌دار' : (BANK_RESH[bank] || '') });
     }
-    Object.keys(BANK_RESH).forEach(function (k) { ((db.mod || {})[k] || []).forEach(function (r) { consider(r.code, r.desc, r.unit, r.price, false, k); }); });
+    /* پیشنهاد شرح آیتم یکی است: هر کد فقط یک بار می‌آید، با قیمت سال پیمان؛ ردیف سال دیگر نشان داده نمی‌شود */
+    var _py = plYearNow(); var _best = {};
+    Object.keys(BANK_RESH).forEach(function (k) { ((db.mod || {})[k] || []).forEach(function (r) {
+      var _y = String(r.year || '');
+      if (_py && _y && _y !== String(_py)) return;
+      var _c = String(r.code || '').trim(); if (!_c) return;
+      var _cur = _best[_c];
+      if (!_cur) _best[_c] = { r: r, bank: k };
+      else if (_y === String(_py) && String(_cur.r.year || '') !== String(_py)) _best[_c] = { r: r, bank: k };
+    }); });
+    Object.keys(_best).forEach(function (c) { var b = _best[c]; consider(b.r.code, b.r.desc, b.r.unit, b.r.price, false, b.bank); });
     d.stars.forEach(function (s) { consider(s.code, s.desc, s.unit, s.price, true, 'star'); });
     out.sort(function (a, b) { return (_ord[a.bank] - _ord[b.bank]) || (a.sc - b.sc) || (a.code < b.code ? -1 : 1); });
     return out.slice(0, 12);
@@ -7935,21 +7951,25 @@ input,select,textarea{max-width:100%}
     return d;
   }
   /* نمایهٔ کد→ردیف بانک‌ها (مثل df-fix10): اسکن خطی در هر فراخوانی حذف می‌شود؛ با تعویض آرایه یا تغییر طولش از نو ساخته می‌شود. */
+  function plYearNow() { try { var c = (db.contracts || []).find(function (x) { return x.id === activeProject; }); var y = c && c.adj && c.adj.plYear; return y ? +y : 0; } catch (e) { return 0; } }
+  function bankRowPick(rows, y) { var legacy = null; for (var i = 0; i < rows.length; i++) { var ry = String(rows[i].year || ''); if (y && ry === String(y)) return rows[i]; if (!ry && !legacy) legacy = rows[i]; } return y ? legacy : (rows[0] || null); }
   var _bIdx16 = {}, _bSrc16 = {}, _bLen16 = {};
   function bankIdx16(key) {
     var arr = (typeof db !== 'undefined' && db.mod && db.mod[key]) || [];
     if (_bSrc16[key] !== arr || _bLen16[key] !== arr.length) {
       var m = new Map();
-      for (var j = 0; j < arr.length; j++) { var c = String(arr[j].code).trim(); if (!m.has(c)) m.set(c, arr[j]); }
+      for (var j = 0; j < arr.length; j++) { var c = String(arr[j].code).trim(); if (!m.has(c)) m.set(c, []); m.get(c).push(arr[j]); }
       _bIdx16[key] = m; _bSrc16[key] = arr; _bLen16[key] = arr.length;
     }
     return _bIdx16[key];
   }
   function bankItem(code) {
     code = String(code || '').trim(); if (!code) return null;
+    var y = plYearNow();
     var keys = ['bk_abn', 'bk_mech', 'bk_elec'];
     for (var i = 0; i < keys.length; i++) {
-      var r = bankIdx16(keys[i]).get(code);
+      var rows = bankIdx16(keys[i]).get(code);
+      var r = rows ? bankRowPick(rows, y) : null;
       if (r) return { code: code, desc: r.desc || '', unit: r.unit || '', price: num(r.price), bank: keys[i] };
     }
     return null;
@@ -8641,9 +8661,12 @@ input,select,textarea{max-width:100%}
   function sigSpans(n) { return { 1: [9], 2: [5, 4], 3: [3, 3, 3], 4: [3, 2, 2, 2], 5: [2, 2, 2, 2, 1] }[n] || []; }
   var GROUPS = ['نیروی انسانی', 'ماشین‌آلات', 'مصالح', 'حمل'];
   var BANK_RESH = { bk_abn: 'ابنیه', bk_mech: 'تأسیسات مکانیکی', bk_elec: 'تأسیسات برقی' };
+  function plYearNow() { try { var c = (db.contracts || []).find(function (x) { return x.id === activeProject; }); var y = c && c.adj && c.adj.plYear; return y ? +y : 0; } catch (e) { return 0; } }
+  function bankRowPick(rows, y) { var legacy = null; for (var i = 0; i < rows.length; i++) { var ry = String(rows[i].year || ''); if (y && ry === String(y)) return rows[i]; if (!ry && !legacy) legacy = rows[i]; } return y ? legacy : (rows[0] || null); }
   function bankItem(code) {
     var m = (db.mod) || {};
-    for (var k in BANK_RESH) { var list = m[k] || []; for (var i = 0; i < list.length; i++) if (String(list[i].code).trim() === String(code).trim()) return { code: code, desc: list[i].desc || '', unit: list[i].unit || '', price: num(list[i].price), bank: k }; }
+    var y = plYearNow();
+    for (var k in BANK_RESH) { var list = m[k] || []; var rows = []; for (var i = 0; i < list.length; i++) if (String(list[i].code).trim() === String(code).trim()) rows.push(list[i]); var r = bankRowPick(rows, y); if (r) return { code: code, desc: r.desc || '', unit: r.unit || '', price: num(r.price), bank: k }; }
     return null;
   }
   function itemInfo(d, key) {
@@ -9068,9 +9091,12 @@ input,select,textarea{max-width:100%}
   var GROUPS = ['نیروی انسانی', 'ماشین‌آلات', 'مصالح', 'حمل'];
   var BANK_RESH = { bk_abn: 'ابنیه', bk_mech: 'تأسیسات مکانیکی', bk_elec: 'تأسیسات برقی' };
   var FAC_BANK = { '1': 'bk_lab', '2': 'bk_equ', '3': 'bk_mat', '4': 'bk_mac' };
+  function plYearNow() { try { var c = (db.contracts || []).find(function (x) { return x.id === activeProject; }); var y = c && c.adj && c.adj.plYear; return y ? +y : 0; } catch (e) { return 0; } }
+  function bankRowPick(rows, y) { var legacy = null; for (var i = 0; i < rows.length; i++) { var ry = String(rows[i].year || ''); if (y && ry === String(y)) return rows[i]; if (!ry && !legacy) legacy = rows[i]; } return y ? legacy : (rows[0] || null); }
   function bankItem(code) {
     var m = db.mod || {};
-    for (var k in BANK_RESH) { var l = m[k] || []; for (var i = 0; i < l.length; i++) if (String(l[i].code).trim() === String(code).trim()) return { desc: l[i].desc || '', unit: l[i].unit || '', price: num(l[i].price), bank: k }; }
+    var y = plYearNow();
+    for (var k in BANK_RESH) { var l = m[k] || []; var rows = []; for (var i = 0; i < l.length; i++) if (String(l[i].code).trim() === String(code).trim()) rows.push(l[i]); var r = bankRowPick(rows, y); if (r) return { desc: r.desc || '', unit: r.unit || '', price: num(r.price), bank: k }; }
     return null;
   }
   function factorBankPrice(code) {
@@ -9521,9 +9547,12 @@ input,select,textarea{max-width:100%}
     'جدول ۱ (بخشنامه ۹۶/۱۲۳۲۵۷۹)', 'جدول ۲ (بخشنامه ۹۶/۱۲۳۲۵۷۹)', 'جدول ۳ (بخشنامه ۹۶/۱۲۳۲۵۷۹)', 'جدول ۴ (بخشنامه ۹۶/۱۲۳۲۵۷۹)',
     'جدول ۵ (بخشنامه ۹۶/۱۲۳۲۵۷۹)', 'جدول ۵ (فرم خام)', 'جدول ۶ (بخشنامه ۹۶/۱۲۳۲۵۷۹)', 'جدول ۶ (فرم خام)',
     'مقایسه بهای واحد برآورد و پیشنهاد', 'مقایسه کلی برآورد و پیشنهاد', 'ردیف های پایه ردیف تجمیعی'];
+  function plYearNow() { try { var c = (db.contracts || []).find(function (x) { return x.id === activeProject; }); var y = c && c.adj && c.adj.plYear; return y ? +y : 0; } catch (e) { return 0; } }
+  function bankRowPick(rows, y) { var legacy = null; for (var i = 0; i < rows.length; i++) { var ry = String(rows[i].year || ''); if (y && ry === String(y)) return rows[i]; if (!ry && !legacy) legacy = rows[i]; } return y ? legacy : (rows[0] || null); }
   function bankItem(code) {
     var m = db.mod || {};
-    for (var k in BANK_RESH) { var l = m[k] || []; for (var i = 0; i < l.length; i++) if (String(l[i].code).trim() === String(code).trim()) return { desc: l[i].desc || '', unit: l[i].unit || '', price: num(l[i].price), bank: k }; }
+    var y = plYearNow();
+    for (var k in BANK_RESH) { var l = m[k] || []; var rows = []; for (var i = 0; i < l.length; i++) if (String(l[i].code).trim() === String(code).trim()) rows.push(l[i]); var r = bankRowPick(rows, y); if (r) return { desc: r.desc || '', unit: r.unit || '', price: num(r.price), bank: k }; }
     return null;
   }
   function evalRowLite(r) { return window.DF_METER_QTY ? window.DF_METER_QTY(r) : 0; }
@@ -9990,10 +10019,14 @@ input,select,textarea{max-width:100%}
   /* ---------- data layer (aggEst-equivalent) ---------- */
   function evalRow(r) { return window.DF_METER_QTY ? window.DF_METER_QTY(r) : 0; }
   var BANKS = [['bk_abn', 'ابنیه'], ['bk_mech', 'تأسیسات مکانیکی'], ['bk_elec', 'تأسیسات برقی']];
+  function plYearNow() { try { var c = (db.contracts || []).find(function (x) { return x.id === activeProject; }); var y = c && c.adj && c.adj.plYear; return y ? +y : 0; } catch (e) { return 0; } }
+  function bankRowPick(rows, y) { var legacy = null; for (var i = 0; i < rows.length; i++) { var ry = String(rows[i].year || ''); if (y && ry === String(y)) return rows[i]; if (!ry && !legacy) legacy = rows[i]; } return y ? legacy : (rows[0] || null); }
   function bankItem(code) {
+    var y = plYearNow();
     for (var i = 0; i < BANKS.length; i++) {
       var arr = (db.mod && db.mod[BANKS[i][0]]) || [];
-      var it = arr.find(function (x) { return String(x.code) === String(code); });
+      var rows = arr.filter(function (x) { return String(x.code) === String(code); });
+      var it = bankRowPick(rows, y);
       if (it) return { code: it.code, desc: it.desc, unit: it.unit, price: +it.price || 0, reshte: BANKS[i][1], bank: BANKS[i][0], year: it.year || '' };
     }
     return null;
