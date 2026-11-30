@@ -3947,17 +3947,19 @@ table.mb-grid .op-in{min-width:150px}
     return m.fields.map(function(k){var n=meterNumber(r[k]);return n===null?'—':fmtQ(n);}).join('×');
   }
   function evalRow(r) { return window.DF_METER_QTY ? window.DF_METER_QTY(r) : 0; }
-  function aggEst() { /* تجمیع متره → برآورد: هر کد+ف/ج فقط یک بار */
+  function aggEst() { /* تجمیع متره → برآورد: هر کد+ف/ج+پایکار فقط یک بار؛ پایکار ردیف جدا دارد */
     var d = D(); if (!d) return [];
     var map = {}, order = [];
     d.rows.forEach(function (r) {
-      var key = String(r.code || '').trim() + '|' + (r.fj || 'ف');
-      if (!map[key]) { var it = resolveItem(r.code); map[key] = { key: key, code: String(r.code || '').trim(), fj: r.fj || 'ف', desc: r.desc || (it ? it.desc : ''), unit: r.unit || (it ? it.unit : ''), qty: 0, star: isStar(r.code), secs: {} }; order.push(map[key]); }
+      var code = String(r.code || '').trim();
+      var baseKey = code + '|' + (r.fj || 'ف');
+      var key = baseKey + (r.pk ? '|pk' : '');
+      if (!map[key]) { var it = resolveItem(r.code); var ds = r.desc || (it ? it.desc : ''); map[key] = { key: key, baseKey: baseKey, pk: r.pk ? 1 : 0, code: code, fj: r.fj || 'ف', desc: ds + (r.pk ? ' (مصالح پایکار)' : ''), unit: r.unit || (it ? it.unit : ''), qty: 0, star: isStar(r.code), secs: {} }; order.push(map[key]); }
       map[key].qty += evalRow(r); if (r.sec) map[key].secs[r.sec] = 1;
     });
     return order;
   }
-  function priceOf(key) { var d = D(); if (!d) return {}; return d.price[key] || {}; }
+  function priceOf(key) { var d = D(); if (!d) return {}; var p = d.price[key] || {}; var bk = key.replace(/\|pk$/, ''); if (bk === key) return p; var b0 = d.price[bk] || {}; var out = {}; ['b', 'p', 'coefB', 'coefP'].forEach(function (f) { out[f] = (p[f] != null && p[f] !== '') ? p[f] : b0[f]; }); return out; }
   function estNums(row) {
     var p = priceOf(row.key);
     var b = (p.b != null && p.b !== '') ? num(p.b) : listPrice(row.code);
@@ -4361,7 +4363,7 @@ table.mb-grid .op-in{min-width:150px}
   }
   var _eT = null;
   G.eSetQ = function (v) { MB.estQ = v; MB.eFocus = true; clearTimeout(_eT); _eT = setTimeout(estPage, 350); };
-  G.eF = function (key, f, el) { var d = D(); if (!d) return; d.price[key] = d.price[key] || {}; if (el.value === '') delete d.price[key][f]; else d.price[key][f] = el.value; SV(); estPage(); };
+  G.eF = function (key, f, el) { var d = D(); if (!d) return; var wk = (f === 'b' || f === 'p') ? key.replace(/\|pk$/, '') : key; d.price[wk] = d.price[wk] || {}; if (el.value === '') delete d.price[wk][f]; else d.price[wk][f] = el.value; SV(); estPage(); };
   G.eToMetre = function (code) { MB.q = code; MB.fasl = ''; MB.sec = ''; MB.fj = ''; G.go('mb:metre'); };
   G.eExcel = function () {
     var rows = aggEst(); var aoa = [['فهرست‌بها', 'ف/ج', 'شرح', 'واحد', 'مقدار', 'بهای واحد برآورد', 'ضریب برآورد', 'حاصل برآورد', 'بهای واحد پیشنهاد', 'ضریب پیشنهاد', 'حاصل پیشنهاد', '٪ اضافه یا تخفیف']];
@@ -4396,12 +4398,12 @@ table.mb-grid .op-in{min-width:150px}
       printDoc('دفترچه فهرست مقادیر', tblHtml(['ردیف', 'فهرست‌بها', 'شرح', 'واحد', 'مقدار', 'بهای واحد برآورد', 'حاصل برآورد'], rh));
     } else if (kind === 'resh' || kind === 'all' || kind === 'sec') {
       var groups = {}, ord = [];
-      function add(k, r, n, qty) { if (!groups[k]) { groups[k] = { b: 0, p: 0, q: 0 }; ord.push(k); } groups[k].b += n.totB; groups[k].p += n.totP; groups[k].q += qty; }
+      function add(k, r, n, qty) { if (!groups[k]) { groups[k] = { b: 0, p: 0, q: 0, bPk: 0, pPk: 0 }; ord.push(k); } groups[k].b += n.totB; groups[k].p += n.totP; groups[k].q += qty; if (r.pk) { groups[k].bPk += n.totB; groups[k].pPk += n.totP; } }
       if (kind === 'resh') rows.forEach(function (r) { add(reshteOf(r.code) || 'سایر', r, estNums(r), r.qty); });
       if (kind === 'all') rows.forEach(function (r) { var f = faslOf(r.code); add('فصل ' + f + (FASL_NAMES[f] ? ': ' + FASL_NAMES[f] : ''), r, estNums(r), r.qty); });
-      if (kind === 'sec') { var bySec = {}; d.rows.forEach(function (r) { var key = String(r.code || '').trim() + '|' + (r.fj || 'ف'); bySec[key] = bySec[key] || {}; var sn = secName(r.sec) || 'بدون بخش'; bySec[key][sn] = (bySec[key][sn] || 0) + evalRow(r); }); rows.forEach(function (r) { var n0 = estNums(r); Object.keys(bySec[r.key] || {}).forEach(function (sn) { var q = bySec[r.key][sn]; add(sn, r, { totB: q * n0.b * n0.coefB, totP: q * n0.p * n0.coefP }, q); }); }); }
+      if (kind === 'sec') { var bySec = {}; d.rows.forEach(function (r) { var key = String(r.code || '').trim() + '|' + (r.fj || 'ف') + (r.pk ? '|pk' : ''); bySec[key] = bySec[key] || {}; var sn = secName(r.sec) || 'بدون بخش'; bySec[key][sn] = (bySec[key][sn] || 0) + evalRow(r); }); rows.forEach(function (r) { var n0 = estNums(r); Object.keys(bySec[r.key] || {}).forEach(function (sn) { var q = bySec[r.key][sn]; add(sn, r, { totB: q * n0.b * n0.coefB, totP: q * n0.p * n0.coefP }, q); }); }); }
       var gB = 0, gP = 0;
-      var rh = ord.map(function (k, i) { var g = groups[k]; gB += g.b; gP += g.p; return '<tr>' + td(i + 1, 1) + td(E(k)) + td(fmtM(g.b), 1) + td(fmtM(g.p), 1) + '</tr>'; }).join('') +
+      var rh = ord.map(function (k, i) { var g = groups[k]; gB += g.b; gP += g.p; var row = '<tr>' + td(i + 1, 1) + td(E(k)) + td(fmtM(g.b), 1) + td(fmtM(g.p), 1) + '</tr>'; if (g.bPk || g.pPk) row += '<tr>' + td('', 1) + td('— مصالح پایکار') + td(fmtM(g.bPk), 1) + td(fmtM(g.pPk), 1) + '</tr>'; return row; }).join('') +
         '<tr>' + td('', 1) + td('<b>جمع کل</b>') + td('<b>' + fmtM(gB) + '</b>', 1) + td('<b>' + fmtM(gP) + '</b>', 1) + '</tr>';
       printDoc(kind === 'resh' ? 'خلاصه مالی رشته‌ها' : kind === 'all' ? 'خلاصه مالی کل' : 'خلاصه مالی کلی بخش‌ها', tblHtml(['ردیف', 'عنوان', 'جمع برآورد', 'جمع پیشنهاد'], rh));
     } else if (kind === 'cmp') {
@@ -4416,13 +4418,13 @@ table.mb-grid .op-in{min-width:150px}
   function facList(key) { var d = D(); if (!d) return []; d.fac[key] = d.fac[key] || []; return d.fac[key]; }
   function facUnitSum(key) { return facList(key).reduce(function (s, f) { return s + num(f.qty) * num(f.price) * (num(f.coef) || 1); }, 0); }
   G.openFac = function (key) {
-    var d = D(); if (!d) return; MB.facKey = key;
-    var row = aggEst().find(function (r) { return r.key === key; }); if (!row) { T('ردیف پیدا نشد.', 1); return; }
+    var d = D(); if (!d) return; var bk = key.replace(/\|pk$/, ''); MB.facKey = bk;
+    var row = aggEst().find(function (r) { return r.key === bk; }) || aggEst().find(function (r) { return r.key === key; }); if (!row) { T('ردیف پیدا نشد.', 1); return; }
     var n = estNums(row);
     var all = aggEst(); var gP = all.reduce(function (s, r) { return s + estNums(r).totP; }, 0);
     var weight = gP ? (n.totP / gP * 100) : 0;
     var groups = FAC_GROUPS.map(function (g) {
-      var fs = facList(key).filter(function (f) { return f.g === g; });
+      var fs = facList(bk).filter(function (f) { return f.g === g; });
       var sum = fs.reduce(function (s, f) { return s + num(f.qty) * num(f.price) * (num(f.coef) || 1); }, 0);
       var trs = fs.map(function (f) {
         return '<tr><td><input type="text" class="code-in" value="' + E(f.code) + '" onchange="MB10.fF(\'' + f.id + '\',\'code\',this)"></td>' +
@@ -4443,7 +4445,7 @@ table.mb-grid .op-in{min-width:150px}
       '<div class="k">مقدار در برآورد<b>' + fmtQ(row.qty) + ' ' + E(row.unit) + '</b></div>' +
       '<div class="k">بهای واحد برآورد<b>' + fmtM(n.b) + '</b></div>' +
       '<div class="k">بهای واحد پیشنهاد<b>' + fmtM(n.p) + '</b></div>' +
-      '<div class="k">جمع عوامل (پیشنهاد)<b>' + fmtM(facUnitSum(key)) + '</b></div>' +
+      '<div class="k">جمع عوامل (پیشنهاد)<b>' + fmtM(facUnitSum(bk)) + '</b></div>' +
       '<div class="k">٪ اضافه یا تخفیف<b>' + fmtQ(Math.round(n.pct * 100) / 100) + '٪</b></div>' +
       '<div class="k">وزن در پروژه<b>' + fmtQ(Math.round(weight * 100) / 100) + '٪</b></div></div>' +
       '<div class="mb-tools"><button class="btn" onclick="MB10.go(\'mb:est\')">← بازگشت به برآورد</button>' +
@@ -4510,8 +4512,10 @@ table.mb-grid .op-in{min-width:150px}
   function coefMatch(c, r) {
     if (c.type === 'فصلی') { if (c.scope.fasl && c.scope.fasl.length && c.scope.fasl.indexOf(faslOf(r.code)) < 0) return false; }
     else if (c.type === 'رشته‌ای') { if (c.scope.reshte && c.scope.reshte.length && c.scope.reshte.indexOf(reshteOf(r.code)) < 0) return false; }
-    var marks = (c.kk || []).concat(c.pk || []);
-    if (marks.length && marks.indexOf(r.fj) < 0) return false;
+    /* کارکرد فقط از kk، پایکار از pk (اگر خالی بود از kk)؛ kk خالی یعنی عدم تطابق */
+    var _kk = c.kk || [], _pk = c.pk || [];
+    if (r.pk) { var _ml = _pk.length ? _pk : _kk; if (!_ml.length || _ml.indexOf(r.fj) < 0) return false; }
+    else { if (!_kk.length || _kk.indexOf(r.fj) < 0) return false; }
     if (c.rowsKind === 'عادی' && r.star) return false;
     if (c.rowsKind === 'خاص' && !r.star) return false;
     if (c.scope.sec && c.scope.sec.length) {
@@ -4760,8 +4764,8 @@ table.mb-grid .op-in{min-width:150px}
     if (s.order === 'code') rows.sort(function (a, b) { return String(a.code).localeCompare(String(b.code), 'fa', { numeric: true }); });
     var groups = [], gmap = {};
     rows.forEach(function (r) {
-      var key = String(r.code || '') + '|' + (r.fj || 'ف') + (s.bySec ? '|' + (r.sec || '') : '');
-      if (!gmap[key]) { gmap[key] = { code: r.code || '', fj: r.fj || 'ف', desc: r.desc || '', unit: r.unit || '', sec: r.sec || '', rows: [] }; groups.push(gmap[key]); }
+      var key = String(r.code || '') + '|' + (r.fj || 'ف') + (r.pk ? '|pk' : '') + (s.bySec ? '|' + (r.sec || '') : '');
+      if (!gmap[key]) { gmap[key] = { code: r.code || '', fj: r.fj || 'ف', pk: r.pk ? 1 : 0, desc: r.desc || '', unit: r.unit || '', sec: r.sec || '', rows: [] }; groups.push(gmap[key]); }
       gmap[key].rows.push(r);
     });
     var proj = '', emp = '', cons = '', today = '';
@@ -4798,9 +4802,9 @@ table.mb-grid .op-in{min-width:150px}
         var op = (s.symbols && s.symB && r.sec ? '<span class="rz-b">ب</span>' : '') + E(r.op || '');
         return '<tr><td class="rz-c">' + faD(s.numMode === 'restart' ? no : base + no) + '</td><td>' + op + '</td>' + dims + fx + '<td class="rz-c">' + fmtQ(q) + '</td><td>' + E(r.note || '') + '</td></tr>';
       }).join('');
-      var band = '<tr class="gh"><td colspan="3">ردیف فهرست بها ' + E(g.fj) + (g.code ? ' ' + faD(g.code) : '') + '</td><td colspan="2">واحد ' + E(g.unit) + '</td><td colspan="' + (ncol - 5) + '">' + E(g.desc) + (s.bySec && g.sec ? ' — بخش: ' + E(secName(g.sec)) : '') + '</td></tr>';
+      var band = '<tr class="gh"><td colspan="3">ردیف فهرست بها ' + E(g.fj) + (g.code ? ' ' + faD(g.code) : '') + (g.pk ? ' — مصالح پایکار' : '') + '</td><td colspan="2">واحد ' + E(g.unit) + '</td><td colspan="' + (ncol - 5) + '">' + E(g.desc) + (s.bySec && g.sec ? ' — بخش: ' + E(secName(g.sec)) : '') + '</td></tr>';
       var colh = '<tr class="ch"><th>ردیف</th><th>شرح عملیات</th><th>تعداد</th><th>طول</th><th>عرض</th><th>ارتفاع</th><th>وزن طول</th>' + (s.formula ? '<th>فرمول</th>' : '') + '<th>حاصل</th><th>ملاحظات</th></tr>';
-      var foot = '<tr class="ft"><td colspan="' + ncol + '">جمع کارکرد ردیف: ' + E(g.fj) + (g.code ? ' ' + faD(g.code) : '') + ' ب ' + fmtQ(tot) + '</td></tr>';
+      var foot = '<tr class="ft"><td colspan="' + ncol + '">جمع ' + (g.pk ? 'مصالح پایکار' : 'کارکرد') + ' ردیف: ' + E(g.fj) + (g.code ? ' ' + faD(g.code) : '') + ' ب ' + fmtQ(tot) + '</td></tr>';
       return '<table class="rz-t">' + band + colh + body + foot + '</table>';
     }).join('');
     var html = '<div class="page" dir="rtl" style="font-family:inherit;padding:10mm">' + css + '<div class="rz-frame">' +
@@ -5119,7 +5123,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     b.lumpCfg = b.lumpCfg || { area: 0, unitRate: 0, pricing: '', parts: '', blocks: [] };
     b.haml = b.haml || { dist: {}, item28: {}, manual: {}, minutes: { no: '', date: '' }, coef: {}, route: {} };
     b.wbs = b.wbs || []; b.coefMul = b.coefMul || []; b.coefAdd = b.coefAdd || [];
-    b.signers = b.signers || []; b.parties = b.parties || []; b.docs = b.docs || [];
+    b.signers = b.signers || []; b.parties = b.parties || []; b.docs = b.docs || []; b.svCoefs = b.svCoefs || [];
     return b;
   }
   function B() { return bucketFor(CID()); }
@@ -5597,6 +5601,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       '<div class="mb-tools"><button class="btn primary" onclick="SV12.go(\'sv:docs\')">📄 صورت‌وضعیت و صورت‌جلسه</button>' +
       (isLump(p) ? '<button class="btn" onclick="SV12.go(\'sv:wbs\')">🌳 ساختار شکست</button>' : '') +
       '<button class="btn" onclick="SV12.go(\'sv:adj\')">📈 تعدیل</button>' +
+      '<button class="btn" onclick="SV12.go(\'sv:coefs\')">🧮 ضرایب صورت وضعیت</button>' +
       '<button class="btn" onclick="SV12.go(\'sv:wbs\')">⚙️ تنظیمات سرجمع و ضرایب پروژه</button></div></div>' +
       '<div class="mb-card" style="margin-top:.7rem"><h4>مهاجرت از صورت‌یار</h4>' +
       '<p style="font-size:.88rem;line-height:1.9">داده‌های نسخهٔ قدیمی صورت‌یار (داخل همین دستگاه) هنگام اولین ورود به‌صورت خودکار و <b>بدون حذف دادهٔ مبدأ</b> به این بخش منتقل می‌شوند.' +
@@ -6266,6 +6271,83 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   G.addDel = function (i) { var b = B(); if (!b) return; b.coefAdd.splice(i, 1); SV(); wbsPage(); };
   G.signF = function (i, el) { var b = B(); if (!b) return; var p = P(), sg = getSigners(p); if (sg[i]) sg[i].name = el.value; syncP(p); SV(); };
 
+  /* ---------- صفحه: ضرایب صورت وضعیت (جدا از ضرایب برآورد) ---------- */
+  function svCoefCur() { var b = B(); if (!b) return null; return (b.svCoefs || []).find(function (x) { return x.id === S.svCoefId; }) || null; }
+  function svCoefList() { var b = B(); return (b && b.svCoefs) || []; }
+  var SV_RESHTE_LIST = ['ابنیه', 'تأسیسات مکانیکی', 'تأسیسات برقی', 'ساختمان‌های پیش‌ساخته', 'مرمت بناهای تاریخی'];
+  function _svReshteBank(t) { return t === 'ابنیه' ? 'abn' : t === 'تأسیسات مکانیکی' ? 'mech' : t === 'تأسیسات برقی' ? 'elec' : ''; }
+  function _svFaslsOfReshte(t) { var bk = _svReshteBank(t); var m = null; try { m = (bk && typeof AN_CX_FASL_BY_BANK !== 'undefined') ? AN_CX_FASL_BY_BANK[bk] : null; } catch (e) { m = null; } if (m) return Object.keys(m).map(function (k) { return +k; }); try { var ab = (typeof AN_CX_FASL_BY_BANK !== 'undefined') ? AN_CX_FASL_BY_BANK['abn'] : null; if (ab) return Object.keys(ab).map(function (k) { return +k; }); } catch (e) {} return []; }
+  function _svAddFasls(c, list) { c.scope.fasl = c.scope.fasl || []; list.forEach(function (f) { if (c.scope.fasl.indexOf(f) < 0) c.scope.fasl.push(f); }); }
+  function _svDropFaslsNotInReshte(c) { var keep = {}; (c.scope.reshte || []).forEach(function (t) { _svFaslsOfReshte(t).forEach(function (f) { keep[f] = 1; }); }); c.scope.fasl = (c.scope.fasl || []).filter(function (f) { return keep[f]; }); }
+  function svCoefPage() {
+    var b = B(); if (!b) { body('<div class="notice">ابتدا پروژه و پیمان را انتخاب کنید.</div>'); return; }
+    if (!S.migDone) { body(head('ضرایب صورت وضعیت', 'در حال بررسی داده‌های صورت‌یار…')); migReady().then(function () { svCoefPage(); }); return; }
+    var list = svCoefList();
+    if (!S.svCoefId && list.length) S.svCoefId = list[0].id;
+    var c = svCoefCur();
+    function chk(arr, v) { return (arr || []).indexOf(v) >= 0 ? 'checked' : ''; }
+    var listHtml = list.map(function (x, i) {
+      return '<tr ' + (c && x.id === c.id ? 'class="sel"' : '') + ' style="cursor:pointer" onclick="SV12.svCoefSel(\'' + x.id + '\')"><td>' + (i + 1) + '</td><td>' + E(x.title) + '</td><td>' + fmtQ(num(x.val)) + '</td><td>' + E(x.type) + '</td></tr>';
+    }).join('');
+    var ed = '';
+    if (c) {
+      c.scope = c.scope || { raste: [], reshte: [], fasl: [], sec: [] };
+      var _fb = S.svCoefBank || (function () { var _t = (c.scope.reshte || []); for (var _i = 0; _i < _t.length; _i++) { var _b = _svReshteBank(_t[_i]); if (_b) return _b; } return 'abn'; })();
+      var _fmap = null; try { _fmap = (typeof AN_CX_FASL_BY_BANK !== 'undefined' && AN_CX_FASL_BY_BANK[_fb]) ? AN_CX_FASL_BY_BANK[_fb] : null; } catch (e) { _fmap = null; }
+      if (!_fmap) { try { _fmap = AN_CX_FASL_BY_BANK['abn']; } catch (e) { _fmap = {}; } }
+      var _flab = _fb === 'mech' ? 'تأسیسات مکانیکی' : _fb === 'elec' ? 'تأسیسات برقی' : 'ابنیه';
+      var _secs = []; try { var _mb0 = svMb(); _secs = (_mb0 && _mb0.sections) || []; } catch (e) { _secs = []; }
+      ed = '<div class="mb-frow"><label>عنوان ضریب<input type="text" value="' + E(c.title) + '" onchange="SV12.svCoefF(\'title\',this.value)"></label>' +
+        '<label>مقدار<input type="text" value="' + E(c.val) + '" onchange="SV12.svCoefF(\'val\',this.value)"></label></div>' +
+        '<h4>نوع ضریب</h4><div class="mb-chk">' + ['فصلی', 'رشته‌ای', 'کلی'].map(function (t) { return '<label><input type="radio" name="svct" ' + (c.type === t ? 'checked' : '') + ' onchange="SV12.svCoefF(\'type\',\'' + t + '\')"> ' + t + '</label>'; }).join('') + '</div>' +
+        '<div class="mb-frow"><div><h4>کارکرد</h4><div class="mb-chk">' + ['ف', 'ج', '*'].map(function (t) { return '<label><input type="checkbox" ' + chk(c.kk, t) + ' onchange="SV12.svCoefArr(\'kk\',\'' + t + '\',this.checked)"> ' + t + '</label>'; }).join('') + '</div></div>' +
+        '<div><h4>پای کار</h4><div class="mb-chk">' + ['ف', 'ج', '*'].map(function (t) { return '<label><input type="checkbox" ' + chk(c.pk, t) + ' onchange="SV12.svCoefArr(\'pk\',\'' + t + '\',this.checked)"> ' + t + '</label>'; }).join('') + '</div></div></div>' +
+        '<div class="mb-frow"><div><h4>ردیف‌ها</h4><div class="mb-chk">' + ['همه', 'عادی', 'خاص'].map(function (t) { return '<label><input type="radio" name="svcrk" ' + (c.rowsKind === t ? 'checked' : '') + ' onchange="SV12.svCoefF(\'rowsKind\',\'' + t + '\')"> ' + t + '</label>'; }).join('') + '</div></div></div>' +
+        '<div class="mb-chk"><label><input type="checkbox" ' + (c.noSec ? 'checked' : '') + ' onchange="SV12.svCoefF(\'noSec\',this.checked)"> در ردیف‌های بدون بخش ضرب شود</label></div>' +
+        '<div class="mb-scope-grid">' +
+        '<div><h4>رشته</h4><div class="mb-scope">' + SV_RESHTE_LIST.map(function (t) { return '<span class="mb-scope-row"><input type="checkbox" ' + chk(c.scope.reshte, t) + ' onchange="SV12.svCoefScope(\'reshte\',\'' + t + '\',this.checked)"> <span style="cursor:pointer;flex:1" title="نمایش فصل‌های این رشته" onclick="SV12.svCoefViewReshte(\'' + t + '\')">' + t + '</span></span>'; }).join('') + '</div><div class="muted" style="font-size:.78rem;margin-top:.2rem">برای دیدن فصل‌های رشته‌ی دیگر، روی نام آن رشته کلیک کنید. تیک رشته، همهٔ فصل‌هایش را تیک می‌زند.</div></div>' +
+        '<div class="mb-scope-wide"><h4>فصل — ' + _flab + '</h4><div class="mb-scope">' + Object.keys(_fmap).map(function (f) { return '<label><input type="checkbox" ' + ((c.scope.fasl || []).indexOf(+f) >= 0 ? 'checked' : '') + ' onchange="SV12.svCoefScopeF(' + (+f) + ',this.checked)"> فصل ' + f + ': ' + _fmap[f] + '</label>'; }).join('') + '</div></div>' +
+        '<div><h4>بخش</h4><div class="mb-scope">' + (_secs.map(function (s) { return '<label><input type="checkbox" ' + chk(c.scope.sec, s.id) + ' onchange="SV12.svCoefScope(\'sec\',\'' + s.id + '\',this.checked)"> ' + E(s.name) + '</label>'; }).join('') || '<span class="muted">بخشی تعریف نشده است.</span>') + '</div></div></div>';
+    }
+    var _others = (db.contracts || []).filter(function (x) { return x.id !== CID(); });
+    var _srcOpts = _others.map(function (x) { return '<option value="' + E(x.id) + '">' + E(((x.contractNo ? x.contractNo + ' — ' : '') + (x.name || '')) || x.id) + '</option>'; }).join('');
+    body(head('ضرایب صورت وضعیت', 'ضرایب مخصوص صورت وضعیت (ارسال به کارفرما) — جدا از ضرایب برآورد') +
+      '<div class="mb-wrap">' +
+      '<p class="muted" style="font-size:.85rem;line-height:1.9">این ضرایب فقط در چاپ صورت وضعیت اعمال می‌شوند و با ضرایب برآورد کاری ندارند. ضریب پیمان و ضریب پیشنهادی (و ضرایب فصلی) را همین‌جا وارد کنید؛ تغییرات بلافاصله ذخیره می‌شوند و در چاپِ هر سه نسخه (پیمانکار، مشاور، کارفرما) اعمال می‌شوند.</p>' +
+      '<div class="mb-two">' +
+      '<div class="mb-card"><h4>فهرست ضرایب صورت وضعیت</h4>' +
+      '<div class="mb-tools"><button class="btn primary" onclick="SV12.svCoefAdd()">＋ افزودن</button><button class="btn" onclick="SV12.svCoefDup()">نقل (کپی)</button><button class="btn" onclick="SV12.svCoefDel()">حذف</button></div>' +
+      '<div class="mb-scroll" style="margin-top:.5rem"><table class="mb-grid" style="min-width:0"><thead><tr><th>ردیف</th><th>عنوان</th><th>مقدار</th><th>نوع</th></tr></thead><tbody>' + (listHtml || '<tr><td colspan="4" class="muted" style="text-align:center;padding:.6rem">ضریبی نیست.</td></tr>') + '</tbody></table></div>' +
+      '<div class="mb-foot"><span>تعداد ردیف‌ها: <b>' + fmtQ(list.length) + '</b></span></div></div>' +
+      '<div class="mb-card"><h4>محدوده و نحوه اعمال</h4>' + (ed || '<p class="muted">یک ضریب از فهرست انتخاب کنید یا ضریب تازه بسازید.</p>') + '</div>' +
+      '</div>' +
+      '<div class="mb-card" style="margin-top:.7rem"><h4>نقل از ضرایب دیگر</h4>' +
+      '<p class="muted" style="font-size:.82rem">ضرایبِ منبع به‌صورت ردیف‌های تازه به فهرست بالا اضافه می‌شوند؛ بعد از نقل، دو فهرست از هم جدا هستند و تغییر یکی روی دیگری اثر نمی‌گذارد.</p>' +
+      '<div class="mb-tools"><button class="btn" onclick="SV12.svCoefCopyEst()">نقل از برآورد همین پیمان</button></div>' +
+      '<div class="mb-frow"><label>از صورت وضعیت پیمان دیگر <select id="svCoefSrc" style="min-width:260px">' + (_srcOpts || '<option value="">پیمان دیگری نیست</option>') + '</select></label>' +
+      '<button class="btn" onclick="SV12.svCoefCopyOther()" ' + (_srcOpts ? '' : 'disabled') + '>نقل از صورت وضعیت دیگر</button></div>' +
+      '</div>' +
+      '<div class="mb-tools" style="margin-top:.7rem"><button class="btn" onclick="SV12.go(\'sv:docs\')">← بازگشت به فهرست اسناد</button></div>' +
+      '</div>');
+  }
+  G.svCoefSel = function (id) { S.svCoefId = id; S.svCoefBank = ''; svCoefPage(); };
+  G.svCoefAdd = function () { var b = B(); if (!b) return; b.svCoefs = b.svCoefs || []; var c = { id: nid('svcf'), title: 'ضریب جدید', val: 1, type: 'فصلی', kk: ['ف', 'ج', '*'], pk: [], rowsKind: 'همه', noSec: true, scope: { raste: [], reshte: [], fasl: [], sec: [] } }; b.svCoefs.push(c); S.svCoefId = c.id; SV(); svCoefPage(); };
+  G.svCoefDup = function () { var b = B(); var c = svCoefCur(); if (!b || !c) return; var x = JSON.parse(JSON.stringify(c)); x.id = nid('svcf'); x.title = (x.title || '') + ' (کپی)'; b.svCoefs.push(x); S.svCoefId = x.id; SV(); svCoefPage(); };
+  G.svCoefDel = function () { var b = B(); if (!b || !S.svCoefId) return; var c = svCoefCur(); if (!c) return; askYN('حذف ضریب', '«' + (c.title || '') + '» از ضرایب صورت وضعیت حذف شود؟').then(function (ok) { if (!ok) return; b.svCoefs = b.svCoefs.filter(function (x) { return x.id !== S.svCoefId; }); S.svCoefId = b.svCoefs.length ? b.svCoefs[0].id : ''; SV(); svCoefPage(); }); };
+  G.svCoefF = function (f, v) { var c = svCoefCur(); if (!c) return; c[f] = v; SV(); if (f === 'title' || f === 'val' || f === 'type') svCoefPage(); };
+  G.svCoefArr = function (f, v, on) { var c = svCoefCur(); if (!c) return; c[f] = c[f] || []; var i = c[f].indexOf(v); if (on && i < 0) c[f].push(v); if (!on && i >= 0) c[f].splice(i, 1); SV(); };
+  G.svCoefViewReshte = function (v) { var bk = _svReshteBank(v); if (bk) S.svCoefBank = bk; svCoefPage(); };
+  G.svCoefScope = function (f, v, on) { var c = svCoefCur(); if (!c) return; c.scope = c.scope || { raste: [], reshte: [], fasl: [], sec: [] }; c.scope[f] = c.scope[f] || []; var i = c.scope[f].indexOf(v); if (on && i < 0) c.scope[f].push(v); if (!on && i >= 0) c.scope[f].splice(i, 1);
+    if (f === 'reshte') { S.svCoefBank = _svReshteBank(v) || ''; if (on) _svAddFasls(c, _svFaslsOfReshte(v)); else _svDropFaslsNotInReshte(c); }
+    SV(); if (f === 'reshte') svCoefPage(); };
+  G.svCoefScopeF = function (f, on) { var c = svCoefCur(); if (!c) return; c.scope = c.scope || { raste: [], reshte: [], fasl: [], sec: [] }; c.scope.fasl = c.scope.fasl || []; var i = c.scope.fasl.indexOf(f); if (on && i < 0) c.scope.fasl.push(f); if (!on && i >= 0) c.scope.fasl.splice(i, 1); SV(); };
+  G.svCoefCopyEst = function () { var b = B(); if (!b) return; var src = []; try { var mb0 = svMb(); src = (mb0 && mb0.coefs) || []; } catch (e) { src = []; } if (!src.length) { T('در برآورد ضریبی نیست.'); return; }
+    var doIt = function () { var clones = svCoefCloneList(src); b.svCoefs = b.svCoefs || []; clones.forEach(function (x) { b.svCoefs.push(x); }); if (clones.length) S.svCoefId = clones[0].id; SV(); svCoefPage(); T(fmtQ(clones.length) + ' ضریب از برآورد نقل شد.'); };
+    if ((b.svCoefs || []).length) askYN('نقل از برآورد', 'ضرایب صورت وضعیت موجود حفظ شوند و ' + fmtQ(src.length) + ' ضریب برآورد به آن‌ها اضافه شوند؟').then(function (ok) { if (ok) doIt(); }); else doIt(); };
+  G.svCoefCopyOther = function () { var b = B(); if (!b) return; var el = document.getElementById('svCoefSrc'); var srcId = el ? el.value : ''; if (!srcId) { T('پیمانی انتخاب نشده است.'); return; } var src = svCoefSrcList(srcId); if (!src.length) { T('این قرارداد ضرایب صورت وضعیت ندارد'); return; }
+    var doIt = function () { var clones = svCoefCloneList(src); b.svCoefs = b.svCoefs || []; clones.forEach(function (x) { b.svCoefs.push(x); }); if (clones.length) S.svCoefId = clones[0].id; SV(); svCoefPage(); T(fmtQ(clones.length) + ' ضریب از صورت وضعیت دیگر نقل شد.'); };
+    if ((b.svCoefs || []).length) askYN('نقل از صورت وضعیت دیگر', 'ضرایب صورت وضعیت موجود حفظ شوند و ' + fmtQ(src.length) + ' ضریب از پیمان دیگر به آن‌ها اضافه شوند؟').then(function (ok) { if (ok) doIt(); }); else doIt(); };
+
   /* ---------- صفحه: تعدیل ---------- */
   function empDocs(b) { return b.docs.filter(function (d) { return d.type === 'emp'; }).sort(function (a, b2) { return (a.seq || 0) - (b2.seq || 0); }); }
   function adjWarnings(p, A, docs) {
@@ -6576,12 +6658,23 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       '<span><b>تاریخ قرارداد:</b> ' + E(p.contractDate || '') + '</span><span><b>تاریخ:</b> ' + E(d.date || '') + '</span></div>' +
       (d.subject ? '<div style="font-size:.84rem;margin-bottom:.5rem"><b>موضوع:</b> ' + E(d.subject) + '</div>' : '');
   }
-  function repSection(p, d, title, sub, inner) {
+  function repSection(p, d, title, sub, inner, opts) {
     var b = B();
-    return '<section class="page" dir="rtl" style="font-family:inherit;padding:12mm 10mm;page-break-after:always">' + repHeader(p, d, title, sub) + inner + signFooterObj(b && b.signers && b.signers.length ? b.signers : SIGN_DEF()) + '</section>';
+    var o = opts || {};
+    /* o.sv: بخش‌های جدید چاپ صورت‌وضعیت (sv*) — قالب واحد (transformUni) روی آن‌ها اعمال نمی‌شود؛ o.ls: افقی؛ o.noHeader: بدون سربرگ استاندارد (جلد) */
+    var cls = 'page' + (o.ls ? ' ls' : '');
+    var mk = o.sv ? ' data-sv="1"' : '';
+    var hd = o.noHeader ? '' : repHeader(p, d, title, sub);
+    return '<section class="' + cls + '" dir="rtl"' + mk + ' style="font-family:inherit;padding:12mm 10mm;page-break-after:always">' + hd + inner + signFooterObj(b && b.signers && b.signers.length ? b.signers : SIGN_DEF()) + '</section>';
   }
 
-  /* ---------- چاپ صورت‌وضعیت — ضرایب پیمان در برگه مالی و مبالغ دفترچه‌ها ---------- */
+  /* ---------- چاپ فصل‌ها: پشت سر هم / جداگانه — پیش‌فرض پشت سر هم (رفتار فعلی: بدون شکست اجباری بین فصل‌ها) ---------- */
+  function svFaslModeGet() { try { return (typeof window !== 'undefined' && window.__faslMode) || 'cont'; } catch (e) { return 'cont'; } }
+  function svFaslModeSet(v) { var m = (v === 'sep') ? 'sep' : 'cont'; try { if (typeof window !== 'undefined') window.__faslMode = m; } catch (e) {} try { localStorage.setItem('df_faslmode', m); } catch (e) {} return m; }
+  try { svFaslModeSet((typeof localStorage !== 'undefined' && localStorage.getItem('df_faslmode')) || 'cont'); } catch (e) {}
+  try { if (typeof window !== 'undefined') window.__df46fasl = svFaslModeSet; } catch (e) {}
+  function svFaslSep() { return svFaslModeGet() === 'sep'; }
+  /* ---------- چاپ صورت‌وضعیت — ضرایب صورت وضعیت در برگه مالی و مبالغ دفترچه‌ها (جدا از ضرایب برآورد) ---------- */
   function svFaD6(n) { var s = (Number(n) || 0).toFixed(6); return s.replace(/[0-9]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[+d]; }).replace('.', '٫'); }
   function svFaslOf(code) { var s = String(code || '').replace(/\D/g, ''); if (s.length < 2) return 0; if (s.length === 8 && (s.slice(0, 2) === '11' || s.slice(0, 2) === '12' || s.slice(0, 2) === '13')) return parseInt(s.slice(2, 4), 10) || 0; return parseInt(s.slice(0, 2), 10) || 0; }
   var SV_RESHTE_FULL = { abn: 'ابنیه', mech: 'تأسیسات مکانیکی', elec: 'تأسیسات برقی' };
@@ -6589,16 +6682,16 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   function svInBank(code) { code = String(code || '').trim(); if (!code) return false; var keys = Object.keys(BANKKEY); for (var i = 0; i < keys.length; i++) { var arr = (typeof db !== 'undefined' && db.mod && db.mod[BANKKEY[keys[i]]]) || []; for (var j = 0; j < arr.length; j++) if (String(arr[j].code).trim() === code) return true; } return false; }
   function svIsStar(code) { code = String(code || '').trim(); if (!code) return false; var mb = svMb(); if (!mb || !mb.stars) return false; var hit = mb.stars.some(function (x) { return String(x.code).trim() === code; }); return hit && !svInBank(code); }
   function svReshteOf(code, bank) { var mb = svMb(); if (mb && mb.stars) { for (var i = 0; i < mb.stars.length; i++) if (String(mb.stars[i].code).trim() === String(code).trim()) { if (mb.stars[i].reshte) return mb.stars[i].reshte; break; } } return SV_RESHTE_FULL[bank] || ''; }
-  function svCoefs() { var mb = svMb(); return (mb && mb.coefs) || []; }
-  function svCoefOf(code, fj, star, secs, bank) {
+  function svCoefs() { var b = B(); return (b && b.svCoefs) || []; }
+  function svCoefOf(code, fj, star, secs, bank, isPk) {
     var f = svFaslOf(code), r = svReshteOf(code, bank), list = [];
     svCoefs().forEach(function (c) {
       if (!c || c.val == null || c.val === '') return;
-      if ((c.bp || []).indexOf('برآورد') < 0) return;
       if (c.type === 'فصلی') { var fl = (c.scope && c.scope.fasl) || []; if (fl.length && fl.indexOf(f) < 0) return; }
       else if (c.type === 'رشته‌ای') { var rs = (c.scope && c.scope.reshte) || []; if (rs.length && rs.indexOf(r) < 0) return; }
-      var marks = (c.kk || []).concat(c.pk || []);
-      if (marks.length && marks.indexOf(fj || 'ف') < 0) return;
+      var kk = c.kk || [], pk = c.pk || [];
+      if (isPk) { var ml = pk.length ? pk : kk; if (!ml.length || ml.indexOf(fj || 'ف') < 0) return; }
+      else { if (!kk.length || kk.indexOf(fj || 'ف') < 0) return; }
       if (c.rowsKind === 'عادی' && star) return;
       if (c.rowsKind === 'خاص' && !star) return;
       if (c.scope && c.scope.sec && c.scope.sec.length) { var hit = c.scope.sec.some(function (s) { return secs && secs[s]; }); if (!hit && !(c.noSec && (!secs || !Object.keys(secs).length))) return; }
@@ -6607,7 +6700,22 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     var factor = 1; list.forEach(function (c) { factor *= (num(c.val) || 1); });
     return { factor: factor, list: list };
   }
-  function svCoefFormula(list) { if (!list || !list.length) return ''; return '(' + list.map(function (c) { return fmtQ(num(c.val) || 0); }).join('×') + ')'; }
+  function svCoefFormula(list) { if (!list || !list.length) return ''; var eff = list.filter(function (c) { return num(c.val) !== 1; }); if (!eff.length) return ''; return '(' + eff.map(function (c) { return fmtQ(num(c.val) || 0); }).join('×') + ')'; }
+  /* ---------- ضرایب صورت وضعیت: نقل از لیست دیگر (برآورد یا صورت وضعیت پیمان دیگر) ---------- */
+  /* کپی عمیق با شناسه‌های تازه؛ bp/appliedِ برآورد حذف می‌شوند؛ بعد از نقل دو فهرست مستقل‌اند */
+  function svCoefCloneList(list) {
+    var out = [];
+    (list || []).forEach(function (c) {
+      if (!c) return;
+      var x = JSON.parse(JSON.stringify(c));
+      x.id = nid('svcf');
+      delete x.bp; delete x.applied;
+      x.scope = x.scope || { raste: [], reshte: [], fasl: [], sec: [] };
+      out.push(x);
+    });
+    return out;
+  }
+  function svCoefSrcList(cid) { var bb = null; try { bb = bucketFor(cid); } catch (e) { bb = null; } return (bb && bb.svCoefs) || []; }
   function svFaslTitle(bank, ch) {
     var m = null; try { m = (typeof AN_CX_FASL_BY_BANK !== 'undefined') ? AN_CX_FASL_BY_BANK[bank] : null; } catch (e) { m = null; }
     if (m) { var t = m[ch] || m[String(ch)] || m[('0' + ch).slice(-2)] || m[+ch]; if (t) return t; }
@@ -6616,7 +6724,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   }
   function svAdj() { var a = null; try { var cc = curContract(); if (cc && cc.adj) a = cc.adj; } catch (e) {} if (!a) { try { var b0 = B(); if (b0 && b0.adj) a = b0.adj; } catch (e) {} } return a || { baseY: 1404, baseQ: 3, plYear: 1404 }; }
   function svVerData(d, v) { if (!d) return null; if (v === 'k') return d; var vd = null; try { vd = vOf(d, v); } catch (e) { vd = null; } if (vd && vd.rows && vd.rows.length) return vd; return d; }
-  function svAgg(vd) {
+  function svAgg(vd, refVd) {
     var snap = vd.snap || {};
     var byCode = {}, order = [];
     (vd.rows || []).forEach(function (r) {
@@ -6630,35 +6738,51 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       if (r.sec) it.secs[r.sec] = 1;
       if (r.fj && !it.fj) it.fj = r.fj;
     });
+    /* تفکیک پایکارِ نسخه: اگر نسخه‌ای برای یک کد ردیف پایکار ندارد ولی کارفرما دارد (پیمانکار مقدار کارکرد+پایکار را در یک ردیف می‌نویسد)، پایکار کارفرما از کارکرد نسخه کم می‌شود */
+    if (refVd && refVd !== vd) {
+      var refPk = {};
+      (refVd.rows || []).forEach(function (r) { if (!r.code || !r.pk) return; var q = partial(r); if (!q) return; var c0 = String(r.code).trim(); refPk[c0] = r6((refPk[c0] || 0) + q); });
+      Object.keys(refPk).forEach(function (code) {
+        var it0 = byCode[code];
+        if (!it0 || it0.qtyPk) return;
+        var pk0 = Math.min(refPk[code], it0.qty || 0);
+        if (pk0 > 0) { it0.qtyPk = pk0; it0.qty = r6((it0.qty || 0) - pk0); }
+      });
+    }
     var pkC = 1; try { pkC = pkCoefOf(B()); } catch (e) { pkC = 1; }
-    var rawK = 0, rawP = 0, coefK = 0, coefP = 0;
+    var rawK = 0, rawP = 0, coefK = 0, coefP = 0, coefP0 = 0;
     var chaps = {}, chapOrder = [];
     order.forEach(function (code) {
       var it = byCode[code];
-      var cf = svCoefOf(code, it.fj || 'ف', it.star, it.secs, it.bank);
-      it.factor = cf.factor; it.coefList = cf.list;
+      var cfK = svCoefOf(code, it.fj || 'ف', it.star, it.secs, it.bank, false);
+      var cfP = svCoefOf(code, it.fj || 'ف', it.star, it.secs, it.bank, true);
+      it.factorK = cfK.factor; it.coefListK = cfK.list;
+      it.factorP = cfP.factor; it.coefListP = cfP.list;
+      it.factor = cfK.factor; it.coefList = cfK.list; /* سازگاری: ضریب کارکرد */
       var ch = chOf(it.bank, code);
       var key = it.bank + '|' + ch;
       var chp = chaps[key];
-      if (!chp) { chp = chaps[key] = { bank: it.bank, ch: ch, title: svFaslTitle(it.bank, ch), codes: [], rawK: 0, rawP: 0, coefK: 0, coefP: 0, starAll: true, coefIds: {}, coefList: [] }; chapOrder.push(key); }
+      if (!chp) { chp = chaps[key] = { bank: it.bank, ch: ch, title: svFaslTitle(it.bank, ch), codes: [], rawK: 0, rawP: 0, coefK: 0, coefP: 0, coefP0: 0, starAll: true, coefIds: {}, coefList: [], coefIdsK: {}, coefListK: [], coefIdsP: {}, coefListP: [] }; chapOrder.push(key); }
       chp.codes.push(code);
       var rk = Math.round(it.qty * it.price), rp = Math.round(it.qtyPk * it.price);
-      var ck = Math.round(it.qty * it.price * it.factor), cp = Math.round(it.qtyPk * it.price * it.factor * pkC);
-      chp.rawK += rk; chp.rawP += rp; chp.coefK += ck; chp.coefP += cp;
+      var ck = Math.round(it.qty * it.price * it.factorK), cp = Math.round(it.qtyPk * it.price * it.factorP * pkC), cp0 = Math.round(it.qtyPk * it.price * it.factorP);
+      chp.rawK += rk; chp.rawP += rp; chp.coefK += ck; chp.coefP += cp; chp.coefP0 += cp0;
       if (!it.star) chp.starAll = false;
-      cf.list.forEach(function (c) { if (!chp.coefIds[c.id]) { chp.coefIds[c.id] = 1; chp.coefList.push(c); } });
-      rawK += rk; rawP += rp; coefK += ck; coefP += cp;
+      cfK.list.forEach(function (c) { if (!chp.coefIdsK[c.id]) { chp.coefIdsK[c.id] = 1; chp.coefListK.push(c); } if (!chp.coefIds[c.id]) { chp.coefIds[c.id] = 1; chp.coefList.push(c); } });
+      cfP.list.forEach(function (c) { if (!chp.coefIdsP[c.id]) { chp.coefIdsP[c.id] = 1; chp.coefListP.push(c); } if (!chp.coefIds[c.id]) { chp.coefIds[c.id] = 1; chp.coefList.push(c); } });
+      rawK += rk; rawP += rp; coefK += ck; coefP += cp; coefP0 += cp0;
     });
     var rawTot = rawK + rawP;
     var coefRows = 0; try { coefRows = coefVals(vd.coef || [], rawTot).reduce(function (a, v) { return a + (v || 0); }, 0); } catch (e) { coefRows = 0; }
-    return { byCode: byCode, order: order, chaps: chapOrder.map(function (k) { return chaps[k]; }), rawK: rawK, rawP: rawP, coefK: coefK, coefP: coefP, coefRows: coefRows, payable: coefK + coefP + coefRows, pkC: pkC };
+    return { byCode: byCode, order: order, chaps: chapOrder.map(function (k) { return chaps[k]; }), rawK: rawK, rawP: rawP, coefK: coefK, coefP: coefP, coefP0: coefP0, coefRows: coefRows, payable: coefK + coefP + coefRows, pkC: pkC };
   }
   function svCalc(d) {
     var b = B();
     var vp = svVerData(d, 'p');
     var vc = svVerData(d, 'c'); if (vc === d && vp !== d) vc = vp;
     var vk = d;
-    var ap = svAgg(vp), ac = svAgg(vc), ak = svAgg(vk);
+    var ak = svAgg(vk);
+    var ap = svAgg(vp, vk), ac = svAgg(vc, vk);
     var cum = 0;
     try { var docs = sibs(b, d); docs.forEach(function (x) { if ((x.seq || 0) <= (d.seq || 0)) cum += svAgg(svVerData(x, 'k')).payable; }); } catch (e) { cum = ak.payable; }
     return { p: ap, c: ac, k: ak, cum: cum };
@@ -6688,7 +6812,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     var inner = '<div style="text-align:center;font-weight:700;font-size:1.12rem;margin:.3rem 0">« صورت وضعیت شماره ' + E(d.no || '') + ' (' + (VERS[S.ver] || '') + ') »</div>' +
       '<div style="text-align:center;font-size:.9rem;margin-bottom:.6rem">از تاریخ ' + E(from) + ' تا تاریخ ' + E(to) + '</div>' +
       '<table style="width:100%;border-collapse:collapse;font-size:.9rem">' + rows.map(function (rw) { return '<tr><td style="border:1px solid #bbb;padding:.35rem;font-weight:700;width:32%">' + E(rw[0]) + '</td><td style="border:1px solid #bbb;padding:.35rem">' + E(rw[1]) + '</td></tr>'; }).join('') + '</table>';
-    return repSection(p, d, 'صورت وضعیت شماره ' + (d.no || ''), sub, inner);
+    return repSection(p, d, 'صورت وضعیت شماره ' + (d.no || ''), sub, inner, { sv: 1, noHeader: 1 });
   }
   function svDaftarcheSec(p, d, sub, calc) {
     var banksOrder = ['abn', 'mech', 'elec'];
@@ -6712,10 +6836,11 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     var words = '';
     try { if (typeof toWords === 'function') words = '<div style="margin-top:.5rem;font-size:.9rem">مبلغ کارکرد تا این تاریخ به حروف: ' + E(toWords(calc.cum)) + ' ریال</div>'; } catch (e) {}
     var inner = tbl + tbl2 + '<div style="margin-top:.6rem;font-size:.95rem;font-weight:700">مبلغ کارکرد تا این تاریخ: ' + fmtM(calc.cum) + ' ریال</div>' + words;
-    return repSection(p, d, 'مبالغ دفترچه‌ها', sub, inner);
+    return repSection(p, d, 'مبالغ دفترچه‌ها', sub, inner, { sv: 1 });
   }
   function svBargeSec(p, d, sub, calc) {
     var html = '';
+    var sep = svFaslSep(), firstBlk = true; /* چاپ فصل‌ها: جداگانه → صفحهٔ تازه برای هر فصل */
     var banksOrder = ['abn', 'mech', 'elec'];
     function chapOf(a, bk, ch) { var found = null; (a.chaps || []).forEach(function (c) { if (c.bank === bk && String(c.ch) === String(ch)) found = c; }); return found; }
     function blockRows(chp, isPk) {
@@ -6744,8 +6869,8 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
         var raw = isPk ? chpV.rawP : chpV.rawK;
         var cof = isPk ? chpV.coefP : chpV.coefK;
         if (!raw && !cof) return;
-        var f = svCoefFormula(chpV.coefList);
-        if (isPk && chpV.coefList.length && a.pkC !== 1) f = '(' + chpV.coefList.map(function (c) { return fmtQ(num(c.val) || 0); }).join('×') + '×' + fmtQ(a.pkC) + ')';
+        var f = svCoefFormula(isPk ? chpV.coefListP : chpV.coefListK);
+        if (isPk && a.pkC !== 1) { f = f ? f.slice(0, -1) + '×' + fmtQ(a.pkC) + ')' : '(' + fmtQ(a.pkC) + ')'; }
         out += '<div style="margin:.25rem 0;font-size:.92rem">جمع فصل بریال (' + vv[1] + '): <b>' + fmtM(cof) + '</b> ' + f + ' ' + fmtM(raw) + '</div>';
       });
       return out;
@@ -6753,21 +6878,41 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     banksOrder.forEach(function (bk) {
       var chaps = calc.k.chaps.filter(function (c) { return c.bank === bk; });
       if (!chaps.length) return;
-      html += '<h4 style="margin:.8rem 0 .3rem">فهرست بهای واحد پایه رشته ' + E(SV_RESHTE_FULL[bk] || bk) + '</h4>';
+      html += '<h4 style="margin:.8rem 0 .3rem' + (sep && !firstBlk ? ';page-break-before:always;break-before:page' : '') + '">فهرست بهای واحد پایه رشته ' + E(SV_RESHTE_FULL[bk] || bk) + '</h4>';
+      firstBlk = false;
+      var firstChp = true;
       chaps.forEach(function (chp) {
+        var brk = (sep && !firstBlk && !firstChp) ? ';page-break-before:always;break-before:page' : '';
         if (chp.rawK) {
-          html += '<div style="background:#f3ead2;font-weight:700;padding:.3rem .5rem;margin:.5rem 0 .2rem">' + fmtQ(chp.ch) + ' — ' + E(chp.title) + (chp.starAll ? ' — ستاره‌دار' : '') + '</div>';
+          html += '<div style="background:#f3ead2;font-weight:700;padding:.3rem .5rem;margin:.5rem 0 .2rem' + brk + '">' + fmtQ(chp.ch) + ' — ' + E(chp.title) + (chp.starAll ? ' — ستاره‌دار' : '') + '</div>';
+          firstBlk = false; firstChp = false; brk = '';
           html += tblHtml(['ردیف', '*', 'شماره', 'شرح کامل', 'واحد', 'بهای واحد', 'مقدار (پیمانکار)', 'مبلغ (پیمانکار)', 'مقدار (کارفرما)', 'مبلغ (کارفرما)'], blockRows(chp, false));
           html += faslSums(chp, false);
         }
         if (chp.rawP) {
-          html += '<div style="background:#f3ead2;font-weight:700;padding:.3rem .5rem;margin:.5rem 0 .2rem">' + fmtQ(chp.ch) + ' — ' + E(chp.title) + ' — مصالح پایکار' + (chp.starAll ? ' — ستاره‌دار' : '') + '</div>';
+          html += '<div style="background:#f3ead2;font-weight:700;padding:.3rem .5rem;margin:.5rem 0 .2rem' + brk + '">' + fmtQ(chp.ch) + ' — ' + E(chp.title) + ' — مصالح پایکار' + (chp.starAll ? ' — ستاره‌دار' : '') + '</div>';
+          firstBlk = false; firstChp = false;
           html += tblHtml(['ردیف', '*', 'شماره', 'شرح کامل', 'واحد', 'بهای واحد', 'مقدار (پیمانکار)', 'مبلغ (پیمانکار)', 'مقدار (کارفرما)', 'مبلغ (کارفرما)'], blockRows(chp, true));
           html += faslSums(chp, true);
         }
       });
     });
-    return repSection(p, d, 'برگه مالی', sub, html);
+    return repSection(p, d, 'برگه مالی', sub, html, { sv: 1 });
+  }
+  function svFosulSec(p, d, sub, calc) {
+    /* خلاصه فصول: مبلغ خام (کارفرما) به‌تفکیک فصل — عددها از روکش نقل می‌شوند (کارکرد + پایکار هر فصل) */
+    var a = calc.k;
+    var tot = a.rawK + a.rawP;
+    var rowsHtml = '', n = 0;
+    a.chaps.forEach(function (chp) {
+      var amt = chp.rawK + chp.rawP;
+      if (!amt) return;
+      n++;
+      var pc = tot ? (Math.round(amt / tot * 1000) / 10) : 0;
+      rowsHtml += '<tr>' + td(fmtQ(n), 1) + td(E(SV_RESHTE_FULL[chp.bank] || chp.bank)) + td(fmtQ(chp.ch) + ' — ' + E(chp.title)) + td(fmtM(amt), 1) + td(fmtQ(pc) + '٪', 1) + '</tr>';
+    });
+    rowsHtml += '<tr>' + td('', 1) + td('<b>جمع کل</b>') + td('') + td('<b>' + fmtM(tot) + '</b>', 1) + td('<b>۱۰۰٪</b>', 1) + '</tr>';
+    return repSection(p, d, 'خلاصه فصول', sub, tblHtml(['ردیف', 'رشته', 'فصل', 'مبلغ (ریال)', 'درصد از کل'], rowsHtml), { sv: 1 });
   }
   function svKholaseSec(p, d, sub, calc) {
     var b = B();
@@ -6776,36 +6921,44 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       var docs = sibs(b, d);
       docs.forEach(function (x) {
         if ((x.seq || 0) > (d.seq || 0)) return;
-        var aP = svAgg(svVerData(x, 'p')), aK = svAgg(svVerData(x, 'k'));
+        var aP = svAgg(svVerData(x, 'p'), x), aK = svAgg(svVerData(x, 'k'));
         Object.keys(aP.byCode).forEach(function (c) { var m = cumMapP[c] || (cumMapP[c] = { qty: 0, qtyPk: 0 }); m.qty = r6(m.qty + (aP.byCode[c].qty || 0)); m.qtyPk = r6(m.qtyPk + (aP.byCode[c].qtyPk || 0)); });
         Object.keys(aK.byCode).forEach(function (c) { var m = cumMapK[c] || (cumMapK[c] = { qty: 0, qtyPk: 0 }); m.qty = r6(m.qty + (aK.byCode[c].qty || 0)); m.qtyPk = r6(m.qtyPk + (aK.byCode[c].qtyPk || 0)); });
       });
     } catch (e) {}
     var rowsHtml = '', n = 0;
+    var sep = svFaslSep(), curFasl = null; /* چاپ فصل‌ها: جداگانه → صفحهٔ تازه برای هر فصل */
     calc.k.order.forEach(function (code) {
       var itK = calc.k.byCode[code], itP = calc.p.byCode[code];
       if (!itK && !itP) return;
       var it = itK || itP;
+      var bk = it.bank || 'abn', ch = chOf(bk, code), fkey = bk + '|' + ch;
+      if (fkey !== curFasl) {
+        var isFirstF = (curFasl === null);
+        curFasl = fkey;
+        rowsHtml += '<tr' + (sep && !isFirstF ? ' style="page-break-before:always;break-before:page"' : '') + '><td colspan="9" style="background:#f3ead2;font-weight:700">' + fmtQ(ch) + ' — ' + E(svFaslTitle(bk, ch)) + ' (' + E(SV_RESHTE_FULL[bk] || bk) + ')</td></tr>';
+      }
       n++;
       var cP = cumMapP[code] || { qty: 0, qtyPk: 0 }, cK = cumMapK[code] || { qty: 0, qtyPk: 0 };
-      rowsHtml += '<tr>' + td(fmtQ(n), 1) + td(E(it.desc || '')) + td(E(code)) + td('از ریزمتره ' + fmtQ(n), 1) + td(svFaD6(1), 1) +
+      rowsHtml += '<tr>' + td(fmtQ(n), 1) + td(E(SV_RESHTE_FULL[it.bank] || it.bank)) + td(E(it.desc || '')) + td(E(code)) + td('از ریزمتره ' + fmtQ(n), 1) + td(svFaD6(1), 1) +
         td(fmtQ(itP ? itP.qty : 0) + ' / ' + fmtQ(itK ? itK.qty : 0), 1) +
         td(fmtQ(cP.qty) + ' / ' + fmtQ(cK.qty), 1) + td(E(it.unit || '')) + '</tr>';
       var pkP = itP ? itP.qtyPk : 0, pkK = itK ? itK.qtyPk : 0;
       if (pkP || pkK) {
-        rowsHtml += '<tr>' + td('', 1) + td(E((it.desc || '') + ' (مصالح پایکار)')) + td(E(code)) + td('از ریزمتره ' + fmtQ(n), 1) + td(svFaD6(1), 1) +
+        rowsHtml += '<tr>' + td('', 1) + td(E(SV_RESHTE_FULL[it.bank] || it.bank)) + td(E((it.desc || '') + ' (مصالح پایکار)')) + td(E(code)) + td('از ریزمتره ' + fmtQ(n), 1) + td(svFaD6(1), 1) +
           td(fmtQ(pkP) + ' / ' + fmtQ(pkK), 1) +
           td(fmtQ(cP.qtyPk) + ' / ' + fmtQ(cK.qtyPk), 1) + td(E(it.unit || '')) + '</tr>';
       }
     });
-    var tbl = tblHtml(['ردیف', 'شرح مختصر', 'شماره', 'از ریزمتره', 'ضریب', 'جزئی (پیمانکار / کارفرما)', 'کلی (پیمانکار / کارفرما)', 'واحد'], rowsHtml);
-    return repSection(p, d, 'خلاصه متره', sub, tbl);
+    var tbl = tblHtml(['ردیف', 'رشته', 'شرح مختصر', 'شماره', 'از ریزمتره', 'ضریب', 'جزئی (پیمانکار / کارفرما)', 'کلی (پیمانکار / کارفرما)', 'واحد'], rowsHtml);
+    return repSection(p, d, 'خلاصه متره', sub, tbl, { sv: 1, ls: 1 });
   }
   function svRizSec(p, d, sub, calc) {
     var dd = (d.type === 'emp' && S.ver !== 'k') ? vOf(d, S.ver) : d;
     var coded = (dd.rows || []).filter(function (r) { return r.code; });
     var codeOrder = []; coded.forEach(function (r) { if (codeOrder.indexOf(r.code) < 0) codeOrder.push(r.code); });
     var rr = '', itemNo = 0;
+    var sep = svFaslSep(), curFasl = null; /* چاپ فصل‌ها: جداگانه → صفحهٔ تازه برای هر فصل */
     function rowHtml(itemNo, subNo, r, run) {
       var sn = (dd.snap || {})[r.code] || {};
       var loc = [r.sub, r.floor, r.axis].filter(Boolean).join(' · ');
@@ -6815,6 +6968,12 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     }
     codeOrder.forEach(function (code) {
       var sn = (dd.snap || {})[code] || {};
+      var bk = sn.bank || 'abn', ch = chOf(bk, code), fkey = bk + '|' + ch;
+      if (fkey !== curFasl) {
+        var isFirstF = (curFasl === null);
+        curFasl = fkey;
+        rr += '<tr' + (sep && !isFirstF ? ' style="page-break-before:always;break-before:page"' : '') + '><td colspan="12" style="background:#f3ead2;font-weight:700">' + fmtQ(ch) + ' — ' + E(svFaslTitle(bk, ch)) + ' (' + E(SV_RESHTE_FULL[bk] || bk) + ')</td></tr>';
+      }
       var kRows = coded.filter(function (r) { return r.code === code && !r.pk; });
       if (kRows.length) {
         itemNo++;
@@ -6829,9 +6988,32 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
         pkRows.forEach(function (r, i) { runP = r6(runP + partial(r)); rr += rowHtml(itemNo, i + 1, r, runP); });
       }
     });
-    return repSection(p, d, 'ریزمتره', sub, tblHtml(['ردیف', 'کد فهرست', 'شرح مختصر', 'شرح عملیات / محل', 'تعداد', 'طول', 'عرض', 'ارتفاع', 'وزن', 'جمع جزئی', 'جمع کلی', 'ملاحظات'], rr));
+    return repSection(p, d, 'ریز متره', sub, tblHtml(['ردیف', 'کد فهرست', 'شرح مختصر', 'شرح عملیات / محل', 'تعداد', 'طول', 'عرض', 'ارتفاع', 'وزن', 'جمع جزئی', 'جمع کلی', 'ملاحظات'], rr), { sv: 1 });
   }
 
+  function svRookeshSec(p, d, sub, calc) {
+    /* روکش مالی: جمع‌های با ضریب نسخهٔ جاری + ردیف‌های ضریب خود سند + مبلغ قابل پرداخت */
+    var ver = (typeof S !== 'undefined' && S.ver) || 'k';
+    var a = calc[ver] || calc.k;
+    var vd = svVerData(d, ver) || d;
+    var rows = '';
+    rows += '<tr>' + td('مبلغ ناخالص صورت‌وضعیت') + td(fmtM(a.rawK + a.rawP), 1) + '</tr>';
+    rows += '<tr>' + td('جمع کارکرد با احتساب ضرایب') + td(fmtM(a.coefK), 1) + '</tr>';
+    if (a.rawP) {
+      if (a.pkC !== 1) {
+        rows += '<tr>' + td('جمع مصالح پایکار (پیش از ضریب پایکار)') + td(fmtM(a.coefP0), 1) + '</tr>';
+        rows += '<tr>' + td('اثر ضریب پایکار (' + fmtQ(a.pkC) + ')') + td(fmtM(a.coefP - a.coefP0), 1) + '</tr>';
+      }
+      rows += '<tr>' + td('جمع مصالح پایکار') + td(fmtM(a.coefP), 1) + '</tr>';
+    }
+    var cvs = [];
+    try { cvs = coefVals(vd.coef || [], a.rawK + a.rawP); } catch (e) { cvs = []; }
+    (vd.coef || []).forEach(function (c, i) { rows += '<tr>' + td(E(c.name || '')) + td(fmtM(cvs[i] || 0), 1) + '</tr>'; });
+    rows += '<tr>' + td('<b>مبلغ قابل پرداخت</b>') + td('<b>' + fmtM(a.payable) + '</b>', 1) + '</tr>';
+    var words = '';
+    try { if (typeof toWords === 'function') words = '<div style="margin-top:.5rem;font-size:.9rem">مبلغ قابل پرداخت به حروف: ' + E(toWords(a.payable)) + ' ریال</div>'; } catch (e) {}
+    return repSection(p, d, 'روکش مالی', sub, tblHtml(['شرح', 'مبلغ (ریال)'], rows) + words, { sv: 1 });
+  }
   G.printDoc = function () {
     var b = B(), d = curDoc(); if (!b || !d) return;
     var p = P();
@@ -6923,7 +7105,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       frSec = repSection(p, d, 'روکش مالی', sub, frHTML);
     }
     if (dd.lump) { secs.push(rizSec); secs.push(kholSec); if (frSec) secs.push(frSec); }
-    else if (d.type === 'emp') { var _calc = svCalc(d); secs.push(svCoverSec(p, d, sub, _calc)); secs.push(svDaftarcheSec(p, d, sub, _calc)); secs.push(svBargeSec(p, d, sub, _calc)); secs.push(svKholaseSec(p, d, sub, _calc)); secs.push(svRizSec(p, d, sub, _calc)); }
+    else if (d.type === 'emp') { var _calc = svCalc(d); secs.push(svCoverSec(p, d, sub, _calc)); secs.push(svDaftarcheSec(p, d, sub, _calc)); secs.push(svBargeSec(p, d, sub, _calc)); secs.push(svFosulSec(p, d, sub, _calc)); secs.push(svKholaseSec(p, d, sub, _calc)); secs.push(svRizSec(p, d, sub, _calc)); secs.push(svRookeshSec(p, d, sub, _calc)); }
     else { secs.push(rizSec); secs.push(kholSec); }
     if (d.whDed && d.whDed.length) {
       var wsum = 0;
@@ -7637,6 +7819,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       TABS['sv:wbs'] = function () { wbsPage(); };
       TABS['sv:adj'] = function () { adjPage(); };
       TABS['sv:bakhsh'] = function () { bakhshPage(); };
+      TABS['sv:coefs'] = function () { svCoefPage(); };
       migReady();
       return true;
     } catch (e) { return false; }
@@ -7650,7 +7833,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       window.__sv12nav = true;
       ENG_NAV.forEach(function (g) {
         if (g.t === 'داشبورد و ابزارها' && !g.i.some(function (x) { return x[0] === 'sv:dash' || x[0] === 'v14:dash'; })) g.i.splice(1, 0, ['sv:dash', 'داشبورد صورت‌وضعیت ']);
-        if (g.t === 'صورت وضعیت') g.i = [['sv:docs', 'صورت‌وضعیت و صورت‌جلسه'], ['chg', 'تغییر مقادیر']]; /* ساماندهی تب‌ها (دستور کاربر): مدخل‌های فیلتری svf:all/emp/sub و هدرهای بخشی که همه به همان صفحهٔ اسناد (sv:docs) می‌رسیدند از منو حذف شدند؛ هر مقصد فقط یک‌بار، با عنوان خود صفحه. مسیریابی کلیدهای قدیمی (v14:docs/demp/demp2/dsub و svf:*) در engGo و df-fix45 دست‌نخورده است تا لینک‌های ذخیره‌شده خطا ندهند. */
+        if (g.t === 'صورت وضعیت') g.i = [['sv:docs', 'صورت‌وضعیت و صورت‌جلسه'], ['sv:coefs', 'ضرایب صورت وضعیت'], ['chg', 'تغییر مقادیر']]; /* ساماندهی تب‌ها (دستور کاربر): مدخل‌های فیلتری svf:all/emp/sub و هدرهای بخشی که همه به همان صفحهٔ اسناد (sv:docs) می‌رسیدند از منو حذف شدند؛ هر مقصد فقط یک‌بار، با عنوان خود صفحه. مسیریابی کلیدهای قدیمی (v14:docs/demp/demp2/dsub و svf:*) در engGo و df-fix45 دست‌نخورده است تا لینک‌های ذخیره‌شده خطا ندهند. */
         if (g.t === 'تعدیل') g.i = [['sv:adj', 'تعدیل']]; /* فقط یک ورودی «تعدیل»: چهار مدخل قدیمی (v14:adj «فهرست بهایی»، x:fx «ارز»، x:tg «هدفمندی»، v14:adj2 «سرجمع») که همه به همین صفحه می‌رسیدند از منوی نمایشی حذف شدند؛ مسیریابی کلیدهای قدیمی در engGo دست‌نخورده است تا لینک‌های ذخیره‌شده خطا ندهند. */
         if (g.t === 'صورت جلسات کارگاهی') g.i = g.i.filter(function (x) { return x[0] !== 'v14:dmin' && x[0] !== 'svf:min'; }); /* «صورت‌جلسه احجام» مقصدش همان صفحهٔ اسناد صورت‌وضعیت است (یک موضوع در یک جا)؛ از گروه جلسات حذف شد و از صفحهٔ اسناد، با فیلتر خودش، در دسترس می‌ماند. */
         /* «ساختار شکست» (sv:wbs) دیگر به گروه «متره و برآورد» افزوده نمی‌شود: آن گروه دقیقاً دو مدخل دارد؛ sv:wbs از داخل صفحات در دسترس است و مسیریابی کلیدش دست‌نخورده می‌ماند. */
@@ -9825,24 +10008,25 @@ input,select,textarea{max-width:100%}
     var map = {}, order = [];
     (d.rows || []).forEach(function (r) {
       var code = String(r.code || '').trim(); if (!code) return;
-      var key = code + '|' + (r.fj || 'ف');
-      if (!map[key]) { map[key] = { key: key, code: code, fj: r.fj || 'ف', qty: 0, secs: {} }; order.push(map[key]); }
+      var baseKey = code + '|' + (r.fj || 'ف');
+      var key = baseKey + (r.pk ? '|pk' : '');
+      if (!map[key]) { map[key] = { key: key, baseKey: baseKey, pk: r.pk ? 1 : 0, code: code, fj: r.fj || 'ف', qty: 0, secs: {} }; order.push(map[key]); }
       map[key].qty += evalRowLite(r);
       if (r.sec) map[key].secs[r.sec] = 1;
     });
     order.forEach(function (o) {
       var bi = bankItem(o.code);
       var st = (d.stars || []).find(function (s) { return String(s.code).trim() === o.code; });
-      o.desc = bi ? bi.desc : (st ? (st.desc || '') : '');
+      o.desc = (bi ? bi.desc : (st ? (st.desc || '') : '')) + (o.pk ? ' (مصالح پایکار)' : '');
       o.unit = bi ? bi.unit : (st ? (st.unit || '') : '');
       o.reshte = bi ? BANK_RESH[bi.bank] : 'ستاره‌دار';
       o.bank = bi ? bi.bank : null;
       o.listPrice = bi ? bi.price : (st ? num(st.price) : 0);
-      var pr = d.price[o.key] || {};
-      o.b = pr.b != null ? num(pr.b) : o.listPrice;
-      o.p = pr.p != null ? num(pr.p) : o.b;
-      o.coefB = pr.coefB != null ? num(pr.coefB) : 1;
-      o.coefP = pr.coefP != null ? num(pr.coefP) : 1;
+      var pr = d.price[o.key] || {}, prB = d.price[o.baseKey] || {};
+      o.b = pr.b != null ? num(pr.b) : (prB.b != null ? num(prB.b) : o.listPrice);
+      o.p = pr.p != null ? num(pr.p) : (prB.p != null ? num(prB.p) : o.b);
+      o.coefB = pr.coefB != null ? num(pr.coefB) : (prB.coefB != null ? num(prB.coefB) : 1);
+      o.coefP = pr.coefP != null ? num(pr.coefP) : (prB.coefP != null ? num(prB.coefP) : 1);
       o.amtB = o.qty * o.b * o.coefB;
       o.amtP = o.qty * o.p * o.coefP;
       o.chapter = o.bank === 'bk_abn' ? o.code.slice(0, 2) : (o.bank ? o.code.slice(2, 4) : '');
@@ -9895,47 +10079,59 @@ input,select,textarea{max-width:100%}
       return { headers: ['ردیف', 'شماره ردیف', 'شرح', 'واحد', 'مقدار', 'بهای واحد برآورد', 'مبلغ برآورد', 'بهای واحد پیشنهاد', 'مبلغ پیشنهاد'], rows: rows };
     }
     if (n === 2 || n === 5 || n === 17) {
-      var rows2 = groupBy(its, function (r) { return r.reshte; }).map(function (g) {
+      var rows2 = [];
+      groupBy(its, function (r) { return r.reshte; }).forEach(function (g) {
         var gb = g.rows.reduce(function (s, r) { return s + r.amtB; }, 0), gp = g.rows.reduce(function (s, r) { return s + r.amtP; }, 0);
-        return [g.k, fmtM(gb), fmtM(gp), fmtP(gb ? ((gp / gb) - 1) * 100 : 0) + '٪'];
+        rows2.push([g.k, fmtM(gb), fmtM(gp), fmtP(gb ? ((gp / gb) - 1) * 100 : 0) + '٪']);
+        var gbPk = g.rows.reduce(function (s, r) { return s + (r.pk ? r.amtB : 0); }, 0), gpPk = g.rows.reduce(function (s, r) { return s + (r.pk ? r.amtP : 0); }, 0);
+        if (gbPk || gpPk) rows2.push(['— مصالح پایکار', fmtM(gbPk), fmtM(gpPk), '']);
       });
       rows2.push(['جمع کل', fmtM(TB), fmtM(TP), fmtP(TB ? ((TP / TB) - 1) * 100 : 0) + '٪']);
       return { headers: ['رشته', 'مبلغ برآورد', 'مبلغ پیشنهاد', '٪ اضافه یا تخفیف'], rows: rows2 };
     }
     if (n === 3 || n === 7) {
-      return { headers: ['شرح', 'مبلغ برآورد', 'مبلغ پیشنهاد', '٪ اضافه یا تخفیف'], rows: [
-        ['جمع فهرست‌بها و ردیف‌های ستاره‌دار', fmtM(TB), fmtM(TP), fmtP(TB ? ((TP / TB) - 1) * 100 : 0) + '٪'],
-        ['جمع کل', fmtM(TB), fmtM(TP), fmtP(TB ? ((TP / TB) - 1) * 100 : 0) + '٪']] };
+      var TBpk = its.reduce(function (s, r) { return s + (r.pk ? r.amtB : 0); }, 0), TPpk = its.reduce(function (s, r) { return s + (r.pk ? r.amtP : 0); }, 0);
+      var rows37 = [['جمع فهرست‌بها و ردیف‌های ستاره‌دار', fmtM(TB), fmtM(TP), fmtP(TB ? ((TP / TB) - 1) * 100 : 0) + '٪']];
+      if (TBpk || TPpk) rows37.push(['از آن جمله: مصالح پایکار', fmtM(TBpk), fmtM(TPpk), '']);
+      rows37.push(['جمع کل', fmtM(TB), fmtM(TP), fmtP(TB ? ((TP / TB) - 1) * 100 : 0) + '٪']);
+      return { headers: ['شرح', 'مبلغ برآورد', 'مبلغ پیشنهاد', '٪ اضافه یا تخفیف'], rows: rows37 };
     }
     if (n === 4) {
       var secMap = {};
       (d.rows || []).forEach(function (r) {
         var code = String(r.code || '').trim(); if (!code) return;
-        var key = code + '|' + (r.fj || 'ف');
+        var key = code + '|' + (r.fj || 'ف') + (r.pk ? '|pk' : '');
         var it = its.find(function (x) { return x.key === key; }); if (!it) return;
         var sec = r.sec || 'بدون بخش';
-        if (!secMap[sec]) secMap[sec] = { b: 0, p: 0 };
+        if (!secMap[sec]) secMap[sec] = { b: 0, p: 0, bPk: 0, pPk: 0 };
         var q = evalRowLite(r);
         secMap[sec].b += q * it.b * it.coefB;
         secMap[sec].p += q * it.p * it.coefP;
+        if (r.pk) { secMap[sec].bPk += q * it.b * it.coefB; secMap[sec].pPk += q * it.p * it.coefP; }
       });
-      var rows4 = Object.keys(secMap).map(function (s) { var v = secMap[s]; return [s, fmtM(v.b), fmtM(v.p), fmtP(v.b ? ((v.p / v.b) - 1) * 100 : 0) + '٪']; });
+      var rows4 = [];
+      Object.keys(secMap).forEach(function (s) { var v = secMap[s]; rows4.push([s, fmtM(v.b), fmtM(v.p), fmtP(v.b ? ((v.p / v.b) - 1) * 100 : 0) + '٪']); if (v.bPk || v.pPk) rows4.push(['— مصالح پایکار', fmtM(v.bPk), fmtM(v.pPk), '']); });
       rows4.push(['جمع کل', fmtM(TB), fmtM(TP), fmtP(TB ? ((TP / TB) - 1) * 100 : 0) + '٪']);
       return { headers: ['بخش', 'مبلغ برآورد', 'مبلغ پیشنهاد', '٪ اضافه یا تخفیف'], rows: rows4 };
     }
     if (n === 6 || n === 9 || n === 11) {
-      var rows6 = groupBy(its.filter(function (r) { return r.chapter; }), function (r) { return r.reshte + ' — فصل ' + r.chapter; }).map(function (g) {
+      var rows6 = [];
+      groupBy(its.filter(function (r) { return r.chapter; }), function (r) { return r.reshte + ' — فصل ' + r.chapter; }).forEach(function (g) {
         var gb = g.rows.reduce(function (s, r) { return s + r.amtB; }, 0), gp = g.rows.reduce(function (s, r) { return s + r.amtP; }, 0);
-        return [g.k, fmtM(gb), fmtM(gp), fmtP(gb ? ((gp / gb) - 1) * 100 : 0) + '٪'];
+        rows6.push([g.k, fmtM(gb), fmtM(gp), fmtP(gb ? ((gp / gb) - 1) * 100 : 0) + '٪']);
+        var gbPk = g.rows.reduce(function (s, r) { return s + (r.pk ? r.amtB : 0); }, 0), gpPk = g.rows.reduce(function (s, r) { return s + (r.pk ? r.amtP : 0); }, 0);
+        if (gbPk || gpPk) rows6.push(['— مصالح پایکار', fmtM(gbPk), fmtM(gpPk), '']);
       });
       rows6.push(['جمع کل', fmtM(TB), fmtM(TP), fmtP(TB ? ((TP / TB) - 1) * 100 : 0) + '٪']);
       return { headers: ['رشته — فصل', 'مبلغ برآورد', 'مبلغ پیشنهاد', '٪ اضافه یا تخفیف'], rows: rows6 };
     }
     if (n === 8) {
-      return { headers: ['مشخصه', 'مقدار'], rows: [
-        ['نام پروژه', projName()], ['جمع مبلغ برآورد', fmtM(TB)], ['جمع مبلغ پیشنهاد', fmtM(TP)],
-        ['٪ اضافه یا تخفیف کلی', fmtP(TB ? ((TP / TB) - 1) * 100 : 0) + '٪'],
-        ['تعداد ردیف‌های برآورد', String(its.length)], ['تاریخ گزارش', todayFa()]] };
+      var TBpk8 = its.reduce(function (s, r) { return s + (r.pk ? r.amtB : 0); }, 0), TPpk8 = its.reduce(function (s, r) { return s + (r.pk ? r.amtP : 0); }, 0);
+      var rows8 = [['نام پروژه', projName()], ['جمع مبلغ برآورد', fmtM(TB)], ['جمع مبلغ پیشنهاد', fmtM(TP)]];
+      if (TBpk8 || TPpk8) { rows8.push(['مصالح پایکار (برآورد)', fmtM(TBpk8)]); rows8.push(['مصالح پایکار (پیشنهاد)', fmtM(TPpk8)]); }
+      rows8.push(['٪ اضافه یا تخفیف کلی', fmtP(TB ? ((TP / TB) - 1) * 100 : 0) + '٪']);
+      rows8.push(['تعداد ردیف‌های برآورد', String(its.length)], ['تاریخ گزارش', todayFa()]);
+      return { headers: ['مشخصه', 'مقدار'], rows: rows8 };
     }
     if (n === 16) {
       var rows16 = its.map(function (r, ix) {
@@ -9946,7 +10142,7 @@ input,select,textarea{max-width:100%}
     if (n === 14) {
       var agg = {}, order = [];
       its.forEach(function (r) {
-        (d.fac[r.key] || []).forEach(function (f) {
+        (d.fac[r.baseKey || r.key] || []).forEach(function (f) {
           var code = String(f.code || '').trim(); if (!code) return;
           if (!agg[code]) { agg[code] = { code: code, desc: f.desc || '', unit: f.unit || '', g: f.g || '', qtyTot: 0, price: num(f.price), bp: f.bp != null ? num(f.bp) : num(f.price) }; order.push(agg[code]); }
           agg[code].qtyTot += num(f.qty) * (num(f.coef) || 1) * r.qty;
@@ -9968,7 +10164,7 @@ input,select,textarea{max-width:100%}
       var rows18 = [];
       its.forEach(function (it) {
         rows18.push(['', it.code + ' — ' + it.desc, '', '', '', '', '', '']);
-        (d.rows || []).filter(function (r) { return String(r.code || '').trim() === it.code && (r.fj || 'ف') === it.fj; }).forEach(function (r) {
+        (d.rows || []).filter(function (r) { return String(r.code || '').trim() === it.code && (r.fj || 'ف') === it.fj && (!!r.pk) === (!!it.pk); }).forEach(function (r) {
           rows18.push([r.sec || '', r.op || '', r.N == null ? '' : String(r.N), r.X == null ? '' : String(r.X), r.Y == null ? '' : String(r.Y), r.Z == null ? '' : String(r.Z), r.W == null ? '' : String(r.W), fmtQ(evalRowLite(r))]);
         });
         rows18.push(['', 'جمع مقدار ردیف', '', '', '', '', '', fmtQ(it.qty)]);
@@ -9988,7 +10184,7 @@ input,select,textarea{max-width:100%}
     /* one Table-5 page (same layout as df-fix19 printOne), optionally blank */
     var its = items(d);
     var row = key ? its.find(function (r) { return r.key === key; }) : null;
-    var list = (!blank && row) ? (d.fac[key] || []).slice().sort(function (a, b) { return GROUPS.indexOf(a.g) - GROUPS.indexOf(b.g); }) : [];
+    var list = (!blank && row) ? (d.fac[row.baseKey || key] || []).slice().sort(function (a, b) { return GROUPS.indexOf(a.g) - GROUPS.indexOf(b.g); }) : [];
     var total = 0, body = '';
     GROUPS.forEach(function (g) {
       var gl = list.filter(function (x) { return x.g === g; });
@@ -10031,21 +10227,21 @@ input,select,textarea{max-width:100%}
     if (n === 12 || n === 13) {
       var its = items(d);
       var pages = '';
-      if (n === 12 && !window.__an30pkg && !its.some(function (r) { return (d.fac[r.key] || []).length; }) && window.AN16 && AN16.analyzeAll) {
+      if (n === 12 && !window.__an30pkg && !its.some(function (r) { return (d.fac[r.baseKey || r.key] || []).length; }) && window.AN16 && AN16.analyzeAll) {
         try { AN16.analyzeAll(); } catch (e) {}
         T('در حال آماده‌سازی آنالیزها…');
         var tries12 = 0;
         var iv12 = setInterval(function () {
           tries12++;
           var dd = D();
-          var ready12 = dd && items(dd).some(function (r) { return (dd.fac[r.key] || []).length; });
+          var ready12 = dd && items(dd).some(function (r) { return (dd.fac[r.baseKey || r.key] || []).length; });
           if (ready12 || tries12 > 40) { clearInterval(iv12); if (ready12) setTimeout(function () { W.show(12); }, 0); else T('ردیفی با آنالیز نیست.', 1); }
         }, 150);
         return;
       }
       if (n === 13) pages = t5Page(d, A.key, true);
       else if (A.key && !window.__an30pkg) pages = t5Page(d, A.key, false);
-      else pages = its.filter(function (r) { return (d.fac[r.key] || []).length; }).map(function (r) { return t5Page(d, r.key, false); }).join('');
+      else pages = its.filter(function (r) { return (d.fac[r.baseKey || r.key] || []).length; }).map(function (r) { return t5Page(d, r.key, false); }).join('');
       if (!pages) { T('ردیفی با آنالیز نیست.', 1); return; }
       try { showPreview('<div dir="rtl">' + T5CSS + pages + '</div>', title); } catch (e) {}
       return;
@@ -13352,6 +13548,8 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
     return parts;
   }
   function keepPart55(html, only) {
+    /* بخش‌های جدید چاپ صورت‌وضعیت (data-sv) آماده‌اند؛ قالب واحد روی آن‌ها اعمال نمی‌شود — از جمله حذف جزءها */
+    if (html && html.indexOf('data-sv=') >= 0) return html;
     try {
       var doc = new DOMParser().parseFromString(html, 'text/html');
       doc.querySelectorAll('section.page[data-uni-part]').forEach(function (sec) { if (sec.getAttribute('data-uni-part') !== only) sec.remove(); });
@@ -13445,6 +13643,7 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
       secs.forEach(function (sec) {
         var st = sec.getAttribute('style') || '';
         if (st.indexOf(REP_MARK) < 0) return;
+        if (sec.getAttribute('data-sv')) return; /* بخش‌های جدید چاپ صورت‌وضعیت (sv*) آماده‌اند؛ قالب واحد روی آن‌ها اعمال نمی‌شود */
         var kids = Array.prototype.slice.call(sec.children);
         var titleEl = kids[0];
         var titleTxt = titleEl ? titleEl.textContent.replace(/[«»]/g, '').trim() : '';
@@ -13636,10 +13835,10 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
 
   /* ================= دیالوگ واحد گزارشات صورت‌وضعیت ================= */
   var SV41_REPORTS = ['صورت وضعیت', 'خلاصه مالی رشته', 'خلاصه مالی کل', 'گزارش خلاصه مالی بخش ها', 'خلاصه مالی فصول صورت وضعیت', 'خلاصه مالی تفصیلی رشته ها', 'گزارش مقایسه صورت وضعیت و برآورد', 'گزارش مقایسه فصلی صورت وضعیت و برآورد', 'گزارش مقایسه کلی صورت وضعیت و برآورد', 'گزارش مقایسه ضرایب صورت وضعیت و برآورد', 'گزارش مقایسه صورت وضعیت و برآورد جدید', 'گزارش فرم مالی(نفت و گاز)'];
-  var UNI = { chain: 'emp', docId: '', ver: 'k', item: 'pkg', ori: 'auto', lastDocId: '' };
-  var ITEM_FILTER = { riz: ['ریز متره'], kholase: ['خلاصه متره'], mali: ['خلاصه متره'], fosul: ['خلاصه متره'], reshte: ['خلاصه متره'], rookes: ['روکش مالی'], whded: ['پیوست کسورات انبار'] };
-  var ITEM_ONLY = { kholase: 'qty', mali: 'mali', fosul: 'fosul', reshte: 'reshte' };
-  var ITEM_KIND = { riz: 'riz', kholase: 'kholase', mali: 'kholase', fosul: 'kholase', reshte: 'kholase', rookes: 'rookes', whded: 'whded', pkg: 'hdr' };
+  var UNI = { chain: 'emp', docId: '', ver: 'k', item: 'pkg', ori: 'auto', fasl: 'cont', lastDocId: '' };
+  var ITEM_FILTER = { riz: ['ریز متره'], kholase: ['خلاصه متره'], barge: ['برگه مالی'], fosul: ['خلاصه فصول'], daftarche: ['مبالغ دفترچه‌ها'], rookes: ['روکش مالی'], whded: ['پیوست کسورات انبار'] };
+  var ITEM_ONLY = { kholase: 'qty' };
+  var ITEM_KIND = { riz: 'riz', kholase: 'kholase', barge: 'barge', fosul: 'fosul', daftarche: 'daftarche', rookes: 'rookes', whded: 'whded', pkg: 'hdr' };
   function docsOf55(chain) { var b = bucket55(); if (!b) return []; return (b.docs || []).filter(function (d) { return d.type === chain; }).slice().sort(function (a, b2) { return (a.seq || 0) - (b2.seq || 0); }); }
   function oriModeFor(item) {
     if (UNI.ori === 'l' || UNI.ori === 'p') return UNI.ori;
@@ -13699,11 +13898,13 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
   function itemTitle(item) {
     if (item === 'pkg') return 'بستهٔ کامل صورت‌وضعیت';
     if (item.indexOf('sv') === 0) return SV41_REPORTS[+item.slice(2) - 1];
-    return { riz: 'ریز متره', kholase: 'خلاصه متره', mali: 'خلاصه مالی', fosul: 'خلاصه فصول', reshte: 'خلاصه رشته', rookes: 'روکش مالی', whded: 'پیوست کسورات انبار' }[item] || 'گزارش';
+    return { riz: 'ریز متره', kholase: 'خلاصه متره', barge: 'برگه مالی', fosul: 'خلاصه فصول', daftarche: 'مبالغ دفترچه‌ها', rookes: 'روکش مالی', whded: 'پیوست کسورات انبار' }[item] || 'گزارش';
   }
   function openDlg(preset) {
     if (!bucket55()) { toast55('ابتدا پروژه و پیمان را انتخاب کنید.', 1); return; }
     if (preset) { if (preset.chain) UNI.chain = preset.chain; if (preset.docId) UNI.docId = preset.docId; if (preset.item) UNI.item = preset.item; if (preset.ver) UNI.ver = preset.ver; }
+    if (UNI.item === 'mali' || UNI.item === 'reshte') UNI.item = 'pkg'; /* این دو فرم از چاپ صورت‌وضعیت حذف شدند */
+    try { if (!UNI.fasl) UNI.fasl = window.__faslMode || 'cont'; } catch (e) { UNI.fasl = 'cont'; } /* چاپ فصل‌ها: پشت سر هم / جداگانه */
     var old = document.getElementById('uniDlg'); if (old) old.remove();
     var dlg = document.createElement('dialog'); dlg.id = 'uniDlg'; dlg.className = 'mb-d'; dlg.style.cssText = 'max-width:min(580px,94vw);width:100%';
     document.body.appendChild(dlg);
@@ -13715,8 +13916,8 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
     function itemsHtml() {
       var isMin = UNI.chain === 'min', isEmp = UNI.chain === 'emp';
       function r(v, t, dis) { return '<label style="display:flex;gap:.5rem;align-items:center;padding:.3rem 0;cursor:pointer' + (dis ? ';opacity:.45' : '') + '"><input type="radio" name="uniItem" value="' + v + '"' + (UNI.item === v ? ' checked' : '') + (dis ? ' disabled' : '') + ' style="width:auto"> ' + t + '</label>'; }
-      var h = r('pkg', 'بستهٔ کامل (ریز متره – خلاصه متره' + (isMin ? '' : ' – خلاصه مالی – خلاصه فصول – خلاصه رشته – روکش') + ' + پیوست انبار)') +
-        r('riz', 'ریز متره') + r('kholase', 'خلاصه متره (آیتم و مقدار)') + r('mali', 'خلاصه مالی', isMin) + r('fosul', 'خلاصه فصول', isMin) + r('reshte', 'خلاصه رشته', isMin) +
+      var h = r('pkg', 'بستهٔ کامل (' + (isMin ? 'ریز متره – خلاصه متره' : (isEmp ? 'جلد – مبالغ دفترچه‌ها – برگه مالی – خلاصه فصول – خلاصه متره – ریز متره – روکش' : 'ریز متره – خلاصه متره – خلاصه مالی – خلاصه فصول – خلاصه رشته – روکش')) + ' + پیوست انبار)') +
+        r('riz', 'ریز متره') + r('kholase', 'خلاصه متره (آیتم و مقدار)') + r('barge', 'برگه مالی', isMin || !isEmp) + r('fosul', 'خلاصه فصول', isMin || !isEmp) + r('daftarche', 'مبالغ دفترچه‌ها', isMin || !isEmp) +
         r('rookes', 'روکش مالی', isMin) + r('whded', 'پیوست کسورات انبار', isMin);
       h += '<div style="border-top:1px solid #ddd;margin:.45rem 0;padding-top:.35rem;font-weight:700;font-size:.86rem">گزارش‌های تجمعی (زنجیرهٔ کارفرما)</div>';
       SV41_REPORTS.forEach(function (t, i) { h += r('sv' + (i + 1), (i + 1) + '. ' + t, !isEmp); });
@@ -13730,12 +13931,15 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
         (UNI.chain === 'emp' ? '<label style="display:block;margin-bottom:.5rem">نسخه <select id="uniVerSel">' + [['k', 'کارفرما'], ['c', 'مشاور'], ['p', 'پیمانکار']].map(function (v) { return '<option value="' + v[0] + '"' + (UNI.ver === v[0] ? ' selected' : '') + '>' + v[1] + '</option>'; }).join('') + '</select></label>' : '') +
         '<div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin:.2rem 0 .4rem"><span>جهت کاغذ:</span>' +
         [['auto', 'پیش‌فرض قالب'], ['l', 'افقی'], ['p', 'عمودی']].map(function (o) { return '<label style="display:inline-flex;gap:.35rem;align-items:center;cursor:pointer"><input type="radio" name="uniOri" value="' + o[0] + '"' + (UNI.ori === o[0] ? ' checked' : '') + ' style="width:auto"> ' + o[1] + '</label>'; }).join('') + '</div>' +
+        '<div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin:.2rem 0 .4rem"><span>چاپ فصل‌ها:</span>' +
+        [['cont', 'پشت سر هم'], ['sep', 'جداگانه']].map(function (o) { return '<label style="display:inline-flex;gap:.35rem;align-items:center;cursor:pointer"><input type="radio" name="uniFasl" value="' + o[0] + '"' + (UNI.fasl === o[0] ? ' checked' : '') + ' style="width:auto"> ' + o[1] + '</label>'; }).join('') + '</div>' +
         '<div id="uniItems">' + itemsHtml() + '</div>' +
         '<div class="mb-tools" style="justify-content:flex-end;margin-top:.7rem"><button class="btn" id="uniX">بستن</button><button class="btn" id="uniXls">📗 اکسل</button><button class="btn primary" id="uniShow">نمایش</button></div>';
       dlg.querySelectorAll('[name=uniChain]').forEach(function (r) { r.onchange = function () { UNI.chain = r.value; UNI.docId = ''; draw(); }; });
       var ds = dlg.querySelector('#uniDocSel'); if (ds) ds.onchange = function () { UNI.docId = ds.value; };
       var vs = dlg.querySelector('#uniVerSel'); if (vs) vs.onchange = function () { UNI.ver = vs.value; };
       dlg.querySelectorAll('[name=uniOri]').forEach(function (r) { r.onchange = function () { UNI.ori = r.value; }; });
+      dlg.querySelectorAll('[name=uniFasl]').forEach(function (r) { r.onchange = function () { UNI.fasl = r.value; try { if (window.__df46fasl) window.__df46fasl(r.value); } catch (e) {} }; });
       dlg.querySelectorAll('[name=uniItem]').forEach(function (r) { r.onchange = function () { UNI.item = r.value; }; });
       try { if (window.__df48 && __df48.inject) __df48.inject(dlg, dlg.querySelector('#uniItems')); } catch (e) {}
       dlg.querySelector('#uniX').onclick = function () { dlg.close(); };
