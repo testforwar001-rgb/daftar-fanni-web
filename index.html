@@ -3761,6 +3761,7 @@ table.mb-grid .res{font-weight:700;color:#7a5b12;white-space:nowrap}
 .mb-chk label{display:inline-flex;gap:.3rem;align-items:center;font-size:.85rem;cursor:pointer;padding:.28rem .1rem}
 .mb-scope{max-height:180px;overflow:auto;border:1px solid #eee5d8;border-radius:8px;padding:.35rem .5rem}
 .mb-scope label{display:flex;gap:.4rem;align-items:center;font-size:.84rem;padding:.24rem .1rem;cursor:pointer}
+.mb-scope-row{display:flex;gap:.4rem;align-items:center;font-size:.84rem;padding:.24rem .1rem}
 .mb-scope-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.6rem;align-items:start}
 .mb-scope-grid>div h4{margin:.1rem 0 .3rem}
 .mb-scope-grid .mb-scope{max-height:280px}
@@ -4555,9 +4556,9 @@ table.mb-grid .op-in{min-width:150px}
         '<div><h4>اعمال روی</h4><div class="mb-chk">' + ['برآورد', 'پیشنهاد'].map(function (t) { return '<label><input type="checkbox" ' + chk(c.bp, t) + ' onchange="MB10.cArr(\'bp\',\'' + t + '\',this.checked)"> ' + t + '</label>'; }).join('') + '</div></div></div>' +
         '<div class="mb-chk"><label><input type="checkbox" ' + (c.noSec ? 'checked' : '') + ' onchange="MB10.cF(\'noSec\',this.checked)"> در ردیف‌های بدون بخش ضرب شود</label></div>' +
         '<div class="mb-scope-grid">' +
-        '<div><h4>رسته</h4><div class="mb-scope">' + RAS.map(function (t) { return '<label><input type="checkbox" ' + chk(c.scope.raste, t) + ' onchange="MB10.cScope(\'raste\',\'' + t + '\',this.checked)"> ' + t + '</label>'; }).join('') + '</div></div>' +
-        '<div><h4>رشته — ' + _raste + '</h4><div class="mb-scope">' + (_rlist.map(function (t) { return '<label><input type="checkbox" ' + chk(c.scope.reshte, t) + ' onchange="MB10.cScope(\'reshte\',\'' + t + '\',this.checked)"> ' + t + '</label>'; }).join('') || '<span class="muted">برای این رسته رشته‌ای تعریف نشده است.</span>') + '</div><div class="muted" style="font-size:.78rem;margin-top:.2rem">برای دیدن رشته‌های رسته‌ی دیگر، روی آن رسته کلیک کنید.</div></div>' +
-        '<div class="mb-scope-wide"><h4>فصل — ' + _flab + '</h4><div class="mb-scope">' + Object.keys(_fmap).map(function (f) { return '<label><input type="checkbox" ' + ((c.scope.fasl || []).indexOf(+f) >= 0 ? 'checked' : '') + ' onchange="MB10.cScopeF(' + (+f) + ',this.checked)"> فصل ' + f + ': ' + _fmap[f] + '</label>'; }).join('') + '</div><div class="muted" style="font-size:.78rem;margin-top:.2rem">برای دیدن فصل‌های رشته‌ی دیگر، روی آن رشته کلیک کنید.</div></div>' +
+        '<div><h4>رسته</h4><div class="mb-scope">' + RAS.map(function (t) { return '<span class="mb-scope-row"><input type="checkbox" ' + chk(c.scope.raste, t) + ' onchange="MB10.cScope(\'raste\',\'' + t + '\',this.checked)"> <span style="cursor:pointer;flex:1" title="نمایش رشته‌های این رسته" onclick="MB10.cViewRaste(\'' + t + '\')">' + t + '</span></span>'; }).join('') + '</div></div>' +
+        '<div><h4>رشته — ' + _raste + '</h4><div class="mb-scope">' + (_rlist.map(function (t) { return '<span class="mb-scope-row"><input type="checkbox" ' + chk(c.scope.reshte, t) + ' onchange="MB10.cScope(\'reshte\',\'' + t + '\',this.checked)"> <span style="cursor:pointer;flex:1" title="نمایش فصل‌های این رشته" onclick="MB10.cViewReshte(\'' + t + '\')">' + t + '</span></span>'; }).join('') || '<span class="muted">برای این رسته رشته‌ای تعریف نشده است.</span>') + '</div><div class="muted" style="font-size:.78rem;margin-top:.2rem">برای دیدن رشته‌های رسته‌ی دیگر، روی نام آن رسته کلیک کنید.</div></div>' +
+        '<div class="mb-scope-wide"><h4>فصل — ' + _flab + '</h4><div class="mb-scope">' + Object.keys(_fmap).map(function (f) { return '<label><input type="checkbox" ' + ((c.scope.fasl || []).indexOf(+f) >= 0 ? 'checked' : '') + ' onchange="MB10.cScopeF(' + (+f) + ',this.checked)"> فصل ' + f + ': ' + _fmap[f] + '</label>'; }).join('') + '</div><div class="muted" style="font-size:.78rem;margin-top:.2rem">برای دیدن فصل‌های رشته‌ی دیگر، روی نام آن رشته کلیک کنید.</div></div>' +
         '<div><h4>بخش</h4><div class="mb-scope">' + (d.sections.map(function (s) { return '<label><input type="checkbox" ' + chk(c.scope.sec, s.id) + ' onchange="MB10.cScope(\'sec\',\'' + s.id + '\',this.checked)"> ' + E(s.name) + '</label>'; }).join('') || '<span class="muted">بخشی تعریف نشده است.</span>') + '</div></div></div>';
     }
     body(head('ضرایب', 'مرجع یگانه‌ی ضرایب پیمان — فصلی، رشته‌ای، کلی') +
@@ -4584,6 +4585,8 @@ table.mb-grid .op-in{min-width:150px}
   function _faslsOfReshte(t) { var b = _reshteBank(t); var m = (b && typeof AN_CX_FASL_BY_BANK !== 'undefined') ? AN_CX_FASL_BY_BANK[b] : null; if (m) return Object.keys(m).map(function (k) { return +k; }); return Object.keys(FASL_NAMES).map(function (k) { return +k; }); }
   function _addFasls(c, list) { c.scope.fasl = c.scope.fasl || []; list.forEach(function (f) { if (c.scope.fasl.indexOf(f) < 0) c.scope.fasl.push(f); }); }
   function _dropFaslsNotInReshte(c) { var keep = {}; (c.scope.reshte || []).forEach(function (t) { _faslsOfReshte(t).forEach(function (f) { keep[f] = 1; }); }); c.scope.fasl = (c.scope.fasl || []).filter(function (f) { return keep[f]; }); }
+  G.cViewRaste = function (v) { MB.coefRasteSel = v; coefPage(); };
+  G.cViewReshte = function (v) { var b = _reshteBank(v); if (b) MB.coefFaslBank = b; coefPage(); };
   G.cScope = function (f, v, on) { var c = curCoef(); if (!c) return; c.scope = c.scope || { raste: [], reshte: [], fasl: [], sec: [] }; c.scope[f] = c.scope[f] || []; var i = c.scope[f].indexOf(v); if (on && i < 0) c.scope[f].push(v); if (!on && i >= 0) c.scope[f].splice(i, 1);
     if (f === 'raste' && v === 'ساختمان') { if (on) { MB.coefFaslBank = 'abn'; RESHTE.forEach(function (t) { if (c.scope.reshte.indexOf(t) < 0) c.scope.reshte.push(t); _addFasls(c, _faslsOfReshte(t)); }); } else { c.scope.reshte = []; _dropFaslsNotInReshte(c); } }
     if (f === 'raste') MB.coefRasteSel = v;
