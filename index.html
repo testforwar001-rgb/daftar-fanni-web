@@ -4531,6 +4531,11 @@ table.mb-grid .op-in{min-width:150px}
     var ed = '';
     if (c) {
       c.scope = c.scope || { raste: [], reshte: [], fasl: [], sec: [] };
+      var _fb = MB.coefFaslBank || (function () { var _t = (c.scope.reshte || []); for (var _i = 0; _i < _t.length; _i++) { var _b = _reshteBank(_t[_i]); if (_b) return _b; } return 'abn'; })();
+      var _fmap = (_fb && _fb !== 'abn' && typeof AN_CX_FASL_BY_BANK !== 'undefined' && AN_CX_FASL_BY_BANK[_fb]) ? AN_CX_FASL_BY_BANK[_fb] : FASL_NAMES;
+      var _flab = _fb === 'mech' ? 'تأسیسات مکانیکی' : _fb === 'elec' ? 'تأسیسات برقی' : 'ابنیه';
+      var _raste = MB.coefRasteSel || (function () { var _t = (c.scope.raste || []); return _t.length ? _t[0] : 'ساختمان'; })();
+      var _rlist = _raste === 'ساختمان' ? RESHTE : [];
       ed = '<div class="mb-frow"><label>عنوان ضریب<input type="text" value="' + E(c.title) + '" onchange="MB10.cF(\'title\',this.value)"></label>' +
         '<label>مقدار<input type="text" value="' + E(c.val) + '" onchange="MB10.cF(\'val\',this.value)"></label></div>' +
         '<h4>نوع ضریب</h4><div class="mb-chk">' + ['فصلی', 'رشته‌ای', 'کلی'].map(function (t) { return '<label><input type="radio" name="ct" ' + (c.type === t ? 'checked' : '') + ' onchange="MB10.cF(\'type\',\'' + t + '\')"> ' + t + '</label>'; }).join('') + '</div>' +
@@ -4541,8 +4546,8 @@ table.mb-grid .op-in{min-width:150px}
         '<div class="mb-chk"><label><input type="checkbox" ' + (c.noSec ? 'checked' : '') + ' onchange="MB10.cF(\'noSec\',this.checked)"> در ردیف‌های بدون بخش ضرب شود</label></div>' +
         '<div class="mb-scope-grid">' +
         '<div><h4>رسته</h4><div class="mb-scope">' + RAS.map(function (t) { return '<label><input type="checkbox" ' + chk(c.scope.raste, t) + ' onchange="MB10.cScope(\'raste\',\'' + t + '\',this.checked)"> ' + t + '</label>'; }).join('') + '</div></div>' +
-        '<div><h4>رشته</h4><div class="mb-scope">' + RESHTE.map(function (t) { return '<label><input type="checkbox" ' + chk(c.scope.reshte, t) + ' onchange="MB10.cScope(\'reshte\',\'' + t + '\',this.checked)"> ' + t + '</label>'; }).join('') + '</div></div>' +
-        '<div class="mb-scope-wide"><h4>فصل</h4><div class="mb-scope">' + Object.keys(FASL_NAMES).map(function (f) { return '<label><input type="checkbox" ' + ((c.scope.fasl || []).indexOf(+f) >= 0 ? 'checked' : '') + ' onchange="MB10.cScopeF(' + f + ',this.checked)"> فصل ' + f + ': ' + FASL_NAMES[f] + '</label>'; }).join('') + '</div></div>' +
+        '<div><h4>رشته — ' + _raste + '</h4><div class="mb-scope">' + (_rlist.map(function (t) { return '<label><input type="checkbox" ' + chk(c.scope.reshte, t) + ' onchange="MB10.cScope(\'reshte\',\'' + t + '\',this.checked)"> ' + t + '</label>'; }).join('') || '<span class="muted">برای این رسته رشته‌ای تعریف نشده است.</span>') + '</div><div class="muted" style="font-size:.78rem;margin-top:.2rem">برای دیدن رشته‌های رسته‌ی دیگر، روی آن رسته کلیک کنید.</div></div>' +
+        '<div class="mb-scope-wide"><h4>فصل — ' + _flab + '</h4><div class="mb-scope">' + Object.keys(_fmap).map(function (f) { return '<label><input type="checkbox" ' + ((c.scope.fasl || []).indexOf(+f) >= 0 ? 'checked' : '') + ' onchange="MB10.cScopeF(' + (+f) + ',this.checked)"> فصل ' + f + ': ' + _fmap[f] + '</label>'; }).join('') + '</div><div class="muted" style="font-size:.78rem;margin-top:.2rem">برای دیدن فصل‌های رشته‌ی دیگر، روی آن رشته کلیک کنید.</div></div>' +
         '<div><h4>بخش</h4><div class="mb-scope">' + (d.sections.map(function (s) { return '<label><input type="checkbox" ' + chk(c.scope.sec, s.id) + ' onchange="MB10.cScope(\'sec\',\'' + s.id + '\',this.checked)"> ' + E(s.name) + '</label>'; }).join('') || '<span class="muted">بخشی تعریف نشده است.</span>') + '</div></div></div>';
     }
     body(head('ضرایب', 'مرجع یگانه‌ی ضرایب پیمان — فصلی، رشته‌ای، کلی') +
@@ -4559,7 +4564,7 @@ table.mb-grid .op-in{min-width:150px}
       '</div></div>');
   }
   function curCoef() { var d = D(); if (!d) return null; return d.coefs.find(function (x) { return x.id === MB.coefId; }) || null; }
-  G.cSel = function (id) { MB.coefId = id; coefPage(); };
+  G.cSel = function (id) { MB.coefId = id; MB.coefFaslBank = ''; MB.coefRasteSel = ''; coefPage(); };
   G.cAdd = function () { var d = D(); if (!d) return; var c = { id: nid('cf'), title: 'ضریب جدید', val: 1, type: 'فصلی', kk: ['ف', 'ج', '*'], pk: [], rowsKind: 'همه', bp: ['برآورد'], noSec: true, scope: { raste: [], reshte: [], fasl: [], sec: [] }, applied: false }; d.coefs.push(c); MB.coefId = c.id; SV(); coefPage(); };
   G.cDup = function () { var d = D(); var c = curCoef(); if (!d || !c) return; var x = JSON.parse(JSON.stringify(c)); x.id = nid('cf'); x.title = (x.title || '') + ' (کپی)'; x.applied = false; d.coefs.push(x); MB.coefId = x.id; SV(); coefPage(); };
   G.cDel = function () { var d = D(); if (!d || !MB.coefId) return; d.coefs = d.coefs.filter(function (x) { return x.id !== MB.coefId; }); MB.coefId = d.coefs.length ? d.coefs[0].id : ''; SV(); coefPage(); };
@@ -4570,8 +4575,9 @@ table.mb-grid .op-in{min-width:150px}
   function _addFasls(c, list) { c.scope.fasl = c.scope.fasl || []; list.forEach(function (f) { if (c.scope.fasl.indexOf(f) < 0) c.scope.fasl.push(f); }); }
   function _dropFaslsNotInReshte(c) { var keep = {}; (c.scope.reshte || []).forEach(function (t) { _faslsOfReshte(t).forEach(function (f) { keep[f] = 1; }); }); c.scope.fasl = (c.scope.fasl || []).filter(function (f) { return keep[f]; }); }
   G.cScope = function (f, v, on) { var c = curCoef(); if (!c) return; c.scope = c.scope || { raste: [], reshte: [], fasl: [], sec: [] }; c.scope[f] = c.scope[f] || []; var i = c.scope[f].indexOf(v); if (on && i < 0) c.scope[f].push(v); if (!on && i >= 0) c.scope[f].splice(i, 1);
-    if (f === 'raste' && v === 'ساختمان') { if (on) { RESHTE.forEach(function (t) { if (c.scope.reshte.indexOf(t) < 0) c.scope.reshte.push(t); _addFasls(c, _faslsOfReshte(t)); }); } else { c.scope.reshte = []; _dropFaslsNotInReshte(c); } }
-    if (f === 'reshte') { if (on) _addFasls(c, _faslsOfReshte(v)); else _dropFaslsNotInReshte(c); }
+    if (f === 'raste' && v === 'ساختمان') { if (on) { MB.coefFaslBank = 'abn'; RESHTE.forEach(function (t) { if (c.scope.reshte.indexOf(t) < 0) c.scope.reshte.push(t); _addFasls(c, _faslsOfReshte(t)); }); } else { c.scope.reshte = []; _dropFaslsNotInReshte(c); } }
+    if (f === 'raste') MB.coefRasteSel = v;
+    if (f === 'reshte') { MB.coefFaslBank = _reshteBank(v) || ''; if (on) _addFasls(c, _faslsOfReshte(v)); else _dropFaslsNotInReshte(c); }
     SV(); if (f === 'raste' || f === 'reshte') coefPage(); };
   G.cScopeF = function (f, on) { var c = curCoef(); if (!c) return; c.scope = c.scope || { raste: [], reshte: [], fasl: [], sec: [] }; c.scope.fasl = c.scope.fasl || []; var i = c.scope.fasl.indexOf(f); if (on && i < 0) c.scope.fasl.push(f); if (!on && i >= 0) c.scope.fasl.splice(i, 1); SV(); };
   G.cShowAll = function (v) { MB.coefShowAll = v; coefPage(); };
