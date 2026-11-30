@@ -6668,6 +6668,12 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     return '<section class="' + cls + '" dir="rtl"' + mk + ' style="font-family:inherit;padding:12mm 10mm;page-break-after:always">' + hd + inner + signFooterObj(b && b.signers && b.signers.length ? b.signers : SIGN_DEF()) + '</section>';
   }
 
+  /* ---------- چاپ فصل‌ها: پشت سر هم / جداگانه — پیش‌فرض پشت سر هم (رفتار فعلی: بدون شکست اجباری بین فصل‌ها) ---------- */
+  function svFaslModeGet() { try { return (typeof window !== 'undefined' && window.__faslMode) || 'cont'; } catch (e) { return 'cont'; } }
+  function svFaslModeSet(v) { var m = (v === 'sep') ? 'sep' : 'cont'; try { if (typeof window !== 'undefined') window.__faslMode = m; } catch (e) {} try { localStorage.setItem('df_faslmode', m); } catch (e) {} return m; }
+  try { svFaslModeSet((typeof localStorage !== 'undefined' && localStorage.getItem('df_faslmode')) || 'cont'); } catch (e) {}
+  try { if (typeof window !== 'undefined') window.__df46fasl = svFaslModeSet; } catch (e) {}
+  function svFaslSep() { return svFaslModeGet() === 'sep'; }
   /* ---------- چاپ صورت‌وضعیت — ضرایب صورت وضعیت در برگه مالی و مبالغ دفترچه‌ها (جدا از ضرایب برآورد) ---------- */
   function svFaD6(n) { var s = (Number(n) || 0).toFixed(6); return s.replace(/[0-9]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[+d]; }).replace('.', '٫'); }
   function svFaslOf(code) { var s = String(code || '').replace(/\D/g, ''); if (s.length < 2) return 0; if (s.length === 8 && (s.slice(0, 2) === '11' || s.slice(0, 2) === '12' || s.slice(0, 2) === '13')) return parseInt(s.slice(2, 4), 10) || 0; return parseInt(s.slice(0, 2), 10) || 0; }
@@ -6834,6 +6840,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   }
   function svBargeSec(p, d, sub, calc) {
     var html = '';
+    var sep = svFaslSep(), firstBlk = true; /* چاپ فصل‌ها: جداگانه → صفحهٔ تازه برای هر فصل */
     var banksOrder = ['abn', 'mech', 'elec'];
     function chapOf(a, bk, ch) { var found = null; (a.chaps || []).forEach(function (c) { if (c.bank === bk && String(c.ch) === String(ch)) found = c; }); return found; }
     function blockRows(chp, isPk) {
@@ -6871,15 +6878,20 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     banksOrder.forEach(function (bk) {
       var chaps = calc.k.chaps.filter(function (c) { return c.bank === bk; });
       if (!chaps.length) return;
-      html += '<h4 style="margin:.8rem 0 .3rem">فهرست بهای واحد پایه رشته ' + E(SV_RESHTE_FULL[bk] || bk) + '</h4>';
+      html += '<h4 style="margin:.8rem 0 .3rem' + (sep && !firstBlk ? ';page-break-before:always;break-before:page' : '') + '">فهرست بهای واحد پایه رشته ' + E(SV_RESHTE_FULL[bk] || bk) + '</h4>';
+      firstBlk = false;
+      var firstChp = true;
       chaps.forEach(function (chp) {
+        var brk = (sep && !firstBlk && !firstChp) ? ';page-break-before:always;break-before:page' : '';
         if (chp.rawK) {
-          html += '<div style="background:#f3ead2;font-weight:700;padding:.3rem .5rem;margin:.5rem 0 .2rem">' + fmtQ(chp.ch) + ' — ' + E(chp.title) + (chp.starAll ? ' — ستاره‌دار' : '') + '</div>';
+          html += '<div style="background:#f3ead2;font-weight:700;padding:.3rem .5rem;margin:.5rem 0 .2rem' + brk + '">' + fmtQ(chp.ch) + ' — ' + E(chp.title) + (chp.starAll ? ' — ستاره‌دار' : '') + '</div>';
+          firstBlk = false; firstChp = false; brk = '';
           html += tblHtml(['ردیف', '*', 'شماره', 'شرح کامل', 'واحد', 'بهای واحد', 'مقدار (پیمانکار)', 'مبلغ (پیمانکار)', 'مقدار (کارفرما)', 'مبلغ (کارفرما)'], blockRows(chp, false));
           html += faslSums(chp, false);
         }
         if (chp.rawP) {
-          html += '<div style="background:#f3ead2;font-weight:700;padding:.3rem .5rem;margin:.5rem 0 .2rem">' + fmtQ(chp.ch) + ' — ' + E(chp.title) + ' — مصالح پایکار' + (chp.starAll ? ' — ستاره‌دار' : '') + '</div>';
+          html += '<div style="background:#f3ead2;font-weight:700;padding:.3rem .5rem;margin:.5rem 0 .2rem' + brk + '">' + fmtQ(chp.ch) + ' — ' + E(chp.title) + ' — مصالح پایکار' + (chp.starAll ? ' — ستاره‌دار' : '') + '</div>';
+          firstBlk = false; firstChp = false;
           html += tblHtml(['ردیف', '*', 'شماره', 'شرح کامل', 'واحد', 'بهای واحد', 'مقدار (پیمانکار)', 'مبلغ (پیمانکار)', 'مقدار (کارفرما)', 'مبلغ (کارفرما)'], blockRows(chp, true));
           html += faslSums(chp, true);
         }
@@ -6915,10 +6927,17 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       });
     } catch (e) {}
     var rowsHtml = '', n = 0;
+    var sep = svFaslSep(), curFasl = null; /* چاپ فصل‌ها: جداگانه → صفحهٔ تازه برای هر فصل */
     calc.k.order.forEach(function (code) {
       var itK = calc.k.byCode[code], itP = calc.p.byCode[code];
       if (!itK && !itP) return;
       var it = itK || itP;
+      var bk = it.bank || 'abn', ch = chOf(bk, code), fkey = bk + '|' + ch;
+      if (fkey !== curFasl) {
+        var isFirstF = (curFasl === null);
+        curFasl = fkey;
+        rowsHtml += '<tr' + (sep && !isFirstF ? ' style="page-break-before:always;break-before:page"' : '') + '><td colspan="9" style="background:#f3ead2;font-weight:700">' + fmtQ(ch) + ' — ' + E(svFaslTitle(bk, ch)) + ' (' + E(SV_RESHTE_FULL[bk] || bk) + ')</td></tr>';
+      }
       n++;
       var cP = cumMapP[code] || { qty: 0, qtyPk: 0 }, cK = cumMapK[code] || { qty: 0, qtyPk: 0 };
       rowsHtml += '<tr>' + td(fmtQ(n), 1) + td(E(SV_RESHTE_FULL[it.bank] || it.bank)) + td(E(it.desc || '')) + td(E(code)) + td('از ریزمتره ' + fmtQ(n), 1) + td(svFaD6(1), 1) +
@@ -6939,6 +6958,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     var coded = (dd.rows || []).filter(function (r) { return r.code; });
     var codeOrder = []; coded.forEach(function (r) { if (codeOrder.indexOf(r.code) < 0) codeOrder.push(r.code); });
     var rr = '', itemNo = 0;
+    var sep = svFaslSep(), curFasl = null; /* چاپ فصل‌ها: جداگانه → صفحهٔ تازه برای هر فصل */
     function rowHtml(itemNo, subNo, r, run) {
       var sn = (dd.snap || {})[r.code] || {};
       var loc = [r.sub, r.floor, r.axis].filter(Boolean).join(' · ');
@@ -6948,6 +6968,12 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     }
     codeOrder.forEach(function (code) {
       var sn = (dd.snap || {})[code] || {};
+      var bk = sn.bank || 'abn', ch = chOf(bk, code), fkey = bk + '|' + ch;
+      if (fkey !== curFasl) {
+        var isFirstF = (curFasl === null);
+        curFasl = fkey;
+        rr += '<tr' + (sep && !isFirstF ? ' style="page-break-before:always;break-before:page"' : '') + '><td colspan="12" style="background:#f3ead2;font-weight:700">' + fmtQ(ch) + ' — ' + E(svFaslTitle(bk, ch)) + ' (' + E(SV_RESHTE_FULL[bk] || bk) + ')</td></tr>';
+      }
       var kRows = coded.filter(function (r) { return r.code === code && !r.pk; });
       if (kRows.length) {
         itemNo++;
@@ -13809,7 +13835,7 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
 
   /* ================= دیالوگ واحد گزارشات صورت‌وضعیت ================= */
   var SV41_REPORTS = ['صورت وضعیت', 'خلاصه مالی رشته', 'خلاصه مالی کل', 'گزارش خلاصه مالی بخش ها', 'خلاصه مالی فصول صورت وضعیت', 'خلاصه مالی تفصیلی رشته ها', 'گزارش مقایسه صورت وضعیت و برآورد', 'گزارش مقایسه فصلی صورت وضعیت و برآورد', 'گزارش مقایسه کلی صورت وضعیت و برآورد', 'گزارش مقایسه ضرایب صورت وضعیت و برآورد', 'گزارش مقایسه صورت وضعیت و برآورد جدید', 'گزارش فرم مالی(نفت و گاز)'];
-  var UNI = { chain: 'emp', docId: '', ver: 'k', item: 'pkg', ori: 'auto', lastDocId: '' };
+  var UNI = { chain: 'emp', docId: '', ver: 'k', item: 'pkg', ori: 'auto', fasl: 'cont', lastDocId: '' };
   var ITEM_FILTER = { riz: ['ریز متره'], kholase: ['خلاصه متره'], barge: ['برگه مالی'], fosul: ['خلاصه فصول'], daftarche: ['مبالغ دفترچه‌ها'], rookes: ['روکش مالی'], whded: ['پیوست کسورات انبار'] };
   var ITEM_ONLY = { kholase: 'qty' };
   var ITEM_KIND = { riz: 'riz', kholase: 'kholase', barge: 'barge', fosul: 'fosul', daftarche: 'daftarche', rookes: 'rookes', whded: 'whded', pkg: 'hdr' };
@@ -13878,6 +13904,7 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
     if (!bucket55()) { toast55('ابتدا پروژه و پیمان را انتخاب کنید.', 1); return; }
     if (preset) { if (preset.chain) UNI.chain = preset.chain; if (preset.docId) UNI.docId = preset.docId; if (preset.item) UNI.item = preset.item; if (preset.ver) UNI.ver = preset.ver; }
     if (UNI.item === 'mali' || UNI.item === 'reshte') UNI.item = 'pkg'; /* این دو فرم از چاپ صورت‌وضعیت حذف شدند */
+    try { if (!UNI.fasl) UNI.fasl = window.__faslMode || 'cont'; } catch (e) { UNI.fasl = 'cont'; } /* چاپ فصل‌ها: پشت سر هم / جداگانه */
     var old = document.getElementById('uniDlg'); if (old) old.remove();
     var dlg = document.createElement('dialog'); dlg.id = 'uniDlg'; dlg.className = 'mb-d'; dlg.style.cssText = 'max-width:min(580px,94vw);width:100%';
     document.body.appendChild(dlg);
@@ -13904,12 +13931,15 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
         (UNI.chain === 'emp' ? '<label style="display:block;margin-bottom:.5rem">نسخه <select id="uniVerSel">' + [['k', 'کارفرما'], ['c', 'مشاور'], ['p', 'پیمانکار']].map(function (v) { return '<option value="' + v[0] + '"' + (UNI.ver === v[0] ? ' selected' : '') + '>' + v[1] + '</option>'; }).join('') + '</select></label>' : '') +
         '<div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin:.2rem 0 .4rem"><span>جهت کاغذ:</span>' +
         [['auto', 'پیش‌فرض قالب'], ['l', 'افقی'], ['p', 'عمودی']].map(function (o) { return '<label style="display:inline-flex;gap:.35rem;align-items:center;cursor:pointer"><input type="radio" name="uniOri" value="' + o[0] + '"' + (UNI.ori === o[0] ? ' checked' : '') + ' style="width:auto"> ' + o[1] + '</label>'; }).join('') + '</div>' +
+        '<div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin:.2rem 0 .4rem"><span>چاپ فصل‌ها:</span>' +
+        [['cont', 'پشت سر هم'], ['sep', 'جداگانه']].map(function (o) { return '<label style="display:inline-flex;gap:.35rem;align-items:center;cursor:pointer"><input type="radio" name="uniFasl" value="' + o[0] + '"' + (UNI.fasl === o[0] ? ' checked' : '') + ' style="width:auto"> ' + o[1] + '</label>'; }).join('') + '</div>' +
         '<div id="uniItems">' + itemsHtml() + '</div>' +
         '<div class="mb-tools" style="justify-content:flex-end;margin-top:.7rem"><button class="btn" id="uniX">بستن</button><button class="btn" id="uniXls">📗 اکسل</button><button class="btn primary" id="uniShow">نمایش</button></div>';
       dlg.querySelectorAll('[name=uniChain]').forEach(function (r) { r.onchange = function () { UNI.chain = r.value; UNI.docId = ''; draw(); }; });
       var ds = dlg.querySelector('#uniDocSel'); if (ds) ds.onchange = function () { UNI.docId = ds.value; };
       var vs = dlg.querySelector('#uniVerSel'); if (vs) vs.onchange = function () { UNI.ver = vs.value; };
       dlg.querySelectorAll('[name=uniOri]').forEach(function (r) { r.onchange = function () { UNI.ori = r.value; }; });
+      dlg.querySelectorAll('[name=uniFasl]').forEach(function (r) { r.onchange = function () { UNI.fasl = r.value; try { if (window.__df46fasl) window.__df46fasl(r.value); } catch (e) {} }; });
       dlg.querySelectorAll('[name=uniItem]').forEach(function (r) { r.onchange = function () { UNI.item = r.value; }; });
       try { if (window.__df48 && __df48.inject) __df48.inject(dlg, dlg.querySelector('#uniItems')); } catch (e) {}
       dlg.querySelector('#uniX').onclick = function () { dlg.close(); };
