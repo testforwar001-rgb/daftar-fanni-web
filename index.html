@@ -3817,7 +3817,7 @@ table.mb-grid .op-in{min-width:150px}
    داده‌ها در db.mb[contractId] می‌نشینند تا با همگام‌سازی گیت‌هاب جابه‌جا شوند. */
 (function () {
   'use strict';
-  var MB = { q: '', fasl: '', sec: '', fj: '', starOnly: false, estQ: '', cols: null, pendingCode: '', selId: '', estSel: '', sugFirst: '', focusOp: false };
+  var MB = { q: '', fasl: '', sec: '', fj: '', starOnly: false, estQ: '', cols: null, pendingCode: '', pendingStarCode: '', selId: '', estSel: '', sugFirst: '', focusOp: false };
   try { MB.cols = JSON.parse(localStorage.getItem('df_mb_cols') || 'null'); } catch (e) {}
   if (!MB.cols) MB.cols = { N: 1, X: 1, Y: 1, Z: 1, W: 1, formula: 1, sec: 1, note: 1 };
 
@@ -4135,7 +4135,11 @@ table.mb-grid .op-in{min-width:150px}
     var d = D(); if (!d) return;
     code = String(code || '').trim(); if (!code) return;
     var it = resolveItem(code);
-    if (!it && !silent) { T('ردیف «' + code + '» در فهرست‌بها یا ستاره‌دارها پیدا نشد؛ ردیف خالی ساخته شد — شرح عملیات را دستی بنویسید.', 1); }
+    if (!it && !silent) {
+      MB.pendingStarCode = code;
+      askYesNo('آیتم در فهرست‌بها نیست', 'ردیف «' + code + '» در فهرست‌بها یا ستاره‌دارها پیدا نشد. آیا به‌عنوان ستاره‌دار تعریف شود؟').then(function (ok) { if (ok) { G.go('mb:star'); } else { MB.pendingStarCode = ''; } });
+      return;
+    }
     var _id = nid('mbr');
     d.rows.push({ id: _id, code: code, desc: it ? (it.desc || '') : '', unit: it ? (it.unit || '') : '', fj: fj || 'ف', op: op || '', sec: '', N: '', X: '', Y: '', Z: '', W: '', formulaType: 'count', formula: 'N', note: '' });
     MB.selId = _id;
@@ -4585,11 +4589,12 @@ table.mb-grid .op-in{min-width:150px}
   }
   var _sT = null;
   G.sQ = function (v) { MB.starQ = v; clearTimeout(_sT); _sT = setTimeout(starPage, 350); };
-  function starForm(s) {
+  function starForm(s, presetCode) {
     var d = D(); if (!d) return;
+    var _preCode = s ? s.code : (presetCode || MB.pendingStarCode || ''); MB.pendingStarCode = '';
     var dlg = document.createElement('dialog'); dlg.className = 'mb-d'; document.body.appendChild(dlg);
     dlg.innerHTML = '<h3 style="margin:.1rem 0 .5rem">' + (s ? 'ویرایش ستاره‌دار' : 'افزودن ستاره‌دار') + '</h3>' +
-      '<div class="mb-frow"><label>شماره ردیف *<input type="text" id="sfCode" value="' + E(s ? s.code : '') + '" placeholder="مثلاً ۱۱۰۳۱۱۱۰"></label>' +
+      '<div class="mb-frow"><label>شماره ردیف *<input type="text" id="sfCode" value="' + E(_preCode) + '" placeholder="مثلاً ۱۱۰۳۱۱۱۰"></label>' +
       '<label>کارکرد / پای‌کار<select id="sfKk"><option>کارکرد</option><option>پای کار</option></select></label>' +
       '<label>رسته<select id="sfRaste">' + RAS.map(function (x) { return '<option ' + (s && s.raste === x ? 'selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
       '<label>رشته<select id="sfReshte">' + RESHTE.map(function (x) { return '<option ' + (s && s.reshte === x ? 'selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
