@@ -1063,17 +1063,18 @@ const AN_CX_TYPES={list:['list'],star:['star'],inv:['inv'],ls:['list','star']};
 const AN_CX_DEFAULTS=['ضریب بالاسری','ضریب صعوبت','ضریب طبقات','ضریب ارتفاع','ضریب منطقه‌ای','ضریب پیشنهاد'];
 const AN_CX_BANKS=[['abn','ابنیه'],['elec','الکتریکال'],['mech','مکانیکال']];
 const AN_CX_FASL={1:'عملیات تخریب',2:'عملیات خاکی با دست',3:'عملیات خاکی با ماشین',4:'عملیات بنایی با سنگ',5:'قالب‌بندی غیرفلزی',6:'قالب‌بندی فلزی',7:'کارهای فولادی با میلگرد',8:'بتن درجا',9:'کارهای فولادی سنگین',10:'سقف تیرچه و بلوک',11:'آجرکاری و شفته‌ریزی',12:'بتن پیش‌ساخته و بلوک چینی',13:'عایق‌کاری رطوبتی',14:'عایق‌کاری حرارتی و پوشش‌های مقاوم در برابر آتش',15:'کارهای آزبست سیمان',16:'کارهای فولادی سبک',17:'کارهای آلومینیومی',18:'اندودکاری و بندکشی',19:'کارهای چوبی',20:'کاشی‌کاری با کاشی‌های سرامیکی',21:'فرش موزاییک و کف‌پوش بتنی',22:'کارهای سنگی با سنگ پلاک',23:'کارهای پلاستیکی و پلیمری',24:'شیشه و نصب آن',25:'رنگ‌آمیزی',26:'زیرسازی و اساس',27:'آسفالت',28:'حمل‌ونقل',29:'کارهای دستمزدی',41:'مصالح پایکار',42:'تجهیز و برچیدن کارگاه',99:'تجهیز و برچیدن کارگاه'};
+const AN_CX_FASL_BY_BANK={abn:AN_CX_FASL,elec:{'01':'چراغهای فضای داخلی - غیر صنعتی','03':'چراغهای صنعتی','04':'چراغهای فضای آزاد','05':'چراغهای مخصوص','06':'سیم ها','07':'کابلهای فشار ضعیف','11':'کلیدها و پریزها','12':'لوله های فولادی','13':'لوله های پلی وینیل کلراید (PVC)','14':'وسایل فشارضعیف تابلویی','15':'وسایل اندازه گیری','22':'وسایل ارتباطی','23':'سیستم احضار و در بازکن','24':'سیستم آنتن تلویزیون','26':'وسایل اعلام حریق','27':'وسایل صوتی','28':'وسایل متفرقه','29':'سیستم شبکه های اطلاع رسانی',41:'مصالح پایکار',42:'تجهیز و برچیدن کارگاه',99:'تجهیز و برچیدن کارگاه'},mech:{'01':'لوله های فولادی','03':'لوله های پی.وی.سی و پلی پروپیلن','04':'لوله های پلی اتیلن','07':'شیرها','08':'قطعه انبساط (Expansion Joint)','09':'لرزه گیر (Flexible Connection)','11':'صافی','16':'آب گرم کن','19':'کانال هوا، دریچه هوا و دودکش','20':'هواکش','24':'الکتروپمپ','25':'عایق','29':'لوازم بهداشتی، شیرهای بهداشتی','30':'وسایل آتش نشانی','33':'مخازن و مبدلها','34':'بستها و تکیه گاهها',41:'مصالح پایکار',42:'تجهیز و برچیدن کارگاه',99:'تجهیز و برچیدن کارگاه'}};
 function anCxTypeSet(){return AN_CX_TYPES[AN_CX.type]||['list']}
 function anCxKey(x){return (x.name||'')+'|'+(x.side||'ref')}
 function anCxHits(x){const ts=anCxTypeSet();if(AN_CX.side!=='all'&&(x.side||'ref')!==AN_CX.side)return false;return anCoefIts(x).some(k=>ts.includes(k))}
 function anCxChaps(bank){
   const set=new Set();
   try{const ib=window.IDX_BANK&&window.IDX_BANK[bank];if(ib)Object.keys(ib).forEach(k=>{if(/^\d{1,2}$/.test(k))set.add(k.padStart(2,'0'))})}catch(e){}
-  if(bank==='abn')Object.keys(AN_CX_FASL).forEach(k=>set.add(String(k).padStart(2,'0')));
+  var _fm=AN_CX_FASL_BY_BANK[bank];if(_fm)Object.keys(_fm).forEach(k=>set.add(String(k).padStart(2,'0')));
   AN.coefs.forEach(x=>{if(x.scope==='chap'&&(x.bank||'')===bank&&x.chap)set.add(String(x.chap).trim().padStart(2,'0'))});
   return Array.from(set).sort((a,b)=>Number(a)-Number(b));
 }
-function anCxChName(bank,ch){return bank==='abn'?(AN_CX_FASL[Number(ch)]||''):''}
+function anCxChName(bank,ch){var _fm=AN_CX_FASL_BY_BANK[bank];if(!_fm)return '';return _fm[Number(ch)]||_fm[String(ch).padStart(2,'0')]||''}
 function anCxCols(bank){
   const seen=new Map();
   AN.coefs.forEach(x=>{if(!x.on&&x.on!==false&&false)return;if(!anCxHits(x))return;
