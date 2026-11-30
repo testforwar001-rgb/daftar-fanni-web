@@ -1625,7 +1625,7 @@ function modForm(key,id,preset){const m=MODS[key],A=collOf(m),r0=id?A.find(x=>x.
  if(!r0&&m.autoNo&&!obj[m.autoNo.f])obj[m.autoNo.f]=nextNo(m,m.autoNo.f,typeof m.autoNo.p==='function'?m.autoNo.p():m.autoNo.p);
  openForm({fid:'mod:'+key,title:(r0?'ویرایش ':'')+(m.formTitle||m.title),note:m.formNote,spec:typeof m.spec==='function'?m.spec(obj):m.spec,obj,onInit:m.onInit,onSave(o,d){
   const ctx=mCtx(m);if(m.validate){const e=m.validate(o,A.filter(x=>inScope(m,x)&&x.id!==id),d);if(e)return e}
-  for(const u of m.uniq||[]){if(o[u]&&A.some(x=>inScope(m,x)&&x.id!==id&&nameKey(x[u])===nameKey(o[u])))return'مقدار «'+o[u]+'» تکراری است.'}
+  for(const u of m.uniq||[]){const _parts=String(u).split('|');const _key=o=>_parts.map(p=>nameKey(o[p]||'')).join('|');if(_parts.every(p=>o[p])&&A.some(x=>inScope(m,x)&&x.id!==id&&_key(x)===_key(o)))return'مقدار «'+_parts.map(p=>o[p]).join(' / ')+'» تکراری است.'}
   if(r0&&m.approve&&secSelfApprove(m,r0,o))return'بر اساس اصل تفکیک وظایف، ثبت‌کننده نمی‌تواند همان رکورد را تأیید کند.';
   const before=r0?JSON.parse(JSON.stringify(r0)):null;let r=r0;
   if(m.beforeSave)m.beforeSave(o,r0);
@@ -2334,13 +2334,14 @@ defMod('chg',{title:'تغییر مقادیر (مازاد و کسر)',addLabel:'�
 const myC=k=>(db.mod[k]||[]).filter(r=>r.contractId===activeProject);
 /* ─── بانک‌های مرجع مرکزی ─── */
 const BANKS=[['bk_abn','فهرست‌بها — ابنیه'],['bk_mech','فهرست‌بها — تأسیسات مکانیکی'],['bk_elec','فهرست‌بها — تأسیسات برقی'],['bk_mat','مصالح'],['bk_equ','تجهیزات'],['bk_mac','ماشین‌آلات'],['bk_lab','نیروی انسانی'],['bk_sup','تأمین‌کنندگان']];
-BANKS.forEach(([k,t])=>{const sup=k==='bk_sup';defMod(k,{title:t,addLabel:'ردیف جدید',scope:'g',perm:'banks',uniq:sup?['name']:['code'],order:(a,b)=>String(a.code||a.name).localeCompare(String(b.code||b.name),'fa',{numeric:true}),
+BANKS.forEach(([k,t])=>{const sup=k==='bk_sup';defMod(k,{title:t,addLabel:'ردیف جدید',scope:'g',perm:'banks',uniq:sup?['name']:['code|year'],order:(a,b)=>String(a.code||a.name).localeCompare(String(b.code||b.name),'fa',{numeric:true}),
  cols:sup?[['name','نام تأمین‌کننده'],['field','حوزه‌ی کاری'],['phone','تلفن'],['city','شهر'],['rating','ارزیابی',r=>fa(pn(r.rating)),1]]:[['code','کد'],['desc','شرح'],['unit','واحد'],['price','بهای واحد (ریال)',r=>faR(r.price),1],['year','سال / ویرایش'],['src','منبع']],
  spec:sup?[{k:'name',l:'نام *',w:'wide'},{k:'field',l:'حوزه‌ی کاری'},{k:'phone',l:'تلفن'},{k:'city',l:'شهر'},{k:'rating',l:'ارزیابی (۰–۱۰۰)',t:'num'},{k:'note',l:'توضیح',t:'ta'}]:[{k:'code',l:'کد *'},{k:'desc',l:'شرح *',w:'wide'},{k:'unit',l:'واحد'},{k:'price',l:'بهای واحد (ریال)',t:'num',money:1},{k:'year',l:'سال / ویرایش'},{k:'src',l:'منبع'}],
  validate:o=>sup?(!o.name?'نام را وارد کنید.':null):(!o.code?'کد را وارد کنید.':!o.desc?'شرح را وارد کنید.':null),
- tools:[{l:'ورود از Excel',on:`bankImport('${k}')`},{l:'نمونه‌ی Excel',on:`bankTpl('${k}')`}]})});
+ tools:[{l:'ورود از Excel',on:`bankImport('${k}')`},{l:'نمونه‌ی Excel',on:`bankTpl('${k}')`},{l:'تغییر سال ردیف‌ها',on:`bankRetagYear('${k}')`}]})});
 const BK_HDR=k=>k==='bk_sup'?['نام','حوزه','تلفن','شهر','ارزیابی']:['کد','شرح','واحد','بهای واحد','سال','منبع'];
 function bankTpl(k){tbDownload('نمونه-'+MODS[k].title+'.xlsx',[{name:'بانک',aoa:[BK_HDR(k)],widths:[14,40,10,16,10,14]}])}
+function bankRetagYear(k){if(!can('banks','edit'))return secDeny();const A=db.mod[k]||[];const o=String(prompt('سال فعلی ردیف‌ها (مثلاً 1394):','')||'').trim();if(!o)return;const n=String(prompt('سال جدید (مثلاً 1404):','')||'').trim();if(!n)return;if(o===n)return toast('سال فعلی و جدید یکی است.',1);const rows=A.filter(r=>String(r.year||'')===o);if(!rows.length)return toast('ردیفی با سال «'+o+'» پیدا نشد.',1);askYesNo('تغییر سال',rows.length+' ردیف با سال «'+o+'» به سال «'+n+'» تغییر کند؟').then(ok=>{if(!ok)return;rows.forEach(r=>{r.year=n});save();render();toast(rows.length+' ردیف به سال '+n+' تغییر کرد.')})}
 function bankImport(k){if(!can('banks','create'))return secDeny();pickFile('.xlsx',async f=>{try{const x=await readXlsx(await f.arrayBuffer()),rows=x.sheets[x.names[0]]||[];if(rows.length<2)return toast('ردیفی وجود ندارد (ردیف اول باید عنوان باشد).',1);const A=(db.mod[k]??=[]),sup=k==='bk_sup';let add=0,upd=0,skip=0;
  for(const r of rows.slice(1)){const key=String(r[0]??'').trim();if(!key){skip++;continue}const o=sup?{name:key,field:r[1]||'',phone:r[2]||'',city:r[3]||'',rating:pn(r[4])}:{code:toEn(key),desc:String(r[1]||''),unit:String(r[2]||''),price:pn(r[3]),year:String(r[4]||''),src:String(r[5]||'')};if(!sup&&!o.desc){skip++;continue}
   const ex=A.find(a=>sup?nameKey(a.name)===nameKey(o.name):(a.code===o.code&&String(a.year||'')===String(o.year||'')));if(ex){Object.assign(ex,o);ex.version=(ex.version||1)+1;upd++}else if(!sup&&o.year){const legacy=A.find(a=>a.code===o.code&&!a.year);if(legacy){Object.assign(legacy,o);legacy.version=(legacy.version||1)+1;upd++}else{A.push(Object.assign({id:uid('m'),projectId:'',contractId:'',version:1,createdAt:new Date().toISOString(),createdBy:userName()},o));add++}}else{A.push(Object.assign({id:uid('m'),projectId:'',contractId:'',version:1,createdAt:new Date().toISOString(),createdBy:userName()},o));add++}}
