@@ -6665,7 +6665,9 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     var cls = 'page' + (o.ls ? ' ls' : '');
     var mk = o.sv ? ' data-sv="1"' : '';
     var hd = o.noHeader ? '' : repHeader(p, d, title, sub);
-    return '<section class="' + cls + '" dir="rtl"' + mk + ' style="font-family:inherit;padding:12mm 10mm;page-break-after:always">' + hd + inner + signFooterObj(b && b.signers && b.signers.length ? b.signers : SIGN_DEF()) + '</section>';
+    /* بخش‌های sv*: جای امضا فقط جای‌نگهدار استاندارد .sig است تا df-fix46 دقیقاً یک بلوک امضای استاندارد بگذارد (رفع G2)؛ signFooterObjِ بدون کلاس و بدون متن «امضا» دیده نمی‌شد و df-fix46 یک بلوک دوم می‌چسباند */
+    var sig = o.sv ? '<div class="sig"></div>' : signFooterObj(b && b.signers && b.signers.length ? b.signers : SIGN_DEF());
+    return '<section class="' + cls + '" dir="rtl"' + mk + ' style="font-family:inherit;padding:12mm 10mm;page-break-after:always">' + hd + inner + sig + '</section>';
   }
 
   /* ---------- چاپ فصل‌ها: پشت سر هم / جداگانه — پیش‌فرض پشت سر هم (رفتار فعلی: بدون شکست اجباری بین فصل‌ها) ---------- */
@@ -6674,6 +6676,12 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   try { svFaslModeSet((typeof localStorage !== 'undefined' && localStorage.getItem('df_faslmode')) || 'cont'); } catch (e) {}
   try { if (typeof window !== 'undefined') window.__df46fasl = svFaslModeSet; } catch (e) {}
   function svFaslSep() { return svFaslModeGet() === 'sep'; }
+  /* ---------- با ضرایب / بدون ضرایب — پیش‌فرض بدون ضرایب (منوال فعلی: تفکیک خام + فرمول + با ضریب) ---------- */
+  function svCoefModeGet() { try { return (typeof window !== 'undefined' && window.__coefMode) || 'without'; } catch (e) { return 'without'; } }
+  function svCoefModeSet(v) { var m = (v === 'with') ? 'with' : 'without'; try { if (typeof window !== 'undefined') window.__coefMode = m; } catch (e) {} try { localStorage.setItem('df_coefmode', m); } catch (e) {} return m; }
+  try { svCoefModeSet((typeof localStorage !== 'undefined' && localStorage.getItem('df_coefmode')) || 'without'); } catch (e) {}
+  try { if (typeof window !== 'undefined') window.__df46coef = svCoefModeSet; } catch (e) {}
+  function svWithCoefs() { return svCoefModeGet() === 'with'; }
   /* ---------- چاپ صورت‌وضعیت — ضرایب صورت وضعیت در برگه مالی و مبالغ دفترچه‌ها (جدا از ضرایب برآورد) ---------- */
   function svFaD6(n) { var s = (Number(n) || 0).toFixed(6); return s.replace(/[0-9]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[+d]; }).replace('.', '٫'); }
   function svFaslOf(code) { var s = String(code || '').replace(/\D/g, ''); if (s.length < 2) return 0; if (s.length === 8 && (s.slice(0, 2) === '11' || s.slice(0, 2) === '12' || s.slice(0, 2) === '13')) return parseInt(s.slice(2, 4), 10) || 0; return parseInt(s.slice(0, 2), 10) || 0; }
@@ -6817,10 +6825,12 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   function svDaftarcheSec(p, d, sub, calc) {
     var banksOrder = ['abn', 'mech', 'elec'];
     var rowsHtml = '';
+    var withC = svWithCoefs();
+    var pkC = (calc.p && calc.p.pkC) || 1;
     banksOrder.forEach(function (bk) {
       var agg = calc.p;
       var feh = 0, star = 0, pk = 0;
-      agg.order.forEach(function (code) { var it = agg.byCode[code]; if (it.bank !== bk) return; var amt = Math.round(it.qty * it.price); if (it.star) star += amt; else feh += amt; pk += Math.round(it.qtyPk * it.price); });
+      agg.order.forEach(function (code) { var it = agg.byCode[code]; if (it.bank !== bk) return; var amt = Math.round(it.qty * it.price * (withC ? (it.factorK || 1) : 1)); if (it.star) star += amt; else feh += amt; pk += Math.round(it.qtyPk * it.price * (withC ? (it.factorP || 1) * pkC : 1)); });
       if (!feh && !star && !pk) return;
       var tot = feh + star + pk;
       rowsHtml += '<tr>' + td(E(BANKS[bk] || bk)) + td(feh ? fmtM(feh) : '', 1) + td(star ? fmtM(star) : '', 1) + td('', 1) + td(pk ? fmtM(pk) : '', 1) + td('<b>' + fmtM(tot) + '</b>', 1) + '</tr>';
@@ -6829,7 +6839,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     var sumRows = '';
     [['p', 'پیمانکار'], ['c', 'مشاور'], ['k', 'کارفرما']].forEach(function (vv) {
       var a = calc[vv[0]];
-      sumRows += '<tr>' + td('جمع خالص (' + vv[1] + ')') + td(fmtM(a.rawP), 1) + td(fmtM(a.rawK), 1) + td('<b>' + fmtM(a.rawK + a.rawP) + '</b>', 1) + '</tr>';
+      if (!withC) sumRows += '<tr>' + td('جمع خالص (' + vv[1] + ')') + td(fmtM(a.rawP), 1) + td(fmtM(a.rawK), 1) + td('<b>' + fmtM(a.rawK + a.rawP) + '</b>', 1) + '</tr>';
       sumRows += '<tr>' + td('جمع با احتساب ضریب (' + vv[1] + ')') + td(fmtM(a.coefP), 1) + td(fmtM(a.coefK), 1) + td('<b>' + fmtM(a.coefK + a.coefP) + '</b>', 1) + '</tr>';
     });
     var tbl2 = tblHtml(['شرح', 'مصالح پایکار', 'کارکرد', 'جمع'], sumRows);
@@ -6841,6 +6851,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   function svBargeSec(p, d, sub, calc) {
     var html = '';
     var sep = svFaslSep(), firstBlk = true; /* چاپ فصل‌ها: جداگانه → صفحهٔ تازه برای هر فصل */
+    var withC = svWithCoefs(), pkC = (calc.k && calc.k.pkC) || 1; /* با ضرایب: هر مبلغ یک عدد نهایی با ضرایب است */
     var banksOrder = ['abn', 'mech', 'elec'];
     function chapOf(a, bk, ch) { var found = null; (a.chaps || []).forEach(function (c) { if (c.bank === bk && String(c.ch) === String(ch)) found = c; }); return found; }
     function blockRows(chp, isPk) {
@@ -6852,7 +6863,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
         var qP = itP ? (isPk ? itP.qtyPk : itP.qty) : 0, qK = itK ? (isPk ? itK.qtyPk : itK.qty) : 0;
         if (!qP && !qK) return;
         n++;
-        var aP = Math.round(qP * it.price), aK = Math.round(qK * it.price);
+        var aP = Math.round(qP * it.price * (withC ? (isPk ? (it.factorP || 1) * pkC : (it.factorK || 1)) : 1)), aK = Math.round(qK * it.price * (withC ? (isPk ? (it.factorP || 1) * pkC : (it.factorK || 1)) : 1));
         var struck = (qP !== qK) ? ' style="text-decoration:line-through"' : '';
         rowsHtml += '<tr>' + td(fmtQ(n), 1) + td(it.star ? '٭' : '', 1) + td(E(code)) + td(E(it.desc || '')) + td(E(it.unit || '')) + td(fmtM(it.price), 1) +
           '<td style="border:1px solid #bbb;padding:.28rem;text-align:center"' + struck + '>' + fmtQ(qP) + '</td>' + td(fmtM(aP), 1) +
@@ -6871,7 +6882,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
         if (!raw && !cof) return;
         var f = svCoefFormula(isPk ? chpV.coefListP : chpV.coefListK);
         if (isPk && a.pkC !== 1) { f = f ? f.slice(0, -1) + '×' + fmtQ(a.pkC) + ')' : '(' + fmtQ(a.pkC) + ')'; }
-        out += '<div style="margin:.25rem 0;font-size:.92rem">جمع فصل بریال (' + vv[1] + '): <b>' + fmtM(cof) + '</b> ' + f + ' ' + fmtM(raw) + '</div>';
+        out += '<div style="margin:.25rem 0;font-size:.92rem">جمع فصل بریال (' + vv[1] + '): <b>' + fmtM(cof) + '</b>' + (withC ? '' : ' ' + f + ' ' + fmtM(raw)) + '</div>';
       });
       return out;
     }
@@ -6902,10 +6913,11 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   function svFosulSec(p, d, sub, calc) {
     /* خلاصه فصول: مبلغ خام (کارفرما) به‌تفکیک فصل — عددها از روکش نقل می‌شوند (کارکرد + پایکار هر فصل) */
     var a = calc.k;
-    var tot = a.rawK + a.rawP;
+    var withC = svWithCoefs();
+    var tot = withC ? (a.coefK + a.coefP) : (a.rawK + a.rawP);
     var rowsHtml = '', n = 0;
     a.chaps.forEach(function (chp) {
-      var amt = chp.rawK + chp.rawP;
+      var amt = withC ? (chp.coefK + chp.coefP) : (chp.rawK + chp.rawP);
       if (!amt) return;
       n++;
       var pc = tot ? (Math.round(amt / tot * 1000) / 10) : 0;
@@ -6996,11 +7008,12 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     var ver = (typeof S !== 'undefined' && S.ver) || 'k';
     var a = calc[ver] || calc.k;
     var vd = svVerData(d, ver) || d;
+    var withC = svWithCoefs();
     var rows = '';
-    rows += '<tr>' + td('مبلغ ناخالص صورت‌وضعیت') + td(fmtM(a.rawK + a.rawP), 1) + '</tr>';
+    if (!withC) rows += '<tr>' + td('مبلغ ناخالص صورت‌وضعیت') + td(fmtM(a.rawK + a.rawP), 1) + '</tr>';
     rows += '<tr>' + td('جمع کارکرد با احتساب ضرایب') + td(fmtM(a.coefK), 1) + '</tr>';
     if (a.rawP) {
-      if (a.pkC !== 1) {
+      if (a.pkC !== 1 && !withC) {
         rows += '<tr>' + td('جمع مصالح پایکار (پیش از ضریب پایکار)') + td(fmtM(a.coefP0), 1) + '</tr>';
         rows += '<tr>' + td('اثر ضریب پایکار (' + fmtQ(a.pkC) + ')') + td(fmtM(a.coefP - a.coefP0), 1) + '</tr>';
       }
@@ -13835,7 +13848,7 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
 
   /* ================= دیالوگ واحد گزارشات صورت‌وضعیت ================= */
   var SV41_REPORTS = ['صورت وضعیت', 'خلاصه مالی رشته', 'خلاصه مالی کل', 'گزارش خلاصه مالی بخش ها', 'خلاصه مالی فصول صورت وضعیت', 'خلاصه مالی تفصیلی رشته ها', 'گزارش مقایسه صورت وضعیت و برآورد', 'گزارش مقایسه فصلی صورت وضعیت و برآورد', 'گزارش مقایسه کلی صورت وضعیت و برآورد', 'گزارش مقایسه ضرایب صورت وضعیت و برآورد', 'گزارش مقایسه صورت وضعیت و برآورد جدید', 'گزارش فرم مالی(نفت و گاز)'];
-  var UNI = { chain: 'emp', docId: '', ver: 'k', item: 'pkg', ori: 'auto', fasl: 'cont', lastDocId: '' };
+  var UNI = { chain: 'emp', docId: '', ver: 'k', item: 'pkg', ori: 'auto', fasl: 'cont', coef: 'without', lastDocId: '' };
   var ITEM_FILTER = { riz: ['ریز متره'], kholase: ['خلاصه متره'], barge: ['برگه مالی'], fosul: ['خلاصه فصول'], daftarche: ['مبالغ دفترچه‌ها'], rookes: ['روکش مالی'], whded: ['پیوست کسورات انبار'] };
   var ITEM_ONLY = { kholase: 'qty' };
   var ITEM_KIND = { riz: 'riz', kholase: 'kholase', barge: 'barge', fosul: 'fosul', daftarche: 'daftarche', rookes: 'rookes', whded: 'whded', pkg: 'hdr' };
@@ -13905,6 +13918,7 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
     if (preset) { if (preset.chain) UNI.chain = preset.chain; if (preset.docId) UNI.docId = preset.docId; if (preset.item) UNI.item = preset.item; if (preset.ver) UNI.ver = preset.ver; }
     if (UNI.item === 'mali' || UNI.item === 'reshte') UNI.item = 'pkg'; /* این دو فرم از چاپ صورت‌وضعیت حذف شدند */
     try { if (!UNI.fasl) UNI.fasl = window.__faslMode || 'cont'; } catch (e) { UNI.fasl = 'cont'; } /* چاپ فصل‌ها: پشت سر هم / جداگانه */
+    try { if (!UNI.coef) UNI.coef = window.__coefMode || 'without'; } catch (e) { UNI.coef = 'without'; } /* با ضرایب / بدون ضرایب */
     var old = document.getElementById('uniDlg'); if (old) old.remove();
     var dlg = document.createElement('dialog'); dlg.id = 'uniDlg'; dlg.className = 'mb-d'; dlg.style.cssText = 'max-width:min(580px,94vw);width:100%';
     document.body.appendChild(dlg);
@@ -13933,6 +13947,8 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
         [['auto', 'پیش‌فرض قالب'], ['l', 'افقی'], ['p', 'عمودی']].map(function (o) { return '<label style="display:inline-flex;gap:.35rem;align-items:center;cursor:pointer"><input type="radio" name="uniOri" value="' + o[0] + '"' + (UNI.ori === o[0] ? ' checked' : '') + ' style="width:auto"> ' + o[1] + '</label>'; }).join('') + '</div>' +
         '<div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin:.2rem 0 .4rem"><span>چاپ فصل‌ها:</span>' +
         [['cont', 'پشت سر هم'], ['sep', 'جداگانه']].map(function (o) { return '<label style="display:inline-flex;gap:.35rem;align-items:center;cursor:pointer"><input type="radio" name="uniFasl" value="' + o[0] + '"' + (UNI.fasl === o[0] ? ' checked' : '') + ' style="width:auto"> ' + o[1] + '</label>'; }).join('') + '</div>' +
+        '<div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin:.2rem 0 .4rem"><span>ضرایب در صفحات مالی:</span>' +
+        [['without', 'بدون ضرایب'], ['with', 'با ضرایب']].map(function (o) { return '<label style="display:inline-flex;gap:.35rem;align-items:center;cursor:pointer"><input type="radio" name="uniCoef" value="' + o[0] + '"' + (UNI.coef === o[0] ? ' checked' : '') + ' style="width:auto"> ' + o[1] + '</label>'; }).join('') + '</div>' +
         '<div id="uniItems">' + itemsHtml() + '</div>' +
         '<div class="mb-tools" style="justify-content:flex-end;margin-top:.7rem"><button class="btn" id="uniX">بستن</button><button class="btn" id="uniXls">📗 اکسل</button><button class="btn primary" id="uniShow">نمایش</button></div>';
       dlg.querySelectorAll('[name=uniChain]').forEach(function (r) { r.onchange = function () { UNI.chain = r.value; UNI.docId = ''; draw(); }; });
@@ -13940,6 +13956,7 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
       var vs = dlg.querySelector('#uniVerSel'); if (vs) vs.onchange = function () { UNI.ver = vs.value; };
       dlg.querySelectorAll('[name=uniOri]').forEach(function (r) { r.onchange = function () { UNI.ori = r.value; }; });
       dlg.querySelectorAll('[name=uniFasl]').forEach(function (r) { r.onchange = function () { UNI.fasl = r.value; try { if (window.__df46fasl) window.__df46fasl(r.value); } catch (e) {} }; });
+      dlg.querySelectorAll('[name=uniCoef]').forEach(function (r) { r.onchange = function () { UNI.coef = r.value; try { if (window.__df46coef) window.__df46coef(r.value); } catch (e) {} }; });
       dlg.querySelectorAll('[name=uniItem]').forEach(function (r) { r.onchange = function () { UNI.item = r.value; }; });
       try { if (window.__df48 && __df48.inject) __df48.inject(dlg, dlg.querySelector('#uniItems')); } catch (e) {}
       dlg.querySelector('#uniX').onclick = function () { dlg.close(); };
