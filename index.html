@@ -232,23 +232,27 @@ input,select,textarea{max-width:100%}
  window.kvSet=(k,v)=>{C[k]=v;try{localStorage.setItem(k,v);localStorage.setItem('df_sig_'+k,sig(v))}catch(e){window.__kvInfo.lsFull=1;if(!DB)throw e}queue(k)};
  window.kvDel=k=>{delete C[k];try{localStorage.removeItem(k);localStorage.removeItem('df_sig_'+k)}catch(e){}pend[k]=1;queue(k)};
  window.kvKeys=p=>{const s=new Set(Object.keys(C).filter(k=>k.startsWith(p)));try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(p))s.add(k)}}catch(e){}return[...s]};
- function queue(k){if(!DB)return;pend[k]=1;clearTimeout(tm);tm=setTimeout(flush,150)}
- function flush(){if(!DB)return;const ks=Object.keys(pend);if(!ks.length)return;pend={};try{const tx=DB.transaction('kv','readwrite'),st=tx.objectStore('kv');ks.forEach(k=>(k in C)?st.put(C[k],k):st.delete(k));tx.onerror=tx.onabort=()=>{window.__kvInfo.err=1;try{if(typeof toast==='function')toast('ذخیره در IndexedDB ناموفق بود؛ پشتیبان بگیرید.',1)}catch(e){}}}catch(e){window.__kvInfo.err=1}}
+ function queue(k){if(!DB)return;pend[k]=(pend[k]||0)+1;clearTimeout(tm);tm=setTimeout(()=>flush().catch(()=>{}),150)}
+ function flush(){if(!DB)return Promise.resolve(false);const ks=Object.keys(pend);if(!ks.length)return Promise.resolve(true);const batch=ks.map(k=>({k,v:pend[k],exists:Object.prototype.hasOwnProperty.call(C,k),value:C[k]}));return new Promise((resolve,reject)=>{let tx;try{tx=DB.transaction('kv','readwrite');const st=tx.objectStore('kv');batch.forEach(x=>x.exists?st.put(x.value,x.k):st.delete(x.k));tx.oncomplete=()=>{batch.forEach(x=>{if(pend[x.k]===x.v)delete pend[x.k]});window.__kvInfo.err=0;if(Object.keys(pend).length){clearTimeout(tm);tm=setTimeout(()=>flush().catch(()=>{}),0)}resolve(true)};tx.onerror=tx.onabort=()=>{window.__kvInfo.err=1;try{if(typeof toast==='function')toast('ذخیره در IndexedDB ناموفق بود؛ تغییرات در صف باقی ماندند. اتصال را بررسی و دوباره تلاش کنید.',1)}catch(e){}reject(tx.error||new Error('IndexedDB transaction failed'))}}catch(e){window.__kvInfo.err=1;reject(e)}})}
  window.kvFlush=flush;
  window.kvUsage=async()=>{let ls=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);ls+=(k.length+(localStorage.getItem(k)||'').length)*2}}catch(e){}let est=null;try{est=await navigator.storage.estimate()}catch(e){}return{ls,lsLimit:5*1024*1024,idb:window.__kvInfo.mode==='idb',usage:est&&est.usage,quota:est&&est.quota}};
  addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush()});
  const go=()=>{if(window.__mainRan)return;if(document.readyState==='loading'){if(!go.w){go.w=1;document.addEventListener('readystatechange',()=>{if(document.readyState!=='loading')go()})}return}const m=document.getElementById('__main');if(!m)return;window.__mainRan=1;const s=document.createElement('script');s.textContent=m.textContent;document.head.appendChild(s)};
- const t=setTimeout(go,3000);
+ /* اجرای کد اصلی فقط پس از پایان آماده‌سازی و خواندن IndexedDB مجاز است. */
  (async()=>{try{
-  DB=await new Promise((res,rej)=>{const q=indexedDB.open('df_kv',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);q.onblocked=()=>rej(new Error('blocked'))});
+  DB=await new Promise((res,rej)=>{const q=indexedDB.open('df_kv',2);q.onupgradeneeded=()=>{try{if(!q.result.objectStoreNames.contains('kv'))q.result.createObjectStore('kv')}catch(e){}};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);q.onblocked=()=>rej(new Error('blocked'))});
   const idb={};await new Promise((res,rej)=>{const tx=DB.transaction('kv','readonly'),r=tx.objectStore('kv').openCursor();r.onsuccess=e=>{const c=e.target.result;if(c){idb[c.key]=c.value;c.continue()}};tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});
   const lsKeys=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&isK(k))lsKeys.push(k)}}catch(e){}
   for(const k of new Set([...Object.keys(idb),...lsKeys])){const iv=idb[k];let lv=null;try{lv=localStorage.getItem(k)}catch(e){}
    if(iv==null){if(lv!=null){C[k]=lv;pend[k]=1}}
    else if(lv!=null&&lv!==iv&&(()=>{const ss=localStorage.getItem('df_sig_'+k);return ss!==null&&ss!==sig(lv)})()){C[k]=lv;pend[k]=1}   /* localStorage خارج از این لایه تغییر کرده (نسخهٔ قدیمی‌تر برنامه) */
    else C[k]=iv}
-  window.__kvInfo.mode='idb';flush();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
- }catch(e){window.__kvInfo.mode='localStorage'}clearTimeout(t);go()})();
+  window.__kvInfo.mode='idb';try{await flush()}catch(e){}try{if(navigator.storage&&navigator.storage.persist){const p=navigator.storage.persist();if(p&&p.catch)p.catch(()=>{})}}catch(e){}
+ }catch(e){window.__kvInfo.mode='localStorage';window.__kvInfo.err=1}go()})();
+ /* Storage health check (read-only, no writes, no migration): run window.dfStorageInfo() in the console.
+    It lists every known database with stores, record counts and indexes, so empty indexes can be
+    told apart from empty data. df_kv/kv intentionally has no indexes: it is a key=>string store and
+    the keys themselves are the lookup. */ window.dfStorageInfo=async()=>{const out={mode:window.__kvInfo&&window.__kvInfo.mode,err:window.__kvInfo&&window.__kvInfo.err,dbs:[],allDatabases:[]};try{out.allDatabases=(await indexedDB.databases()).map(d=>d.name)}catch(e){}const known=[['df_kv',2],['df-files',2],['df_ghcache',1],['df_autobackups',2],['df_extbk',1]];for(const [name,ver] of known){try{const db=await new Promise((res,rej)=>{const q=indexedDB.open(name,ver);q.onupgradeneeded=()=>{try{q.transaction.abort()}catch(x){}};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);q.onblocked=()=>rej(new Error('blocked'))});const info={name:name,version:db.version,stores:[]};for(const sn of [...db.objectStoreNames]){const st=db.transaction(sn,'readonly').objectStore(sn);const count=await new Promise(r=>{const rq=st.count();rq.onsuccess=()=>r(rq.result);rq.onerror=()=>r(null)});info.stores.push({store:sn,count:count,indexes:[...st.indexNames]})}db.close();out.dbs.push(info)}catch(e){out.dbs.push({name:name,error:String((e&&e.message)||e)})}}return out};
 })();
 
 </script>
@@ -529,6 +533,7 @@ const CSPEC=[
  {k:'projectId',l:'پروژه *',t:'select',o:()=>[['','انتخاب پروژه …'],...db.projects.map(x=>[x.id,x.name+(x.code?' ('+x.code+')':'')])]},
  {k:'kind',l:'نوع قرارداد *',t:'select',o:[['list','فهرست‌بهایی'],['lump','سرجمع'],['fixed','مقطوع'],['metric','مترمربعی'],['combined','ترکیبی'],['other','سایر']],onInput(d,t){if(t.dataset.k==='kind')cToggle(d)}},
  {k:'kindOther',l:'عنوان نوع قرارداد',attr:'data-kfor="other"'},
+ {k:'plYear',l:'سال فهرست‌بها',t:'num',ph:'1404',attr:'data-kfor="list"'},
  {k:'contractNo',l:'شماره قرارداد'},{k:'name',l:'موضوع قرارداد *',w:'wide'},
  {sec:'طرفین قرارداد'},{k:'employer',l:'کارفرما',list:'dlEmployer'},{k:'contractor',l:'پیمانکار',list:'dlContractor'},{k:'consultant',l:'مشاور',list:'dlConsultant'},{k:'subs',l:'پیمانکاران جزء (با ویرگول جدا کنید)'},
  {sec:'زمان'},{k:'contractDate',l:'تاریخ عقد قرارداد',t:'date',ph:'1404/11/28'},{k:'start',l:'تاریخ شروع',t:'date'},{k:'end',l:'تاریخ پایان',t:'date'},{k:'months',l:'مدت قرارداد (ماه)',t:'num'},
@@ -552,9 +557,9 @@ function cToggle(d){const kind=d.querySelector('[data-k="kind"]').value,lump=kin
  d.querySelectorAll('[data-kfor]').forEach(x=>x.style.display=(x.dataset.kfor===kind)?'':'none');if(lump)lumpRefresh(d);if(met)metricRefresh(d);if(comb)mixRefresh(d)}
 function contractForm(id,pid){const c0=id?db.contracts.find(x=>x.id===id):null;if(id&&!c0)return;
  const dos=projOf(pid||(c0&&c0.projectId)||activeId)||{};
- const obj=c0?{...c0}:{projectId:dos.id||'',kind:'list',employer:dos.employer||'',consultant:dos.consultant||'',lumpRows:[{desc:'',pct:100,rate:''}],pctBasis:'area',mixRows:[],deductions:[]};
+ const obj=c0?{...c0}:{projectId:dos.id||'',kind:'list',employer:dos.employer||'',consultant:dos.consultant||'',lumpRows:[{desc:'',pct:100,rate:''}],pctBasis:'area',mixRows:[],deductions:[],plYear:1404};
  if(!c0&&window.__ctPreset){Object.assign(obj,window.__ctPreset);window.__ctPreset=null}
- if(c0){obj.lumpParts=c0.lumpParts||[];obj.mixRows=c0.mixRows||[];obj.deductions=c0.deductions||[];obj.pctBasis=c0.pctBasis||'area';
+ if(c0){obj.plYear=(c0.adj&&c0.adj.plYear)||obj.plYear||'';obj.lumpParts=c0.lumpParts||[];obj.mixRows=c0.mixRows||[];obj.deductions=c0.deductions||[];obj.pctBasis=c0.pctBasis||'area';
   if(c0.pricingRows&&c0.pricingRows.length)obj.lumpRows=c0.pricingRows;else obj.lumpRows=[{desc:'',pct:100,rate:''}]}
  openForm({fid:'contract',title:id?'ویرایش پیمان':'پیمان جدید',note:'فرم پیمان مستقل از فرم پروژه است؛ مشخصات پروژه‌ی مادر از پرونده‌ی پروژه خوانده می‌شود.',spec:CSPEC,obj,extra:nameLists(),onInit(d){cToggle(d)},
  onSave(o){
@@ -581,9 +586,11 @@ function contractForm(id,pid){const c0=id?db.contracts.find(x=>x.id===id):null;i
   for(const x of o.deductions||[]){if(!String(x.title||'').trim())return'برای هر کسر، عنوان را وارد کنید.';if(!(pn(x.value)>0))return'مقدار کسر «'+x.title+'» را وارد کنید.';if(x.type==='درصد'&&pn(x.value)>100)return'درصد کسر «'+x.title+'» نمی‌تواند بیش از ۱۰۰ باشد.'}
   o.contractorId=ensureContractor(o.contractor);if(o.contractorId){const b=db.contractors.find(x=>x.id===o.contractorId);if(b)o.contractor=b.name}
   delete o.lumpRows;if(o.kind!=='other')o.kindOther='';
+  var _py=pn(o.plYear);delete o.plYear;
   const before=c0?JSON.parse(JSON.stringify(c0)):null;let c=c0;
   if(c0){Object.assign(c0,o);c0.version=(c0.version||1)+1;c0.updatedAt=new Date().toISOString();c0.updatedBy=userName()}
   else{c=Object.assign({id:uid('c'),version:1,createdAt:new Date().toISOString(),createdBy:userName()},o);db.contracts.push(c)}
+  if(o.kind==='list'&&_py>0){var _o=c.adj,_a=(_o&&_o.v===3)?_o:{v:3,b:0.95,kdec:4,lag:0,fb:true,baseY:1404,baseQ:3,plYear:1404,months:null,monthsExt:null,start:'',idx:{},img:{},list:[],mode:'fasli',reshte:'',qMapV2:3};if(_o&&_o!==_a&&(_o.comps||_o.a!=null||_o.per))_a.old=_o;c.adj=_a;_a.plYear=Math.round(_py)}
   audit(c.id,c0?'contract.updated':'contract.created',before,JSON.parse(JSON.stringify(c)),c.version);
   save();render();toast('پیمان ذخیره شد.')}})}
 /* ═══ حذف ═══ */
@@ -1059,17 +1066,18 @@ const AN_CX_TYPES={list:['list'],star:['star'],inv:['inv'],ls:['list','star']};
 const AN_CX_DEFAULTS=['ضریب بالاسری','ضریب صعوبت','ضریب طبقات','ضریب ارتفاع','ضریب منطقه‌ای','ضریب پیشنهاد'];
 const AN_CX_BANKS=[['abn','ابنیه'],['elec','الکتریکال'],['mech','مکانیکال']];
 const AN_CX_FASL={1:'عملیات تخریب',2:'عملیات خاکی با دست',3:'عملیات خاکی با ماشین',4:'عملیات بنایی با سنگ',5:'قالب‌بندی غیرفلزی',6:'قالب‌بندی فلزی',7:'کارهای فولادی با میلگرد',8:'بتن درجا',9:'کارهای فولادی سنگین',10:'سقف تیرچه و بلوک',11:'آجرکاری و شفته‌ریزی',12:'بتن پیش‌ساخته و بلوک چینی',13:'عایق‌کاری رطوبتی',14:'عایق‌کاری حرارتی و پوشش‌های مقاوم در برابر آتش',15:'کارهای آزبست سیمان',16:'کارهای فولادی سبک',17:'کارهای آلومینیومی',18:'اندودکاری و بندکشی',19:'کارهای چوبی',20:'کاشی‌کاری با کاشی‌های سرامیکی',21:'فرش موزاییک و کف‌پوش بتنی',22:'کارهای سنگی با سنگ پلاک',23:'کارهای پلاستیکی و پلیمری',24:'شیشه و نصب آن',25:'رنگ‌آمیزی',26:'زیرسازی و اساس',27:'آسفالت',28:'حمل‌ونقل',29:'کارهای دستمزدی',41:'مصالح پایکار',42:'تجهیز و برچیدن کارگاه',99:'تجهیز و برچیدن کارگاه'};
+const AN_CX_FASL_BY_BANK={abn:AN_CX_FASL,elec:{'01':'چراغهای فضای داخلی - غیر صنعتی','03':'چراغهای صنعتی','04':'چراغهای فضای آزاد','05':'چراغهای مخصوص','06':'سیم ها','07':'کابلهای فشار ضعیف','11':'کلیدها و پریزها','12':'لوله های فولادی','13':'لوله های پلی وینیل کلراید (PVC)','14':'وسایل فشارضعیف تابلویی','15':'وسایل اندازه گیری','22':'وسایل ارتباطی','23':'سیستم احضار و در بازکن','24':'سیستم آنتن تلویزیون','26':'وسایل اعلام حریق','27':'وسایل صوتی','28':'وسایل متفرقه','29':'سیستم شبکه های اطلاع رسانی',41:'مصالح پایکار',42:'تجهیز و برچیدن کارگاه',99:'تجهیز و برچیدن کارگاه'},mech:{'01':'لوله های فولادی','03':'لوله های پی.وی.سی و پلی پروپیلن','04':'لوله های پلی اتیلن','07':'شیرها','08':'قطعه انبساط (Expansion Joint)','09':'لرزه گیر (Flexible Connection)','11':'صافی','16':'آب گرم کن','19':'کانال هوا، دریچه هوا و دودکش','20':'هواکش','24':'الکتروپمپ','25':'عایق','29':'لوازم بهداشتی، شیرهای بهداشتی','30':'وسایل آتش نشانی','33':'مخازن و مبدلها','34':'بستها و تکیه گاهها',41:'مصالح پایکار',42:'تجهیز و برچیدن کارگاه',99:'تجهیز و برچیدن کارگاه'}};
 function anCxTypeSet(){return AN_CX_TYPES[AN_CX.type]||['list']}
 function anCxKey(x){return (x.name||'')+'|'+(x.side||'ref')}
 function anCxHits(x){const ts=anCxTypeSet();if(AN_CX.side!=='all'&&(x.side||'ref')!==AN_CX.side)return false;return anCoefIts(x).some(k=>ts.includes(k))}
 function anCxChaps(bank){
   const set=new Set();
   try{const ib=window.IDX_BANK&&window.IDX_BANK[bank];if(ib)Object.keys(ib).forEach(k=>{if(/^\d{1,2}$/.test(k))set.add(k.padStart(2,'0'))})}catch(e){}
-  if(bank==='abn')Object.keys(AN_CX_FASL).forEach(k=>set.add(String(k).padStart(2,'0')));
+  var _fm=AN_CX_FASL_BY_BANK[bank];if(_fm)Object.keys(_fm).forEach(k=>set.add(String(k).padStart(2,'0')));
   AN.coefs.forEach(x=>{if(x.scope==='chap'&&(x.bank||'')===bank&&x.chap)set.add(String(x.chap).trim().padStart(2,'0'))});
   return Array.from(set).sort((a,b)=>Number(a)-Number(b));
 }
-function anCxChName(bank,ch){return bank==='abn'?(AN_CX_FASL[Number(ch)]||''):''}
+function anCxChName(bank,ch){var _fm=AN_CX_FASL_BY_BANK[bank];if(!_fm)return '';return _fm[Number(ch)]||_fm[String(ch).padStart(2,'0')]||''}
 function anCxCols(bank){
   const seen=new Map();
   AN.coefs.forEach(x=>{if(!x.on&&x.on!==false&&false)return;if(!anCxHits(x))return;
@@ -1548,7 +1556,7 @@ const JM=['فروردین','اردیبهشت','خرداد','تیر','مرداد'
 const monthName=k=>{const[y,m]=String(k).split('/');return JM[(+m||1)-1]+' '+fa(+y).replace(/٬/g,'')};
 /* ═══ پیوست فایل (IndexedDB) ═══ */
 const FileStore={_db:null,
- open(){return this._db||(this._db=new Promise((res,rej)=>{const q=indexedDB.open('df-files',1);q.onupgradeneeded=()=>q.result.createObjectStore('f',{keyPath:'id'});q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}))},
+ open(){return this._db||(this._db=new Promise((res,rej)=>{const q=indexedDB.open('df-files',2);q.onupgradeneeded=()=>{const idb=q.result;let st;if(idb.objectStoreNames.contains('f')){st=q.transaction.objectStore('f')}else{st=idb.createObjectStore('f',{keyPath:'id'})}try{if(!st.indexNames.contains('by_name'))st.createIndex('by_name','name',{unique:false})}catch(e){}try{if(!st.indexNames.contains('by_type'))st.createIndex('by_type','type',{unique:false})}catch(e){}};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);q.onblocked=()=>rej(q.error)}))},
  async put(id,name,type,blob){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('f','readwrite');t.objectStore('f').put({id,name,type,blob});t.oncomplete=res;t.onerror=()=>rej(t.error)})},
  async get(id){const d=await this.open();return new Promise((res,rej)=>{const q=d.transaction('f').objectStore('f').get(id);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
  async del(id){try{const d=await this.open();d.transaction('f','readwrite').objectStore('f').delete(id)}catch(e){}},
@@ -1579,19 +1587,22 @@ function modRows(m){const R=collOf(m).filter(r=>inScope(m,r)&&(typeof secRecVisi
 const mCtx=m=>({projectId:m.scope==='g'?'':activeId,contractId:m.scope==='c'?activeProject:''});
 function cellTxt(m,c,r){const v=c[2]?c[2](r):r[c[0]];return v==null?'':String(v)}
 function modHeader(m,extra){return `<div class="row" style="justify-content:space-between;margin-bottom:.6rem"><div><h3 style="margin:0">${esc(m.title)}</h3>${m.note?`<div class="muted" style="font-size:.78rem">${m.note}</div>`:''}</div></div>`}
+function modFilter(key,k,v){const S=MS[key];if(!S)return;S.f=S.f||{};S.f[k]=v;modTable(key)}
 function modRender(key,host){typeof frmApplyCols==='function'&&frmApplyCols(key);const m=MODS[key],body=host||$('moduleBody');if(!m){body.innerHTML='';return}
- const S=MS[key]??={q:'',sort:null,dir:1,flt:''};
+ const S=MS[key]??={q:'',sort:null,dir:1,flt:'',f:{}};
  if(!can(m.perm||key,'view',mCtx(m))){body.innerHTML='<div class="notice">دسترسی شما به این بخش مجاز نیست.</div>';return}
  let rows=modRows(m);const all=rows;
  if(S.q){const q=toEn(S.q).toLowerCase();rows=rows.filter(r=>m.cols.some(c=>toEn(cellTxt(m,c,r)).toLowerCase().includes(q)))}
  if(S.flt&&m.statusField)rows=rows.filter(r=>r[m.statusField]===S.flt);
+ if(m.filters)for(const _f of m.filters){const _v=S.f&&S.f[_f.k];if(_v)rows=rows.filter(r=>String(r[_f.k]??'')===_v)}
  if(S.sort!=null){const c=m.cols[S.sort];rows=[...rows].sort((a,b)=>{const x=c[2]?c[2](a):a[c[0]],y=c[2]?c[2](b):b[c[0]];const nx=pn(x),ny=pn(y);if(c[3]&&(nx||ny))return(nx-ny)*S.dir;return String(x??'').localeCompare(String(y??''),'fa')*S.dir})}
  const canC=can(m.perm||key,'create',mCtx(m));
- body.innerHTML=`${modHeader(m)}<div class="row" style="margin-bottom:.7rem;gap:.5rem;flex-wrap:wrap">${canC?`<button class="btn primary" onclick="modAdd('${key}')">＋ ${esc(m.addLabel||'ثبت جدید')}</button>`:''}<input style="max-width:230px" placeholder="جستجو…" value="${esc(S.q)}" oninput="MS['${key}'].q=this.value;modTable('${key}')">${m.statuses?`<select style="max-width:170px" onchange="MS['${key}'].flt=this.value;modTable('${key}')"><option value="">همه‌ی وضعیت‌ها</option>${m.statuses.map(s=>`<option ${S.flt===s?'selected':''}>${esc(s)}</option>`).join('')}</select>`:''}<span style="flex:1"></span>${(m.tools||[]).map(t=>`<button class="btn" onclick="${t.on}">${t.l}</button>`).join('')}<button class="btn" onclick="modXlsx('${key}')">Excel</button><button class="btn" onclick="modPrint('${key}')">چاپ / PDF</button></div><div id="modSum_${key}"></div><div id="modTab_${key}"></div>`;
+ body.innerHTML=`${modHeader(m)}<div class="row" style="margin-bottom:.7rem;gap:.5rem;flex-wrap:wrap">${canC?`<button class="btn primary" onclick="modAdd('${key}')">＋ ${esc(m.addLabel||'ثبت جدید')}</button>`:''}<input style="max-width:230px" placeholder="جستجو…" value="${esc(S.q)}" oninput="MS['${key}'].q=this.value;modTable('${key}')">${m.statuses?`<select style="max-width:170px" onchange="MS['${key}'].flt=this.value;modTable('${key}')"><option value="">همه‌ی وضعیت‌ها</option>${m.statuses.map(s=>`<option ${S.flt===s?'selected':''}>${esc(s)}</option>`).join('')}</select>`:''}${(m.filters||[]).map(f=>{const vals=[...new Set(all.map(r=>String(r[f.k]??'')).filter(v=>v!==''))].sort((a,b)=>a.localeCompare(b,'fa',{numeric:true}));return `<select style="max-width:170px" onchange="modFilter('${key}','${f.k}',this.value)"><option value="">همه‌ی ${esc(f.l)}</option>${vals.map(v=>`<option value="${esc(v)}" ${(S.f&&S.f[f.k])===v?'selected':''}>${esc(v)}</option>`).join('')}</select>`}).join('')}<span style="flex:1"></span>${(m.tools||[]).map(t=>`<button class="btn" onclick="${t.on}">${t.l}</button>`).join('')}<button class="btn" onclick="modXlsx('${key}')">Excel</button><button class="btn" onclick="modPrint('${key}')">چاپ / PDF</button></div><div id="modSum_${key}"></div><div id="modTab_${key}"></div>`;
  modTable(key)}
 function modTable(key){typeof frmApplyCols==='function'&&frmApplyCols(key);const m=MODS[key],S=MS[key],host=$('modTab_'+key);if(!host)return;let rows=modRows(m);const all=rows;
  if(S.q){const q=toEn(S.q).toLowerCase();rows=rows.filter(r=>m.cols.some(c=>toEn(cellTxt(m,c,r)).toLowerCase().includes(q)))}
  if(S.flt&&m.statusField)rows=rows.filter(r=>r[m.statusField]===S.flt);
+ if(m.filters)for(const _f of m.filters){const _v=S.f&&S.f[_f.k];if(_v)rows=rows.filter(r=>String(r[_f.k]??'')===_v)}
  if(S.sort!=null){const c=m.cols[S.sort];rows=[...rows].sort((a,b)=>{const x=c[2]?c[2](a):a[c[0]],y=c[2]?c[2](b):b[c[0]];if(c[3]&&(pn(x)||pn(y)))return(pn(x)-pn(y))*S.dir;return String(x??'').localeCompare(String(y??''),'fa')*S.dir})}
  const sm=$('modSum_'+key);if(sm)sm.innerHTML=m.summary?m.summary(all,rows):'';
  const perm=m.perm||key,ctx=mCtx(m),cE=can(perm,'edit',ctx),cD=can(perm,'delete',ctx);
@@ -1602,7 +1613,7 @@ function modTable(key){typeof frmApplyCols==='function'&&frmApplyCols(key);const
  host.innerHTML=rows.length?`${bulk}<div class="tablewrap"><table><thead><tr>${cD?`<th><input type="checkbox" title="انتخاب همه" ${rows.length&&rows.every(r=>S.sel.includes(r.id))?'checked':''} onchange="modSelAll('${key}',this.checked)"></th>`:''}<th>#</th>${m.cols.map((c,i)=>`<th style="cursor:pointer" onclick="modSort('${key}',${i})">${c[1]}${S.sort===i?(S.dir>0?' ▲':' ▼'):''}</th>`).join('')}<th>عملیات</th></tr></thead><tbody>${rows.map((r,i)=>`<tr${m.rowCls?` class="${m.rowCls(r)}"`:''}${tcode&&kidsOf(r)?' style="font-weight:700;background:rgba(127,127,127,.08)"':''}>${cD?`<td><input type="checkbox" ${S.sel.includes(r.id)?'checked':''} onchange="modSel('${key}','${r.id}',this.checked)"></td>`:''}<td>${tcode&&kidsOf(r)?`<button class="btn" style="padding:0 .35rem" title="جمع / باز کردن زیرمجموعه‌ها" onclick="modTog('${key}','${esc(tcode(r))}')">${S.col.includes(tcode(r))?'◂':'▾'}</button> `:''}${fa(i+1)}</td>${m.cols.map(c=>{const t=cellTxt(m,c,r);return`<td${c[3]?' style="direction:ltr;text-align:left;white-space:nowrap"':''}>${c[4]==='h'?t:esc(t)}</td>`}).join('')}<td><div class="row" style="flex-wrap:nowrap;gap:.3rem">${(m.actions||[]).filter(a=>!a.show||a.show(r)).map(a=>`<button class="btn" onclick="modAct('${key}','${r.id}','${a.k}')">${a.l}</button>`).join('')}${cE?`<button class="btn" onclick="modEdit('${key}','${r.id}')">ویرایش</button>`:''}${cD?`<button class="btn danger" onclick="modDel('${key}','${r.id}')">حذف</button>`:''}</div></td></tr>`).join('')}</tbody></table></div>`:`<div class="muted" style="padding:1rem">${all.length?'موردی با این فیلتر پیدا نشد.':'هنوز موردی ثبت نشده است.'}</div>`}
 function modSel(key,id,on){const m=MODS[key],S=MS[key],A=modRows(m);let ids=[id];if(m.tree){const r=A.find(x=>x.id===id);if(r){const c=m.tree(r);ids=A.filter(x=>m.tree(x)===c||m.tree(x).startsWith(c+'.')).map(x=>x.id)}}
  const set=new Set(S.sel||[]);ids.forEach(i=>on?set.add(i):set.delete(i));S.sel=[...set];modTable(key)}
-function modSelAll(key,on){const m=MODS[key],S=MS[key];if(!on){S.sel=[];return modTable(key)}let rows=modRows(m);if(S.q){const q=toEn(S.q).toLowerCase();rows=rows.filter(r=>m.cols.some(c=>toEn(cellTxt(m,c,r)).toLowerCase().includes(q)))}if(S.flt&&m.statusField)rows=rows.filter(r=>r[m.statusField]===S.flt);S.sel=rows.map(r=>r.id);modTable(key)}
+function modSelAll(key,on){const m=MODS[key],S=MS[key];if(!on){S.sel=[];return modTable(key)}let rows=modRows(m);if(S.q){const q=toEn(S.q).toLowerCase();rows=rows.filter(r=>m.cols.some(c=>toEn(cellTxt(m,c,r)).toLowerCase().includes(q)))}if(S.flt&&m.statusField)rows=rows.filter(r=>r[m.statusField]===S.flt);if(m.filters)for(const _f of m.filters){const _v=S.f&&S.f[_f.k];if(_v)rows=rows.filter(r=>String(r[_f.k]??'')===_v)}S.sel=rows.map(r=>r.id);modTable(key)}
 function modTog(key,code){const S=MS[key],i=(S.col||[]).indexOf(code);S.col=S.col||[];if(i<0)S.col.push(code);else S.col.splice(i,1);modTable(key)}
 function modColAll(key,on){const m=MODS[key],S=MS[key];S.col=on?modRows(m).filter(r=>modRows(m).some(x=>m.tree(x).startsWith(m.tree(r)+'.'))).map(r=>m.tree(r)):[];modTable(key)}
 function modDelSel(key){const m=MODS[key],S=MS[key],A=collOf(m);if(!can(m.perm||key,'delete',mCtx(m)))return secDeny();
@@ -1620,7 +1631,7 @@ function modForm(key,id,preset){const m=MODS[key],A=collOf(m),r0=id?A.find(x=>x.
  if(!r0&&m.autoNo&&!obj[m.autoNo.f])obj[m.autoNo.f]=nextNo(m,m.autoNo.f,typeof m.autoNo.p==='function'?m.autoNo.p():m.autoNo.p);
  openForm({fid:'mod:'+key,title:(r0?'ویرایش ':'')+(m.formTitle||m.title),note:m.formNote,spec:typeof m.spec==='function'?m.spec(obj):m.spec,obj,onInit:m.onInit,onSave(o,d){
   const ctx=mCtx(m);if(m.validate){const e=m.validate(o,A.filter(x=>inScope(m,x)&&x.id!==id),d);if(e)return e}
-  for(const u of m.uniq||[]){if(o[u]&&A.some(x=>inScope(m,x)&&x.id!==id&&nameKey(x[u])===nameKey(o[u])))return'مقدار «'+o[u]+'» تکراری است.'}
+  for(const u of m.uniq||[]){const _parts=String(u).split('|');const _key=o=>_parts.map(p=>nameKey(o[p]||'')).join('|');if(_parts.every(p=>o[p])&&A.some(x=>inScope(m,x)&&x.id!==id&&_key(x)===_key(o)))return'مقدار «'+_parts.map(p=>o[p]).join(' / ')+'» تکراری است.'}
   if(r0&&m.approve&&secSelfApprove(m,r0,o))return'بر اساس اصل تفکیک وظایف، ثبت‌کننده نمی‌تواند همان رکورد را تأیید کند.';
   const before=r0?JSON.parse(JSON.stringify(r0)):null;let r=r0;
   if(m.beforeSave)m.beforeSave(o,r0);
@@ -2077,7 +2088,7 @@ function aprCurve(C){const R=(db.mod.apr||[]).filter(r=>r.projectId===activeId&&
  return dates.map(t=>{let W=0,E=0;L.forEach(a=>{const w=hasW?wOf(a):Math.max(1,Number(a.dur)||1);W+=w;const rr=R.filter(r=>r.act===a.code&&dayNum(r.date)<=t).sort((x,y)=>dayNum(y.date)-dayNum(x.date)||String(y.approvedAt||'').localeCompare(String(x.approvedAt||'')))[0];E+=w*(rr?Math.min(100,pn(rr.pct)):0)/100});return{t,ph:W?E/W*100:0,fi:0}})}
 
 /* ═══ اتصال ساختار شکست پیمان (صورت‌وضعیت سرجمع) ⇄ فعالیت‌های کنترل پروژه ═══ */
-const v14Open=cid=>new Promise(res=>{try{const q=indexedDB.open('surat-yar-'+cid);q.onupgradeneeded=()=>{try{q.transaction.abort()}catch(e){}};q.onsuccess=()=>res(q.result);q.onerror=e=>{try{e.preventDefault()}catch(_){}res(null)};q.onblocked=()=>res(null)}catch(e){res(null)}});
+const v14Open=cid=>new Promise(res=>{try{const q=indexedDB.open('surat-yar-'+cid,2);q.onupgradeneeded=()=>{const idb=q.result;const mk=(n,ix)=>{let st;if(idb.objectStoreNames.contains(n)){st=q.transaction.objectStore(n)}else{st=idb.createObjectStore(n,{keyPath:'id'})}ix.forEach(([a,k])=>{try{if(!st.indexNames.contains(a))st.createIndex(a,k,{unique:false})}catch(e){}})};mk('projects',[['by_updated','updated']]);mk('docs',[['by_type','type'],['by_status','status']])};q.onsuccess=()=>res(q.result);q.onerror=e=>{try{e.preventDefault()}catch(_){}res(null)};q.onblocked=()=>res(null)}catch(e){res(null)}});
 const rqP=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 async function v14Get(cid){const d=await v14Open(cid);if(!d)return null;try{if(!d.objectStoreNames.contains('projects'))return null;const t=d.transaction(['projects','docs'],'readonly'),ps=await rqP(t.objectStore('projects').getAll()),docs=d.objectStoreNames.contains('docs')?await rqP(t.objectStore('docs').getAll()):[];const p=ps.find(x=>String(x.id)===String(cid))||ps[0];return p?{p,docs}:null}finally{d.close()}}
 async function v14Put(cid,p){const d=await v14Open(cid);if(!d)throw new Error('پایگاه پیمان باز نشد.');try{await new Promise((res,rej)=>{const t=d.transaction(['projects'],'readwrite');t.objectStore('projects').put({...p,updated:Date.now()});t.oncomplete=res;t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}finally{d.close()}}
@@ -2329,16 +2340,17 @@ defMod('chg',{title:'تغییر مقادیر (مازاد و کسر)',addLabel:'�
 const myC=k=>(db.mod[k]||[]).filter(r=>r.contractId===activeProject);
 /* ─── بانک‌های مرجع مرکزی ─── */
 const BANKS=[['bk_abn','فهرست‌بها — ابنیه'],['bk_mech','فهرست‌بها — تأسیسات مکانیکی'],['bk_elec','فهرست‌بها — تأسیسات برقی'],['bk_mat','مصالح'],['bk_equ','تجهیزات'],['bk_mac','ماشین‌آلات'],['bk_lab','نیروی انسانی'],['bk_sup','تأمین‌کنندگان']];
-BANKS.forEach(([k,t])=>{const sup=k==='bk_sup';defMod(k,{title:t,addLabel:'ردیف جدید',scope:'g',perm:'banks',uniq:sup?['name']:['code'],order:(a,b)=>String(a.code||a.name).localeCompare(String(b.code||b.name),'fa',{numeric:true}),
+BANKS.forEach(([k,t])=>{const sup=k==='bk_sup';defMod(k,{title:t,addLabel:'ردیف جدید',scope:'g',perm:'banks',filters:sup?null:[{k:'year',l:'سال'},{k:'src',l:'منبع'}],uniq:sup?['name']:['code|year'],order:(a,b)=>String(a.code||a.name).localeCompare(String(b.code||b.name),'fa',{numeric:true}),
  cols:sup?[['name','نام تأمین‌کننده'],['field','حوزه‌ی کاری'],['phone','تلفن'],['city','شهر'],['rating','ارزیابی',r=>fa(pn(r.rating)),1]]:[['code','کد'],['desc','شرح'],['unit','واحد'],['price','بهای واحد (ریال)',r=>faR(r.price),1],['year','سال / ویرایش'],['src','منبع']],
  spec:sup?[{k:'name',l:'نام *',w:'wide'},{k:'field',l:'حوزه‌ی کاری'},{k:'phone',l:'تلفن'},{k:'city',l:'شهر'},{k:'rating',l:'ارزیابی (۰–۱۰۰)',t:'num'},{k:'note',l:'توضیح',t:'ta'}]:[{k:'code',l:'کد *'},{k:'desc',l:'شرح *',w:'wide'},{k:'unit',l:'واحد'},{k:'price',l:'بهای واحد (ریال)',t:'num',money:1},{k:'year',l:'سال / ویرایش'},{k:'src',l:'منبع'}],
  validate:o=>sup?(!o.name?'نام را وارد کنید.':null):(!o.code?'کد را وارد کنید.':!o.desc?'شرح را وارد کنید.':null),
- tools:[{l:'ورود از Excel',on:`bankImport('${k}')`},{l:'نمونه‌ی Excel',on:`bankTpl('${k}')`}]})});
+ tools:[{l:'ورود از Excel',on:`bankImport('${k}')`},{l:'نمونه‌ی Excel',on:`bankTpl('${k}')`},{l:'تغییر سال ردیف‌ها',on:`bankRetagYear('${k}')`}]})});
 const BK_HDR=k=>k==='bk_sup'?['نام','حوزه','تلفن','شهر','ارزیابی']:['کد','شرح','واحد','بهای واحد','سال','منبع'];
 function bankTpl(k){tbDownload('نمونه-'+MODS[k].title+'.xlsx',[{name:'بانک',aoa:[BK_HDR(k)],widths:[14,40,10,16,10,14]}])}
+function bankRetagYear(k){if(!can('banks','edit'))return secDeny();const A=db.mod[k]||[];const o=String(prompt('سال فعلی ردیف‌ها (مثلاً 1394):','')||'').trim();if(!o)return;const n=String(prompt('سال جدید (مثلاً 1404):','')||'').trim();if(!n)return;if(o===n)return toast('سال فعلی و جدید یکی است.',1);const rows=A.filter(r=>String(r.year||'')===o);if(!rows.length)return toast('ردیفی با سال «'+o+'» پیدا نشد.',1);askYesNo('تغییر سال',rows.length+' ردیف با سال «'+o+'» به سال «'+n+'» تغییر کند؟').then(ok=>{if(!ok)return;rows.forEach(r=>{r.year=n});save();render();toast(rows.length+' ردیف به سال '+n+' تغییر کرد.')})}
 function bankImport(k){if(!can('banks','create'))return secDeny();pickFile('.xlsx',async f=>{try{const x=await readXlsx(await f.arrayBuffer()),rows=x.sheets[x.names[0]]||[];if(rows.length<2)return toast('ردیفی وجود ندارد (ردیف اول باید عنوان باشد).',1);const A=(db.mod[k]??=[]),sup=k==='bk_sup';let add=0,upd=0,skip=0;
  for(const r of rows.slice(1)){const key=String(r[0]??'').trim();if(!key){skip++;continue}const o=sup?{name:key,field:r[1]||'',phone:r[2]||'',city:r[3]||'',rating:pn(r[4])}:{code:toEn(key),desc:String(r[1]||''),unit:String(r[2]||''),price:pn(r[3]),year:String(r[4]||''),src:String(r[5]||'')};if(!sup&&!o.desc){skip++;continue}
-  const ex=A.find(a=>sup?nameKey(a.name)===nameKey(o.name):a.code===o.code);if(ex){Object.assign(ex,o);ex.version=(ex.version||1)+1;upd++}else{A.push(Object.assign({id:uid('m'),projectId:'',contractId:'',version:1,createdAt:new Date().toISOString(),createdBy:userName()},o));add++}}
+  const ex=A.find(a=>sup?nameKey(a.name)===nameKey(o.name):(a.code===o.code&&String(a.year||'')===String(o.year||'')));if(ex){Object.assign(ex,o);ex.version=(ex.version||1)+1;upd++}else if(!sup&&o.year){const legacy=A.find(a=>a.code===o.code&&!a.year);if(legacy){Object.assign(legacy,o);legacy.version=(legacy.version||1)+1;upd++}else{A.push(Object.assign({id:uid('m'),projectId:'',contractId:'',version:1,createdAt:new Date().toISOString(),createdBy:userName()},o));add++}}else{A.push(Object.assign({id:uid('m'),projectId:'',contractId:'',version:1,createdAt:new Date().toISOString(),createdBy:userName()},o));add++}}
  secLog('import',k,'',add+'/'+upd);save();render();toast(`ورود انجام شد: ${faR(add)} جدید، ${faR(upd)} به‌روزرسانی، ${faR(skip)} ردشده.`)}catch(e){toast('خواندن Excel ناموفق: '+e.message,1)}})}
 function bankPick(){if(!curContract())return toast('ابتدا پیمان را انتخاب کنید.',1);const d=document.createElement('dialog');d.className='sm';document.body.appendChild(d);d.addEventListener('close',()=>d.remove());const bs=BANKS.filter(b=>b[0]!=='bk_sup'&&can('banks','view'));
  d.innerHTML=`<h3>افزودن از بانک مرجع</h3><div class="row"><select id="bpK">${bs.map(b=>`<option value="${b[0]}">${b[1]}</option>`).join('')}</select><input id="bpQ" placeholder="جستجو در کد یا شرح…"></div><div id="bpL" style="max-height:50vh;overflow:auto;margin-top:.5rem"></div><div class="row" style="margin-top:.6rem"><button class="btn" id="bpX">بستن</button></div>`;
@@ -3309,7 +3321,7 @@ function pgContract(c){const t=cTotals(c),d=projOf(c.projectId)||{},tab=view.tab
  <div class="tabs"><button class="${tab==='info'?'on':''}" onclick="view.tab='info';render()">اطلاعات پیمان</button><button class="${tab==='nw'?'on':''}" onclick="view.tab='nw';NW_EDIT=null;render()">کارهای جدید (${faR(nwOf(c.id).length)})</button></div>`;
  if(tab==='nw'){const L=nwOf(c.id),bd=s=>s==='تأیید شده'?'':s==='رد شده'?' b':' w';
   return head+'<div class="notice">کارهای جدید از مبلغ اولیه‌ی قرارداد جدا نگهداری می‌شوند؛ فقط ردیف‌های «تأیید شده» در مبلغ به‌روز لحاظ می‌شوند.</div>'+nwFormHtml(c)+`<div class="panel"><div class="row" style="justify-content:space-between"><h3>فهرست کارهای جدید</h3><div class="row"><button class="btn" onclick="xlNewWorks()">خروجی Excel</button><button class="btn" onclick="printNewWorks()">چاپ</button></div></div><div class="tablewrap"><table><thead><tr><th>#</th><th>شرح</th><th>روش</th><th>مقدار</th><th>نرخ / مقطوع</th><th>مبلغ (ریال)</th><th>دستور کار</th><th>مستندات</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>${L.length?L.map((r,i)=>`<tr><td>${faR(i+1)}</td><td>${esc(r.desc)}${r.note?`<div style="color:var(--text3);font-size:.7rem">${esc(r.note)}</div>`:''}</td><td>${esc(r.method)}</td><td>${r.method==='مترمربع'?fa(pn(r.qty)):'—'}</td><td>${faR(r.method==='مترمربع'?pn(r.rate):pn(r.lump))}</td><td><b>${faR(nwAmount(r))}</b></td><td>${esc(r.orderNo||'')}${r.meetingNo?`<div style="color:var(--text3);font-size:.7rem">صورت‌جلسه ${esc(r.meetingNo)}</div>`:''}${r.orderDate?`<div style="color:var(--text3);font-size:.7rem">${esc(r.orderDate)}</div>`:''}</td><td>${esc(r.docs||'')}</td><td><select style="min-width:130px" class="nwst" onchange="nwSetStatus('${r.id}',this.value)">${NW_STATUS.map(s=>`<option ${r.status===s?'selected':''}>${s}</option>`).join('')}</select></td><td><div class="row" style="flex-wrap:nowrap"><button class="btn" onclick="nwEdit('${r.id}')">ویرایش</button><button class="btn danger" onclick="nwDel('${r.id}')">حذف</button></div></td></tr>`).join(''):'<tr><td colspan="10" class="empty">کار جدیدی ثبت نشده است.</td></tr>'}</tbody>${L.length?`<tfoot><tr><td colspan="5">جمع کل (همه‌ی وضعیت‌ها)</td><td colspan="5">${faR(L.reduce((s,r)=>s+nwAmount(r),0))} — تأییدشده: ${faR(t.ok)}</td></tr></tfoot>`:''}</table></div></div>`}
- return head+`<div class="panel"><dl class="kv">${kv('پروژه',d.name)}${kv('نوع قرارداد',kindName(c))}${kv('شماره قرارداد',c.contractNo)}${kv('کارفرما',c.employer)}${kv('پیمانکار',c.contractor)}${kv('مشاور',c.consultant)}${kv('پیمانکاران جزء',c.subs)}${kv('تاریخ عقد',c.contractDate)}${kv('شروع / پایان',[c.start,c.end].filter(Boolean).join('  تا  '))}${kv('مدت',t.months?faR(t.months)+' ماه'+(t.addM?' (به‌روز: '+faR(t.updMonths)+' ماه)':''):'',1)}</dl></div>
+ return head+`<div class="panel"><dl class="kv">${kv('پروژه',d.name)}${kv('نوع قرارداد',kindName(c))}${c.kind==='list'?kv('سال فهرست‌بها',String((c.adj&&c.adj.plYear)||'')):''}${kv('شماره قرارداد',c.contractNo)}${kv('کارفرما',c.employer)}${kv('پیمانکار',c.contractor)}${kv('مشاور',c.consultant)}${kv('پیمانکاران جزء',c.subs)}${kv('تاریخ عقد',c.contractDate)}${kv('شروع / پایان',[c.start,c.end].filter(Boolean).join('  تا  '))}${kv('مدت',t.months?faR(t.months)+' ماه'+(t.addM?' (به‌روز: '+faR(t.updMonths)+' ماه)':''):'',1)}</dl></div>
  ${c.kind==='lump'?`<div class="panel"><h3>ساختار سرجمع</h3><p>مبنای درصدها: <b>${c.pctBasis==='amount'?'درصد از مبلغ':'درصد از متراژ'}</b> · متراژ کل: <b>${fa(ar)} ${esc(c.areaUnit||'مترمربع')}</b> · نرخ میانگین وزنی: <b>${fa(c.wavgRate)} ریال</b></p><h4>جدول نرخ‌ها</h4>${tbl(R,[['desc','شرح'],['pct','درصد سهم',r=>fa(r.pct)+'٪'],['q','مقدار',r=>fa(r.q??ar*(+r.pct)/100)],['rate','نرخ واحد',r=>faR(r.rate)],['a','مبلغ',r=>faR(r.a??ar*(+r.pct)/100*(+r.rate))]])}${(c.lumpParts||[]).length?'<h4>تفکیک متراژ</h4>'+tbl(c.lumpParts,[['kind','نوع'],['name','نام'],['area','متراژ',r=>fa(r.area)]]):''}</div>`:''}
  ${c.kind==='metric'?`<div class="panel"><h3>پیمان مترمربعی</h3><p>متراژ مبنا: <b>${fa(ar)} ${esc(c.areaUnit||'مترمربع')}</b> × نرخ <b>${faR(c.unitRate)}</b> ریال = <b>${faR(c.amount)}</b> ریال</p></div>`:''}${c.kind==='combined'?`<div class="panel"><h3>اجزای پیمان ترکیبی</h3>${tbl(c.mixRows,[['desc','شرح'],['method','روش'],['qty','مقدار',r=>r.qty===''?'—':fa(r.qty)],['rate','نرخ',r=>r.rate===''?'—':faR(r.rate)],['a','مبلغ',r=>faR(mixAmt(r))]])}</div>`:''}${(c.deductions||[]).length?`<div class="panel"><h3>کسورات قرارداد</h3>${tbl(t.dd,[['title','عنوان'],['type','نوع'],['value','مقدار',r=>fa(r.value)+(r.type==='درصد'?'٪':'')],['amt','مبلغ کسر (ریال)',r=>faR(r.amt)]])}<p>جمع کسورات: <b>${faR(t.ded)}</b> · مبلغ به‌روز پس از کسورات: <b>${faR(t.net)}</b> ریال</p></div>`:''}
  <div class="panel"><h3>شرایط پرداخت، تضامین و الحاقیه‌ها</h3>${c.payTerms?`<div style="white-space:pre-line">${esc(c.payTerms)}</div>`:'<div style="color:var(--text3);font-size:.78rem">شرایط پرداخت ثبت نشده است.</div>'}<h4>تضامین</h4>${tbl(c.guarantees,[['type','نوع'],['amount','مبلغ',r=>r.amount===''?'':faR(r.amount)],['number','شماره'],['bank','صادرکننده'],['expiry','انقضا']])}<h4>الحاقیه‌ها</h4>${tbl(c.addenda,[['no','شماره'],['date','تاریخ'],['subject','موضوع'],['amount','تغییر مبلغ',r=>r.amount===''?'':faR(r.amount)],['months','تغییر مدت (ماه)']])}${c.note?`<h4>شرایط و توضیحات تکمیلی</h4><div style="white-space:pre-line">${esc(c.note)}</div>`:''}</div>`}
@@ -3752,6 +3764,15 @@ table.mb-grid .res{font-weight:700;color:#7a5b12;white-space:nowrap}
 .mb-chk label{display:inline-flex;gap:.3rem;align-items:center;font-size:.85rem;cursor:pointer;padding:.28rem .1rem}
 .mb-scope{max-height:180px;overflow:auto;border:1px solid #eee5d8;border-radius:8px;padding:.35rem .5rem}
 .mb-scope label{display:flex;gap:.4rem;align-items:center;font-size:.84rem;padding:.24rem .1rem;cursor:pointer}
+.mb-scope-row{display:flex;gap:.4rem;align-items:center;font-size:.84rem;padding:.24rem .1rem}
+.mb-scope-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.6rem;align-items:start}
+.mb-scope-grid>div h4{margin:.1rem 0 .3rem}
+.mb-scope-grid .mb-scope{max-height:280px}
+.mb-scope-wide{grid-column:span 2}
+.mb-scope-wide .mb-scope{column-count:2;column-gap:1rem}
+.mb-scope-wide .mb-scope label{break-inside:avoid}
+@media(max-width:900px){.mb-scope-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mb-scope-wide{grid-column:span 2}}
+@media(max-width:560px){.mb-scope-grid{grid-template-columns:1fr}.mb-scope-wide{grid-column:auto}.mb-scope-wide .mb-scope{column-count:1}}
 .mb-kpi{display:flex;gap:.6rem;flex-wrap:wrap;margin:.5rem 0}
 .mb-kpi .k{border:1px solid #e7dcc8;background:#fdfaf3;border-radius:10px;padding:.45rem .7rem;font-size:.83rem}
 .mb-kpi .k b{display:block;font-size:1rem;color:#5b430d}
@@ -3813,7 +3834,7 @@ table.mb-grid .op-in{min-width:150px}
    داده‌ها در db.mb[contractId] می‌نشینند تا با همگام‌سازی گیت‌هاب جابه‌جا شوند. */
 (function () {
   'use strict';
-  var MB = { q: '', fasl: '', sec: '', fj: '', starOnly: false, estQ: '', cols: null, pendingCode: '', selId: '', estSel: '', sugFirst: '', focusOp: false };
+  var MB = { q: '', fasl: '', sec: '', fj: '', starOnly: false, estQ: '', cols: null, pendingCode: '', pendingStarCode: '', bankFilter: '', selId: '', estSel: '', sugFirst: '', focusOp: false };
   try { MB.cols = JSON.parse(localStorage.getItem('df_mb_cols') || 'null'); } catch (e) {}
   if (!MB.cols) MB.cols = { N: 1, X: 1, Y: 1, Z: 1, W: 1, formula: 1, sec: 1, note: 1 };
 
@@ -3847,21 +3868,27 @@ table.mb-grid .op-in{min-width:150px}
   function faslOf(code) { var s = String(code || '').replace(/\D/g, ''); if (s.length < 2) return 0; return parseInt(s.slice(0, 2), 10) || 0; }
   /* نمایهٔ کد→ردیف برای هر بانک، یک بار در نشست ساخته می‌شود (به‌جای اسکن خطی در هر فراخوانی).
      بی‌اعتبارسازی: تعویض آرایهٔ بانک یا تغییر طول آن (افزودن/حذف ردیف) نمایه را از نو می‌سازد؛ اولین ردیفِ هم‌کد برنده است، مثل اسکن قبلی. */
+  /* سال فهرست‌بهای پیمان فعال (مشخصات پیمان؛ ۰ یعنی نامشخص و رفتار قبلی حفظ می‌شود) */
+  function plYearNow() { try { var c = (db.contracts || []).find(function (x) { return x.id === activeProject; }); var y = c && c.adj && c.adj.plYear; return y ? +y : 0; } catch (e) { return 0; } }
+  /* بهترین ردیف یک کد برای سال پیمان: سال دقیق، بعد ردیف بدون سال (قدیمی)؛ ردیف سال دیگر قبول نیست — هر سال لیست جداست */
+  function bankRowPick(rows, y) { var legacy = null; for (var i = 0; i < rows.length; i++) { var ry = String(rows[i].year || ''); if (y && ry === String(y)) return rows[i]; if (!ry && !legacy) legacy = rows[i]; } return y ? legacy : (rows[0] || null); }
   var _bankIdx = {}, _bankIdxSrc = {}, _bankIdxLen = {};
   function bankIdxFor(key) {
     var arr = (typeof db !== 'undefined' && db.mod && db.mod[key]) || [];
     if (_bankIdxSrc[key] !== arr || _bankIdxLen[key] !== arr.length) {
       var m = new Map();
-      for (var j = 0; j < arr.length; j++) { var c = String(arr[j].code).trim(); if (!m.has(c)) m.set(c, arr[j]); }
+      for (var j = 0; j < arr.length; j++) { var c = String(arr[j].code).trim(); if (!m.has(c)) m.set(c, []); m.get(c).push(arr[j]); }
       _bankIdx[key] = m; _bankIdxSrc[key] = arr; _bankIdxLen[key] = arr.length;
     }
     return _bankIdx[key];
   }
   function bankItem(code) {
     code = String(code || '').trim(); if (!code) return null;
+    var y = plYearNow();
     var keys = Object.keys(BANK_RESH);
     for (var i = 0; i < keys.length; i++) {
-      var r = bankIdxFor(keys[i]).get(code);
+      var rows = bankIdxFor(keys[i]).get(code);
+      var r = rows ? bankRowPick(rows, y) : null;
       if (r) return { code: code, desc: r.desc || '', unit: r.unit || '', price: num(r.price), reshte: BANK_RESH[keys[i]], bank: keys[i] };
     }
     return null;
@@ -4083,6 +4110,7 @@ table.mb-grid .op-in{min-width:150px}
       '<div class="mb-menubar">' + menus + '</div>' +
       '<div class="mb-entry"><span class="mb-entry-h">اطلاعات سطر جدید را وارد نمایید:</span>' +
       '<div class="mb-qwrap"><input type="text" id="mbQCode" placeholder="شماره ردیف (کد) — تایپ کنید، پیشنهاد می‌آید…" autocomplete="off" oninput="MB10.qSug(this)" onkeydown="MB10.qKey(event)" onblur="MB10.qBlur()"><div class="mb-sug" id="mbSug" style="display:none"></div></div>' +
+      '<select id="mbQBank" title="رشته" onchange="MB10.mSetBank(this.value)"><option value="">همه رشته‌ها</option><option value="bk_abn"' + (MB.bankFilter === 'bk_abn' ? ' selected' : '') + '>ابنیه</option><option value="bk_elec"' + (MB.bankFilter === 'bk_elec' ? ' selected' : '') + '>تأسیسات برقی</option><option value="bk_mech"' + (MB.bankFilter === 'bk_mech' ? ' selected' : '') + '>تأسیسات مکانیکی</option><option value="star"' + (MB.bankFilter === 'star' ? ' selected' : '') + '>⭐ ستاره‌دارها</option></select>' +
       '<input type="text" id="mbQOp" placeholder="شرح عملیات (مثل: دیوار ۱)" style="flex:1;min-width:150px">' +
       '<select id="mbQFj"><option>ف</option><option>ج</option><option>*</option></select>' +
       '<button class="btn primary" onclick="MB10.qAdd()">＋ افزودن</button>' +
@@ -4131,7 +4159,11 @@ table.mb-grid .op-in{min-width:150px}
     var d = D(); if (!d) return;
     code = String(code || '').trim(); if (!code) return;
     var it = resolveItem(code);
-    if (!it && !silent) { T('ردیف «' + code + '» در فهرست‌بها یا ستاره‌دارها پیدا نشد؛ ردیف خالی ساخته شد — شرح عملیات را دستی بنویسید.', 1); }
+    if (!it && !silent) {
+      MB.pendingStarCode = code;
+      askYesNo('آیتم در فهرست‌بها نیست', 'ردیف «' + code + '» در فهرست‌بها یا ستاره‌دارها پیدا نشد. آیا به‌عنوان ستاره‌دار تعریف شود؟').then(function (ok) { if (ok) { G.go('mb:star'); } else { MB.pendingStarCode = ''; } });
+      return;
+    }
     var _id = nid('mbr');
     d.rows.push({ id: _id, code: code, desc: it ? (it.desc || '') : '', unit: it ? (it.unit || '') : '', fj: fj || 'ف', op: op || '', sec: '', N: '', X: '', Y: '', Z: '', W: '', formulaType: 'count', formula: 'N', note: '' });
     MB.selId = _id;
@@ -4513,6 +4545,11 @@ table.mb-grid .op-in{min-width:150px}
     var ed = '';
     if (c) {
       c.scope = c.scope || { raste: [], reshte: [], fasl: [], sec: [] };
+      var _fb = MB.coefFaslBank || (function () { var _t = (c.scope.reshte || []); for (var _i = 0; _i < _t.length; _i++) { var _b = _reshteBank(_t[_i]); if (_b) return _b; } return 'abn'; })();
+      var _fmap = (_fb && _fb !== 'abn' && typeof AN_CX_FASL_BY_BANK !== 'undefined' && AN_CX_FASL_BY_BANK[_fb]) ? AN_CX_FASL_BY_BANK[_fb] : FASL_NAMES;
+      var _flab = _fb === 'mech' ? 'تأسیسات مکانیکی' : _fb === 'elec' ? 'تأسیسات برقی' : 'ابنیه';
+      var _raste = MB.coefRasteSel || (function () { var _t = (c.scope.raste || []); return _t.length ? _t[0] : 'ساختمان'; })();
+      var _rlist = _raste === 'ساختمان' ? RESHTE : [];
       ed = '<div class="mb-frow"><label>عنوان ضریب<input type="text" value="' + E(c.title) + '" onchange="MB10.cF(\'title\',this.value)"></label>' +
         '<label>مقدار<input type="text" value="' + E(c.val) + '" onchange="MB10.cF(\'val\',this.value)"></label></div>' +
         '<h4>نوع ضریب</h4><div class="mb-chk">' + ['فصلی', 'رشته‌ای', 'کلی'].map(function (t) { return '<label><input type="radio" name="ct" ' + (c.type === t ? 'checked' : '') + ' onchange="MB10.cF(\'type\',\'' + t + '\')"> ' + t + '</label>'; }).join('') + '</div>' +
@@ -4521,10 +4558,11 @@ table.mb-grid .op-in{min-width:150px}
         '<div class="mb-frow"><div><h4>ردیف‌ها</h4><div class="mb-chk">' + ['همه', 'عادی', 'خاص'].map(function (t) { return '<label><input type="radio" name="crk" ' + (c.rowsKind === t ? 'checked' : '') + ' onchange="MB10.cF(\'rowsKind\',\'' + t + '\')"> ' + t + '</label>'; }).join('') + '</div></div>' +
         '<div><h4>اعمال روی</h4><div class="mb-chk">' + ['برآورد', 'پیشنهاد'].map(function (t) { return '<label><input type="checkbox" ' + chk(c.bp, t) + ' onchange="MB10.cArr(\'bp\',\'' + t + '\',this.checked)"> ' + t + '</label>'; }).join('') + '</div></div></div>' +
         '<div class="mb-chk"><label><input type="checkbox" ' + (c.noSec ? 'checked' : '') + ' onchange="MB10.cF(\'noSec\',this.checked)"> در ردیف‌های بدون بخش ضرب شود</label></div>' +
-        '<h4>رسته</h4><div class="mb-scope">' + RAS.map(function (t) { return '<label><input type="checkbox" ' + chk(c.scope.raste, t) + ' onchange="MB10.cScope(\'raste\',\'' + t + '\',this.checked)"> ' + t + '</label>'; }).join('') + '</div>' +
-        '<h4>رشته</h4><div class="mb-scope">' + RESHTE.map(function (t) { return '<label><input type="checkbox" ' + chk(c.scope.reshte, t) + ' onchange="MB10.cScope(\'reshte\',\'' + t + '\',this.checked)"> ' + t + '</label>'; }).join('') + '</div>' +
-        '<h4>فصل</h4><div class="mb-scope">' + Object.keys(FASL_NAMES).map(function (f) { return '<label><input type="checkbox" ' + ((c.scope.fasl || []).indexOf(+f) >= 0 ? 'checked' : '') + ' onchange="MB10.cScopeF(' + f + ',this.checked)"> فصل ' + f + ': ' + FASL_NAMES[f] + '</label>'; }).join('') + '</div>' +
-        '<h4>بخش</h4><div class="mb-scope">' + (d.sections.map(function (s) { return '<label><input type="checkbox" ' + chk(c.scope.sec, s.id) + ' onchange="MB10.cScope(\'sec\',\'' + s.id + '\',this.checked)"> ' + E(s.name) + '</label>'; }).join('') || '<span class="muted">بخشی تعریف نشده است.</span>') + '</div>';
+        '<div class="mb-scope-grid">' +
+        '<div><h4>رسته</h4><div class="mb-scope">' + RAS.map(function (t) { return '<span class="mb-scope-row"><input type="checkbox" ' + chk(c.scope.raste, t) + ' onchange="MB10.cScope(\'raste\',\'' + t + '\',this.checked)"> <span style="cursor:pointer;flex:1" title="نمایش رشته‌های این رسته" onclick="MB10.cViewRaste(\'' + t + '\')">' + t + '</span></span>'; }).join('') + '</div></div>' +
+        '<div><h4>رشته — ' + _raste + '</h4><div class="mb-scope">' + (_rlist.map(function (t) { return '<span class="mb-scope-row"><input type="checkbox" ' + chk(c.scope.reshte, t) + ' onchange="MB10.cScope(\'reshte\',\'' + t + '\',this.checked)"> <span style="cursor:pointer;flex:1" title="نمایش فصل‌های این رشته" onclick="MB10.cViewReshte(\'' + t + '\')">' + t + '</span></span>'; }).join('') || '<span class="muted">برای این رسته رشته‌ای تعریف نشده است.</span>') + '</div><div class="muted" style="font-size:.78rem;margin-top:.2rem">برای دیدن رشته‌های رسته‌ی دیگر، روی نام آن رسته کلیک کنید.</div></div>' +
+        '<div class="mb-scope-wide"><h4>فصل — ' + _flab + '</h4><div class="mb-scope">' + Object.keys(_fmap).map(function (f) { return '<label><input type="checkbox" ' + ((c.scope.fasl || []).indexOf(+f) >= 0 ? 'checked' : '') + ' onchange="MB10.cScopeF(' + (+f) + ',this.checked)"> فصل ' + f + ': ' + _fmap[f] + '</label>'; }).join('') + '</div><div class="muted" style="font-size:.78rem;margin-top:.2rem">برای دیدن فصل‌های رشته‌ی دیگر، روی نام آن رشته کلیک کنید.</div></div>' +
+        '<div><h4>بخش</h4><div class="mb-scope">' + (d.sections.map(function (s) { return '<label><input type="checkbox" ' + chk(c.scope.sec, s.id) + ' onchange="MB10.cScope(\'sec\',\'' + s.id + '\',this.checked)"> ' + E(s.name) + '</label>'; }).join('') || '<span class="muted">بخشی تعریف نشده است.</span>') + '</div></div></div>';
     }
     body(head('ضرایب', 'مرجع یگانه‌ی ضرایب پیمان — فصلی، رشته‌ای، کلی') +
       '<div class="mb-wrap"><div class="mb-two">' +
@@ -4540,13 +4578,23 @@ table.mb-grid .op-in{min-width:150px}
       '</div></div>');
   }
   function curCoef() { var d = D(); if (!d) return null; return d.coefs.find(function (x) { return x.id === MB.coefId; }) || null; }
-  G.cSel = function (id) { MB.coefId = id; coefPage(); };
+  G.cSel = function (id) { MB.coefId = id; MB.coefFaslBank = ''; MB.coefRasteSel = ''; coefPage(); };
   G.cAdd = function () { var d = D(); if (!d) return; var c = { id: nid('cf'), title: 'ضریب جدید', val: 1, type: 'فصلی', kk: ['ف', 'ج', '*'], pk: [], rowsKind: 'همه', bp: ['برآورد'], noSec: true, scope: { raste: [], reshte: [], fasl: [], sec: [] }, applied: false }; d.coefs.push(c); MB.coefId = c.id; SV(); coefPage(); };
   G.cDup = function () { var d = D(); var c = curCoef(); if (!d || !c) return; var x = JSON.parse(JSON.stringify(c)); x.id = nid('cf'); x.title = (x.title || '') + ' (کپی)'; x.applied = false; d.coefs.push(x); MB.coefId = x.id; SV(); coefPage(); };
   G.cDel = function () { var d = D(); if (!d || !MB.coefId) return; d.coefs = d.coefs.filter(function (x) { return x.id !== MB.coefId; }); MB.coefId = d.coefs.length ? d.coefs[0].id : ''; SV(); coefPage(); };
   G.cF = function (f, v) { var c = curCoef(); if (!c) return; c[f] = v; SV(); if (f === 'title' || f === 'val' || f === 'type') coefPage(); };
   G.cArr = function (f, v, on) { var c = curCoef(); if (!c) return; c[f] = c[f] || []; var i = c[f].indexOf(v); if (on && i < 0) c[f].push(v); if (!on && i >= 0) c[f].splice(i, 1); SV(); };
-  G.cScope = function (f, v, on) { var c = curCoef(); if (!c) return; c.scope = c.scope || { raste: [], reshte: [], fasl: [], sec: [] }; c.scope[f] = c.scope[f] || []; var i = c.scope[f].indexOf(v); if (on && i < 0) c.scope[f].push(v); if (!on && i >= 0) c.scope[f].splice(i, 1); SV(); };
+  function _reshteBank(t) { return t === 'ابنیه' ? 'abn' : t === 'تأسیسات مکانیکی' ? 'mech' : t === 'تأسیسات برقی' ? 'elec' : ''; }
+  function _faslsOfReshte(t) { var b = _reshteBank(t); var m = (b && typeof AN_CX_FASL_BY_BANK !== 'undefined') ? AN_CX_FASL_BY_BANK[b] : null; if (m) return Object.keys(m).map(function (k) { return +k; }); return Object.keys(FASL_NAMES).map(function (k) { return +k; }); }
+  function _addFasls(c, list) { c.scope.fasl = c.scope.fasl || []; list.forEach(function (f) { if (c.scope.fasl.indexOf(f) < 0) c.scope.fasl.push(f); }); }
+  function _dropFaslsNotInReshte(c) { var keep = {}; (c.scope.reshte || []).forEach(function (t) { _faslsOfReshte(t).forEach(function (f) { keep[f] = 1; }); }); c.scope.fasl = (c.scope.fasl || []).filter(function (f) { return keep[f]; }); }
+  G.cViewRaste = function (v) { MB.coefRasteSel = v; coefPage(); };
+  G.cViewReshte = function (v) { var b = _reshteBank(v); if (b) MB.coefFaslBank = b; coefPage(); };
+  G.cScope = function (f, v, on) { var c = curCoef(); if (!c) return; c.scope = c.scope || { raste: [], reshte: [], fasl: [], sec: [] }; c.scope[f] = c.scope[f] || []; var i = c.scope[f].indexOf(v); if (on && i < 0) c.scope[f].push(v); if (!on && i >= 0) c.scope[f].splice(i, 1);
+    if (f === 'raste' && v === 'ساختمان') { if (on) { MB.coefFaslBank = 'abn'; RESHTE.forEach(function (t) { if (c.scope.reshte.indexOf(t) < 0) c.scope.reshte.push(t); _addFasls(c, _faslsOfReshte(t)); }); } else { c.scope.reshte = []; _dropFaslsNotInReshte(c); } }
+    if (f === 'raste') MB.coefRasteSel = v;
+    if (f === 'reshte') { MB.coefFaslBank = _reshteBank(v) || ''; if (on) _addFasls(c, _faslsOfReshte(v)); else _dropFaslsNotInReshte(c); }
+    SV(); if (f === 'raste' || f === 'reshte') coefPage(); };
   G.cScopeF = function (f, on) { var c = curCoef(); if (!c) return; c.scope = c.scope || { raste: [], reshte: [], fasl: [], sec: [] }; c.scope.fasl = c.scope.fasl || []; var i = c.scope.fasl.indexOf(f); if (on && i < 0) c.scope.fasl.push(f); if (!on && i >= 0) c.scope.fasl.splice(i, 1); SV(); };
   G.cShowAll = function (v) { MB.coefShowAll = v; coefPage(); };
   G.cAppliedOnly = function (v) { MB.coefAppliedOnly = v; coefPage(); };
@@ -4581,11 +4629,12 @@ table.mb-grid .op-in{min-width:150px}
   }
   var _sT = null;
   G.sQ = function (v) { MB.starQ = v; clearTimeout(_sT); _sT = setTimeout(starPage, 350); };
-  function starForm(s) {
+  function starForm(s, presetCode) {
     var d = D(); if (!d) return;
+    var _preCode = s ? s.code : (presetCode || MB.pendingStarCode || ''); MB.pendingStarCode = '';
     var dlg = document.createElement('dialog'); dlg.className = 'mb-d'; document.body.appendChild(dlg);
     dlg.innerHTML = '<h3 style="margin:.1rem 0 .5rem">' + (s ? 'ویرایش ستاره‌دار' : 'افزودن ستاره‌دار') + '</h3>' +
-      '<div class="mb-frow"><label>شماره ردیف *<input type="text" id="sfCode" value="' + E(s ? s.code : '') + '" placeholder="مثلاً ۱۱۰۳۱۱۱۰"></label>' +
+      '<div class="mb-frow"><label>شماره ردیف *<input type="text" id="sfCode" value="' + E(_preCode) + '" placeholder="مثلاً ۱۱۰۳۱۱۱۰"></label>' +
       '<label>کارکرد / پای‌کار<select id="sfKk"><option>کارکرد</option><option>پای کار</option></select></label>' +
       '<label>رسته<select id="sfRaste">' + RAS.map(function (x) { return '<option ' + (s && s.raste === x ? 'selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
       '<label>رشته<select id="sfReshte">' + RESHTE.map(function (x) { return '<option ' + (s && s.reshte === x ? 'selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
@@ -4804,14 +4853,28 @@ table.mb-grid .op-in{min-width:150px}
     var d = D(); if (!d || !q) return [];
     var qn = normQ(q); if (!qn) return [];
     var out = [];
-    function consider(code, desc, unit, price, star) {
+    var _ord = { bk_abn: 0, bk_mech: 1, bk_elec: 2, star: 3 };
+    function consider(code, desc, unit, price, star, bank) {
+      if (MB.bankFilter && MB.bankFilter !== bank) return;
       var cn = normQ(code); var sc = -1;
-      if (cn.indexOf(qn) === 0) sc = 0; else if (cn.indexOf(qn) >= 0) sc = 1; else if (normQ(desc).indexOf(qn) >= 0) sc = 2;
-      if (sc >= 0) out.push({ code: String(code), desc: desc || '', unit: unit || '', price: num(price), star: !!star, sc: sc });
+      var _num = /^[0-9]+$/.test(qn);
+      if (cn.indexOf(qn) === 0) sc = 0;
+      else if (!_num && normQ(desc).indexOf(qn) >= 0) sc = 2;
+      if (sc >= 0) out.push({ code: String(code), desc: desc || '', unit: unit || '', price: num(price), star: !!star, sc: sc, bank: bank, reshte: star ? 'ستاره‌دار' : (BANK_RESH[bank] || '') });
     }
-    Object.keys(BANK_RESH).forEach(function (k) { ((db.mod || {})[k] || []).forEach(function (r) { consider(r.code, r.desc, r.unit, r.price, false); }); });
-    d.stars.forEach(function (s) { consider(s.code, s.desc, s.unit, s.price, true); });
-    out.sort(function (a, b) { return a.sc - b.sc || (a.code < b.code ? -1 : 1); });
+    /* پیشنهاد شرح آیتم یکی است: هر کد فقط یک بار می‌آید، با قیمت سال پیمان؛ ردیف سال دیگر نشان داده نمی‌شود */
+    var _py = plYearNow(); var _best = {};
+    Object.keys(BANK_RESH).forEach(function (k) { ((db.mod || {})[k] || []).forEach(function (r) {
+      var _y = String(r.year || '');
+      if (_py && _y && _y !== String(_py)) return;
+      var _c = String(r.code || '').trim(); if (!_c) return;
+      var _cur = _best[_c];
+      if (!_cur) _best[_c] = { r: r, bank: k };
+      else if (_y === String(_py) && String(_cur.r.year || '') !== String(_py)) _best[_c] = { r: r, bank: k };
+    }); });
+    Object.keys(_best).forEach(function (c) { var b = _best[c]; consider(b.r.code, b.r.desc, b.r.unit, b.r.price, false, b.bank); });
+    d.stars.forEach(function (s) { consider(s.code, s.desc, s.unit, s.price, true, 'star'); });
+    out.sort(function (a, b) { return (_ord[a.bank] - _ord[b.bank]) || (a.sc - b.sc) || (a.code < b.code ? -1 : 1); });
     return out.slice(0, 12);
   }
   G.qSug = function (el) {
@@ -4819,11 +4882,15 @@ table.mb-grid .op-in{min-width:150px}
     var L = sugSearch(el.value);
     MB.sugFirst = L.length ? L[0].code : '';
     if (!L.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    var _last = '';
     box.innerHTML = L.map(function (r) {
-      return '<div class="mb-sug-i" onmousedown="MB10.qPick(\'' + E(r.code) + '\')"><b>' + E(r.code) + '</b>' + (r.star ? ' ⭐' : '') + '<span class="d">' + E(r.desc) + '</span><span class="u">' + E(r.unit) + '</span><span class="p">' + fmtM(r.price) + '</span></div>';
+      var h = (r.reshte !== _last) ? '<div style="padding:.3rem .5rem;font-weight:700;background:#eef2f7;position:sticky;top:0">' + E(r.reshte) + '</div>' : '';
+      _last = r.reshte;
+      return h + '<div class="mb-sug-i" onmousedown="MB10.qPick(\'' + E(r.code) + '\')"><b>' + E(r.code) + '</b>' + (r.star ? ' ⭐' : '') + '<span class="d">' + E(r.desc) + '</span><span class="u">' + E(r.unit) + '</span><span class="p">' + fmtM(r.price) + '</span></div>';
     }).join('');
     box.style.display = 'block';
   };
+  G.mSetBank = function (v) { MB.bankFilter = v || ''; var el = document.getElementById('mbQCode'); if (el && el.value) G.qSug(el); };
   G.qPick = function (code) {
     var el = document.getElementById('mbQCode'); if (el) el.value = code;
     var box = document.getElementById('mbSug'); if (box) box.style.display = 'none';
@@ -7894,21 +7961,25 @@ input,select,textarea{max-width:100%}
     return d;
   }
   /* نمایهٔ کد→ردیف بانک‌ها (مثل df-fix10): اسکن خطی در هر فراخوانی حذف می‌شود؛ با تعویض آرایه یا تغییر طولش از نو ساخته می‌شود. */
+  function plYearNow() { try { var c = (db.contracts || []).find(function (x) { return x.id === activeProject; }); var y = c && c.adj && c.adj.plYear; return y ? +y : 0; } catch (e) { return 0; } }
+  function bankRowPick(rows, y) { var legacy = null; for (var i = 0; i < rows.length; i++) { var ry = String(rows[i].year || ''); if (y && ry === String(y)) return rows[i]; if (!ry && !legacy) legacy = rows[i]; } return y ? legacy : (rows[0] || null); }
   var _bIdx16 = {}, _bSrc16 = {}, _bLen16 = {};
   function bankIdx16(key) {
     var arr = (typeof db !== 'undefined' && db.mod && db.mod[key]) || [];
     if (_bSrc16[key] !== arr || _bLen16[key] !== arr.length) {
       var m = new Map();
-      for (var j = 0; j < arr.length; j++) { var c = String(arr[j].code).trim(); if (!m.has(c)) m.set(c, arr[j]); }
+      for (var j = 0; j < arr.length; j++) { var c = String(arr[j].code).trim(); if (!m.has(c)) m.set(c, []); m.get(c).push(arr[j]); }
       _bIdx16[key] = m; _bSrc16[key] = arr; _bLen16[key] = arr.length;
     }
     return _bIdx16[key];
   }
   function bankItem(code) {
     code = String(code || '').trim(); if (!code) return null;
+    var y = plYearNow();
     var keys = ['bk_abn', 'bk_mech', 'bk_elec'];
     for (var i = 0; i < keys.length; i++) {
-      var r = bankIdx16(keys[i]).get(code);
+      var rows = bankIdx16(keys[i]).get(code);
+      var r = rows ? bankRowPick(rows, y) : null;
       if (r) return { code: code, desc: r.desc || '', unit: r.unit || '', price: num(r.price), bank: keys[i] };
     }
     return null;
@@ -8600,9 +8671,12 @@ input,select,textarea{max-width:100%}
   function sigSpans(n) { return { 1: [9], 2: [5, 4], 3: [3, 3, 3], 4: [3, 2, 2, 2], 5: [2, 2, 2, 2, 1] }[n] || []; }
   var GROUPS = ['نیروی انسانی', 'ماشین‌آلات', 'مصالح', 'حمل'];
   var BANK_RESH = { bk_abn: 'ابنیه', bk_mech: 'تأسیسات مکانیکی', bk_elec: 'تأسیسات برقی' };
+  function plYearNow() { try { var c = (db.contracts || []).find(function (x) { return x.id === activeProject; }); var y = c && c.adj && c.adj.plYear; return y ? +y : 0; } catch (e) { return 0; } }
+  function bankRowPick(rows, y) { var legacy = null; for (var i = 0; i < rows.length; i++) { var ry = String(rows[i].year || ''); if (y && ry === String(y)) return rows[i]; if (!ry && !legacy) legacy = rows[i]; } return y ? legacy : (rows[0] || null); }
   function bankItem(code) {
     var m = (db.mod) || {};
-    for (var k in BANK_RESH) { var list = m[k] || []; for (var i = 0; i < list.length; i++) if (String(list[i].code).trim() === String(code).trim()) return { code: code, desc: list[i].desc || '', unit: list[i].unit || '', price: num(list[i].price), bank: k }; }
+    var y = plYearNow();
+    for (var k in BANK_RESH) { var list = m[k] || []; var rows = []; for (var i = 0; i < list.length; i++) if (String(list[i].code).trim() === String(code).trim()) rows.push(list[i]); var r = bankRowPick(rows, y); if (r) return { code: code, desc: r.desc || '', unit: r.unit || '', price: num(r.price), bank: k }; }
     return null;
   }
   function itemInfo(d, key) {
@@ -9027,9 +9101,12 @@ input,select,textarea{max-width:100%}
   var GROUPS = ['نیروی انسانی', 'ماشین‌آلات', 'مصالح', 'حمل'];
   var BANK_RESH = { bk_abn: 'ابنیه', bk_mech: 'تأسیسات مکانیکی', bk_elec: 'تأسیسات برقی' };
   var FAC_BANK = { '1': 'bk_lab', '2': 'bk_equ', '3': 'bk_mat', '4': 'bk_mac' };
+  function plYearNow() { try { var c = (db.contracts || []).find(function (x) { return x.id === activeProject; }); var y = c && c.adj && c.adj.plYear; return y ? +y : 0; } catch (e) { return 0; } }
+  function bankRowPick(rows, y) { var legacy = null; for (var i = 0; i < rows.length; i++) { var ry = String(rows[i].year || ''); if (y && ry === String(y)) return rows[i]; if (!ry && !legacy) legacy = rows[i]; } return y ? legacy : (rows[0] || null); }
   function bankItem(code) {
     var m = db.mod || {};
-    for (var k in BANK_RESH) { var l = m[k] || []; for (var i = 0; i < l.length; i++) if (String(l[i].code).trim() === String(code).trim()) return { desc: l[i].desc || '', unit: l[i].unit || '', price: num(l[i].price), bank: k }; }
+    var y = plYearNow();
+    for (var k in BANK_RESH) { var l = m[k] || []; var rows = []; for (var i = 0; i < l.length; i++) if (String(l[i].code).trim() === String(code).trim()) rows.push(l[i]); var r = bankRowPick(rows, y); if (r) return { desc: r.desc || '', unit: r.unit || '', price: num(r.price), bank: k }; }
     return null;
   }
   function factorBankPrice(code) {
@@ -9480,9 +9557,12 @@ input,select,textarea{max-width:100%}
     'جدول ۱ (بخشنامه ۹۶/۱۲۳۲۵۷۹)', 'جدول ۲ (بخشنامه ۹۶/۱۲۳۲۵۷۹)', 'جدول ۳ (بخشنامه ۹۶/۱۲۳۲۵۷۹)', 'جدول ۴ (بخشنامه ۹۶/۱۲۳۲۵۷۹)',
     'جدول ۵ (بخشنامه ۹۶/۱۲۳۲۵۷۹)', 'جدول ۵ (فرم خام)', 'جدول ۶ (بخشنامه ۹۶/۱۲۳۲۵۷۹)', 'جدول ۶ (فرم خام)',
     'مقایسه بهای واحد برآورد و پیشنهاد', 'مقایسه کلی برآورد و پیشنهاد', 'ردیف های پایه ردیف تجمیعی'];
+  function plYearNow() { try { var c = (db.contracts || []).find(function (x) { return x.id === activeProject; }); var y = c && c.adj && c.adj.plYear; return y ? +y : 0; } catch (e) { return 0; } }
+  function bankRowPick(rows, y) { var legacy = null; for (var i = 0; i < rows.length; i++) { var ry = String(rows[i].year || ''); if (y && ry === String(y)) return rows[i]; if (!ry && !legacy) legacy = rows[i]; } return y ? legacy : (rows[0] || null); }
   function bankItem(code) {
     var m = db.mod || {};
-    for (var k in BANK_RESH) { var l = m[k] || []; for (var i = 0; i < l.length; i++) if (String(l[i].code).trim() === String(code).trim()) return { desc: l[i].desc || '', unit: l[i].unit || '', price: num(l[i].price), bank: k }; }
+    var y = plYearNow();
+    for (var k in BANK_RESH) { var l = m[k] || []; var rows = []; for (var i = 0; i < l.length; i++) if (String(l[i].code).trim() === String(code).trim()) rows.push(l[i]); var r = bankRowPick(rows, y); if (r) return { desc: r.desc || '', unit: r.unit || '', price: num(r.price), bank: k }; }
     return null;
   }
   function evalRowLite(r) { return window.DF_METER_QTY ? window.DF_METER_QTY(r) : 0; }
@@ -9949,10 +10029,14 @@ input,select,textarea{max-width:100%}
   /* ---------- data layer (aggEst-equivalent) ---------- */
   function evalRow(r) { return window.DF_METER_QTY ? window.DF_METER_QTY(r) : 0; }
   var BANKS = [['bk_abn', 'ابنیه'], ['bk_mech', 'تأسیسات مکانیکی'], ['bk_elec', 'تأسیسات برقی']];
+  function plYearNow() { try { var c = (db.contracts || []).find(function (x) { return x.id === activeProject; }); var y = c && c.adj && c.adj.plYear; return y ? +y : 0; } catch (e) { return 0; } }
+  function bankRowPick(rows, y) { var legacy = null; for (var i = 0; i < rows.length; i++) { var ry = String(rows[i].year || ''); if (y && ry === String(y)) return rows[i]; if (!ry && !legacy) legacy = rows[i]; } return y ? legacy : (rows[0] || null); }
   function bankItem(code) {
+    var y = plYearNow();
     for (var i = 0; i < BANKS.length; i++) {
       var arr = (db.mod && db.mod[BANKS[i][0]]) || [];
-      var it = arr.find(function (x) { return String(x.code) === String(code); });
+      var rows = arr.filter(function (x) { return String(x.code) === String(code); });
+      var it = bankRowPick(rows, y);
       if (it) return { code: it.code, desc: it.desc, unit: it.unit, price: +it.price || 0, reshte: BANKS[i][1], bank: BANKS[i][0], year: it.year || '' };
     }
     return null;
@@ -13701,10 +13785,11 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
   function openBk() {
     return new Promise(function (res, rej) {
       try {
-        var r = indexedDB.open(BKDB, 1);
-        r.onupgradeneeded = function () { r.result.createObjectStore(BKS, { keyPath: 'id' }); };
+        var r = indexedDB.open(BKDB, 2);
+        r.onupgradeneeded = function () { var idb = r.result, st; if (idb.objectStoreNames.contains(BKS)) { st = r.transaction.objectStore(BKS); } else { st = idb.createObjectStore(BKS, { keyPath: 'id' }); } try { if (!st.indexNames.contains('by_at')) st.createIndex('by_at', 'at', { unique: false }); } catch (e) {} try { if (!st.indexNames.contains('by_build')) st.createIndex('by_build', 'build', { unique: false }); } catch (e) {} };
         r.onsuccess = function () { res(r.result); };
         r.onerror = function () { rej(r.error); };
+        r.onblocked = function () { rej(new Error('blocked')); };
       } catch (e) { rej(e); }
     });
   }
