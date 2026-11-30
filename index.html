@@ -4556,7 +4556,14 @@ table.mb-grid .op-in{min-width:150px}
   G.cDel = function () { var d = D(); if (!d || !MB.coefId) return; d.coefs = d.coefs.filter(function (x) { return x.id !== MB.coefId; }); MB.coefId = d.coefs.length ? d.coefs[0].id : ''; SV(); coefPage(); };
   G.cF = function (f, v) { var c = curCoef(); if (!c) return; c[f] = v; SV(); if (f === 'title' || f === 'val' || f === 'type') coefPage(); };
   G.cArr = function (f, v, on) { var c = curCoef(); if (!c) return; c[f] = c[f] || []; var i = c[f].indexOf(v); if (on && i < 0) c[f].push(v); if (!on && i >= 0) c[f].splice(i, 1); SV(); };
-  G.cScope = function (f, v, on) { var c = curCoef(); if (!c) return; c.scope = c.scope || { raste: [], reshte: [], fasl: [], sec: [] }; c.scope[f] = c.scope[f] || []; var i = c.scope[f].indexOf(v); if (on && i < 0) c.scope[f].push(v); if (!on && i >= 0) c.scope[f].splice(i, 1); SV(); };
+  function _reshteBank(t) { return t === 'ابنیه' ? 'abn' : t === 'تأسیسات مکانیکی' ? 'mech' : t === 'تأسیسات برقی' ? 'elec' : ''; }
+  function _faslsOfReshte(t) { var b = _reshteBank(t); var m = (b && typeof AN_CX_FASL_BY_BANK !== 'undefined') ? AN_CX_FASL_BY_BANK[b] : null; if (m) return Object.keys(m).map(function (k) { return +k; }); return Object.keys(FASL_NAMES).map(function (k) { return +k; }); }
+  function _addFasls(c, list) { c.scope.fasl = c.scope.fasl || []; list.forEach(function (f) { if (c.scope.fasl.indexOf(f) < 0) c.scope.fasl.push(f); }); }
+  function _dropFaslsNotInReshte(c) { var keep = {}; (c.scope.reshte || []).forEach(function (t) { _faslsOfReshte(t).forEach(function (f) { keep[f] = 1; }); }); c.scope.fasl = (c.scope.fasl || []).filter(function (f) { return keep[f]; }); }
+  G.cScope = function (f, v, on) { var c = curCoef(); if (!c) return; c.scope = c.scope || { raste: [], reshte: [], fasl: [], sec: [] }; c.scope[f] = c.scope[f] || []; var i = c.scope[f].indexOf(v); if (on && i < 0) c.scope[f].push(v); if (!on && i >= 0) c.scope[f].splice(i, 1);
+    if (f === 'raste' && v === 'ساختمان') { if (on) { RESHTE.forEach(function (t) { if (c.scope.reshte.indexOf(t) < 0) c.scope.reshte.push(t); _addFasls(c, _faslsOfReshte(t)); }); } else { c.scope.reshte = []; _dropFaslsNotInReshte(c); } }
+    if (f === 'reshte') { if (on) _addFasls(c, _faslsOfReshte(v)); else _dropFaslsNotInReshte(c); }
+    SV(); if (f === 'raste' || f === 'reshte') coefPage(); };
   G.cScopeF = function (f, on) { var c = curCoef(); if (!c) return; c.scope = c.scope || { raste: [], reshte: [], fasl: [], sec: [] }; c.scope.fasl = c.scope.fasl || []; var i = c.scope.fasl.indexOf(f); if (on && i < 0) c.scope.fasl.push(f); if (!on && i >= 0) c.scope.fasl.splice(i, 1); SV(); };
   G.cShowAll = function (v) { MB.coefShowAll = v; coefPage(); };
   G.cAppliedOnly = function (v) { MB.coefAppliedOnly = v; coefPage(); };
