@@ -6862,11 +6862,11 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
         }));
       }
       sumRows += '<tr>' + td(withC ? 'جمع با احتساب ضریب' : 'جمع') +
-        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + chainAmt(function (a) { return { raw: a.rawP, cof: a.coefP }; }) + '</td>' +
         '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + chainAmt(function (a) { return { raw: a.rawK, cof: a.coefK }; }) + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + chainAmt(function (a) { return { raw: a.rawP, cof: a.coefP }; }) + '</td>' +
         '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + chainAmt(function (a) { return { raw: a.rawK + a.rawP, cof: a.coefK + a.coefP }; }) + '</td></tr>';
     })();
-    var tbl2 = tblHtml(['شرح', 'مصالح پایکار', 'کارکرد', 'جمع'], sumRows);
+    var tbl2 = tblHtml(['شرح', 'کارکرد', 'مصالح پایکار', 'جمع'], sumRows);
     var words = '';
     try { if (typeof toWords === 'function') words = '<div style="margin-top:.5rem;font-size:.9rem">مبلغ کارکرد تا این تاریخ به حروف: ' + E(toWords(withC ? calc.cum : (calc.cumRaw || 0))) + ' ریال</div>'; } catch (e) {}
     var inner = tbl + tbl2 + '<div style="margin-top:.6rem;font-size:.95rem;font-weight:700">مبلغ کارکرد تا این تاریخ: ' + (withC ? fmtM(calc.cum) + ' ریال' : fmtM(calc.cumRaw || 0) + ' ریال<div style="font-size:.85em;font-weight:400">با ضرایب: ' + fmtM(calc.cum) + ' ریال</div>') + '</div>' + words;
