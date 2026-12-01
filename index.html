@@ -6921,7 +6921,10 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
         var h = withC ? '<b>' + fmtM(cf) + '</b>' : '<b>' + fmtM(r) + '</b>' + (cf !== r ? '<div style="font-size:.85em">با ضرایب: ' + fmtM(cf) + '</div>' : '');
         return { v: r, html: h, col: SV_PARTY_COL[vv[0]] };
       }));
-      return '<div style="margin:.25rem 0;font-size:.92rem">جمع فصل بریال: ' + chain + '</div>';
+      var fl = isPk ? (chp.coefListP || []) : (chp.coefListK || []);
+      if (isPk && pkC && isFinite(pkC) && pkC !== 1) fl = fl.concat([{ val: pkC }]);
+      var fml = svCoefFormula(fl);
+      return '<div style="margin:.25rem 0;font-size:.92rem">جمع فصل بریال: ' + chain + (fml ? '<div style="font-size:.9em">' + fml + '</div>' : '') + '</div>';
     }
     /* ADDITION 11: یک جدول برای کل برگه مالی — فصل‌ها ردیف سربرگ/جمع داخل همان جدول‌اند تا سربرگ فقط یک‌بار در thead بنشیند و در هر صفحه یک‌بار تکرار شود، نه بالای هر فصل */
     var allRows = '';
