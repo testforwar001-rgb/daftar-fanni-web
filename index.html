@@ -6650,10 +6650,10 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   function repHeader(p, d, title, sub) {
     return '<div class="rep-hd"><div style="text-align:center;font-weight:700;font-size:1.08rem">« ' + E(title) + ' »</div>' +
       (sub ? '<div style="text-align:center;font-size:.84rem;margin:.2rem 0">' + E(sub) + '</div>' : '') +
-      '<div style="display:flex;gap:1rem;flex-wrap:wrap;font-size:.84rem;border-bottom:2px solid #333;padding-bottom:.35rem;margin-bottom:.5rem">' +
+      '<div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;font-size:.84rem;border-bottom:2px solid #333;padding-bottom:.35rem;margin-bottom:.5rem">' +
       '<span><b>کارفرما:</b> ' + E(p.employer) + '</span><span><b>مشاور:</b> ' + E(p.consultant) + '</span><span><b>پیمانکار:</b> ' + E(p.contractor) + '</span></div>' +
       '<div style="font-size:.84rem;margin-bottom:.3rem"><b>عنوان پروژه:</b> ' + E(p.title) + '</div>' +
-      '<div style="display:flex;gap:1rem;flex-wrap:wrap;font-size:.84rem;margin-bottom:.5rem">' +
+      '<div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;font-size:.84rem;margin-bottom:.5rem">' +
       '<span><b>شماره قرارداد:</b> ' + E(p.contractNo || '') + '</span><span><b>شماره ' + (d.type === 'min' ? 'صورت‌جلسه' : 'صورت‌وضعیت') + ':</b> ' + E(d.no || '') + '</span>' +
       '<span><b>تاریخ قرارداد:</b> ' + E(p.contractDate || '') + '</span><span><b>تاریخ:</b> ' + E(d.date || '') + '</span></div>' +
       (d.subject ? '<div style="font-size:.84rem;margin-bottom:.5rem"><b>موضوع:</b> ' + E(d.subject) + '</div>' : '') + '</div>';
@@ -12554,7 +12554,7 @@ input,select,textarea{max-width:100%}
     tmp.querySelectorAll('style').forEach(function (s) { s.remove(); });
     return tmp.innerHTML;
   }
-  var PRINT_CSS = 'body{margin:0;background:#fff}section.page.t5p{box-sizing:border-box!important;height:286mm!important;page:t5}section.page:last-of-type{page-break-after:auto!important;break-after:auto!important}.df47-rot{width:200mm;height:287mm;position:relative;overflow:hidden;page-break-after:always;break-after:page;margin:0 auto}.df47-rotin{position:absolute;left:0;top:0;width:287mm;height:200mm;transform-origin:top left;transform:translateY(287mm) rotate(-90deg)}.df47-rotin>section.page{page:auto!important;width:287mm!important;height:200mm!important;min-height:200mm!important;margin:0!important;box-shadow:none!important}section.page[data-sv] thead{display:table-header-group}section.page[data-sv] tfoot{display:table-footer-group}section.page[data-sv] tr.uni-rep-h>td,section.page[data-sv] tr.uni-rep-f>td{border:0!important;padding:0!important;background:none!important;overflow:visible!important}section.page[data-sv] tr.uni-rep-f .df46-sig{width:100%;margin-top:4mm}section.page[data-sv] tr.uni-rep-f .df46-sig span{flex:1;min-width:0;text-align:center}section.page[data-sv] tr.uni-rep-f>td{padding-bottom:8mm!important}@page{size:A4 portrait;margin:5mm}@page ls{size:A4 landscape;margin:5mm}section.page.ls{page:ls}@page t5{size:A4 portrait;margin:0}';
+  var PRINT_CSS = 'body{margin:0;background:#fff}section.page.t5p{box-sizing:border-box!important;height:286mm!important;page:t5}section.page:last-of-type{page-break-after:auto!important;break-after:auto!important}.df47-rot{width:200mm;height:287mm;position:relative;overflow:hidden;page-break-after:always;break-after:page;margin:0 auto}.df47-rotin{position:absolute;left:0;top:0;width:287mm;height:200mm;transform-origin:top left;transform:translateY(287mm) rotate(-90deg)}.df47-rotin>section.page{page:auto!important;width:287mm!important;height:200mm!important;min-height:200mm!important;margin:0!important;box-shadow:none!important}section.page[data-sv] thead{display:table-header-group}section.page[data-sv] tfoot{display:table-footer-group}section.page[data-sv] tr.uni-rep-h>td,section.page[data-sv] tr.uni-rep-f>td{border:0!important;padding:0!important;background:none!important;overflow:visible!important}section.page[data-sv] tr.uni-rep-f .df46-sig{width:100%;margin-top:4mm}section.page[data-sv] tr.uni-rep-f .df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}section.page[data-sv] tr.uni-rep-f>td{padding-bottom:8mm!important}@page{size:A4 portrait;margin:5mm}@page ls{size:A4 landscape;margin:5mm}section.page.ls{page:ls}@page t5{size:A4 portrait;margin:0}';
   /* Rotation and bottom-anchoring must be decided at the sheet's REAL print
      width: measured in the phone-width preview, a wide landscape sheet looks
      far taller than it is, so it was left unrotated and Android squeezed it
@@ -13428,7 +13428,7 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
     'section.page[data-sv] thead{display:table-header-group}' +
     'section.page[data-sv] tfoot{display:table-footer-group}' +
     'section.page[data-sv] tr.uni-rep-h>td,section.page[data-sv] tr.uni-rep-f>td{border:0!important;padding:0!important;background:none!important;overflow:visible!important}' +
-    'section.page[data-sv] tr.uni-rep-f .df46-sig{width:100%;margin-top:4mm}section.page[data-sv] tr.uni-rep-f .df46-sig span{flex:1;min-width:0;text-align:center}section.page[data-sv] tr.uni-rep-f>td{padding-bottom:8mm!important}' +
+    'section.page[data-sv] tr.uni-rep-f .df46-sig{width:100%;margin-top:4mm}section.page[data-sv] tr.uni-rep-f .df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}section.page[data-sv] tr.uni-rep-f>td{padding-bottom:8mm!important}' +
     'section.page[data-uni] tr.uni-band td{background:#f3ead2;font-weight:700}' +
     'section.page[data-uni] tr.uni-tot td{font-weight:700;background:#f4f4f4}' +
     '.uni-note{font-size:11.5px;margin:2mm 0}.uni-note:empty{display:none}.uni-sub:empty{display:none}' +
