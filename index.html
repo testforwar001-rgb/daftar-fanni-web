@@ -6950,7 +6950,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
         }
       });
     });
-    html += tblHtml(['ردیف', '*', 'شماره', 'شرح کامل', 'واحد', 'بهای واحد', 'مقدار', 'مبلغ'], allRows, ['5%', '3%', '10%', '30%', '7%', '12%', '12%', '21%']);
+    html += tblHtml(['ردیف', '*', 'شماره', 'شرح کامل', 'واحد', 'بهای واحد', 'مقدار', 'مبلغ'], allRows);
     return repSection(p, d, 'برگه مالی', sub, html, { sv: 1, ls: 1 });
   }
 
@@ -7027,7 +7027,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     /* ADDITION 12: خلاصه متره خلاصهٔ مقادیر است — ردیف «نقل از/به صفحه» (مبلغ) ندارد؛ تکه‌بندی صفحه‌ای می‌ماند تا سربرگ/امضا در هر صفحه بیاید */
     return chunks.map(function (ck, idx) {
       var body = ck.rows.map(function (u) { return u.html; }).join('');
-      return repSection(p, d, 'خلاصه متره', sub, tblHtml(cols, body, ['4%', '11%', '20%', '9%', '8%', '9%', '13%', '16%', '10%']), { sv: 1, ls: 1 });
+      return repSection(p, d, 'خلاصه متره', sub, tblHtml(cols, body), { sv: 1, ls: 1 });
     }).join('');
   }
   /* صفحه‌بندی ریز/خلاصه متره برای «نقل از صفحه قبل / نقل به صفحه بعد» (مرجع: 008.pdf) — هر تکه یک صفحهٔ چاپ است؛ مبلغ انتقالی = جمع خام (مقدار × بهای واحد) تا آن نقطه. تعداد ردیف در هر صفحه برآورد محافظه‌کارانه است (با thead/tfoot تکرارشونده، سرریز احتمالی هم سربرگ/امضا دارد). */
@@ -7090,7 +7090,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       if (idx > 0) body += svNaqlRow('نقل از صفحه قبل', ck.carryIn, 12);
       body += ck.rows.map(function (u) { return u.html; }).join('');
       if (idx < chunks.length - 1) body += svNaqlRow('نقل به صفحه بعد', ck.carryOut, 12);
-      return repSection(p, d, 'ریز متره', sub, tblHtml(cols, body, ['5%', '8%', '18%', '16%', '6%', '6%', '6%', '6%', '6%', '8%', '8%', '7%']), { sv: 1, ls: 1 });
+      return repSection(p, d, 'ریز متره', sub, tblHtml(cols, body), { sv: 1, ls: 1 });
     }).join('');
   }
 
@@ -12554,7 +12554,7 @@ input,select,textarea{max-width:100%}
     tmp.querySelectorAll('style').forEach(function (s) { s.remove(); });
     return tmp.innerHTML;
   }
-  var PRINT_CSS = 'body{margin:0;background:#fff}section.page.t5p{box-sizing:border-box!important;height:286mm!important;page:t5}section.page:last-of-type{page-break-after:auto!important;break-after:auto!important}.df47-rot{width:200mm;height:287mm;position:relative;overflow:hidden;page-break-after:always;break-after:page;margin:0 auto}.df47-rotin{position:absolute;left:0;top:0;width:287mm;height:200mm;transform-origin:top left;transform:translateY(287mm) rotate(-90deg)}.df47-rotin>section.page{page:auto!important;width:287mm!important;height:200mm!important;min-height:200mm!important;margin:0!important;box-shadow:none!important}section.page[data-sv] thead{display:table-header-group}section.page[data-sv] tfoot{display:table-footer-group}section.page[data-sv] tr.uni-rep-h>td,section.page[data-sv] tr.uni-rep-f>td{border:0!important;padding:0!important;background:none!important;overflow:visible!important}section.page[data-sv] tr.uni-rep-f .df46-sig{width:100%;margin-top:4mm}section.page[data-sv] tr.uni-rep-f .df46-sig span{flex:1;min-width:0;text-align:center}section.page[data-sv] tr.uni-rep-f>td{padding-bottom:8mm!important}@page{size:A4 portrait;margin:5mm}@page ls{size:A4 landscape;margin:5mm}section.page.ls{page:ls}@page t5{size:A4 portrait;margin:0}section.page[data-sv] table{table-layout:fixed;width:100%}section.page[data-sv] td,section.page[data-sv] th{overflow-wrap:anywhere;word-break:break-word}';
+  var PRINT_CSS = 'body{margin:0;background:#fff}section.page.t5p{box-sizing:border-box!important;height:286mm!important;page:t5}section.page:last-of-type{page-break-after:auto!important;break-after:auto!important}.df47-rot{width:200mm;height:287mm;position:relative;overflow:hidden;page-break-after:always;break-after:page;margin:0 auto}.df47-rotin{position:absolute;left:0;top:0;width:287mm;height:200mm;transform-origin:top left;transform:translateY(287mm) rotate(-90deg)}.df47-rotin>section.page{page:auto!important;width:287mm!important;height:200mm!important;min-height:200mm!important;margin:0!important;box-shadow:none!important}section.page[data-sv] thead{display:table-header-group}section.page[data-sv] tfoot{display:table-footer-group}section.page[data-sv] tr.uni-rep-h>td,section.page[data-sv] tr.uni-rep-f>td{border:0!important;padding:0!important;background:none!important;overflow:visible!important}section.page[data-sv] tr.uni-rep-f .df46-sig{width:100%;margin-top:4mm}section.page[data-sv] tr.uni-rep-f .df46-sig span{flex:1;min-width:0;text-align:center}section.page[data-sv] tr.uni-rep-f>td{padding-bottom:8mm!important}@page{size:A4 portrait;margin:5mm}@page ls{size:A4 landscape;margin:5mm}section.page.ls{page:ls}@page t5{size:A4 portrait;margin:0}';
   /* Rotation and bottom-anchoring must be decided at the sheet's REAL print
      width: measured in the phone-width preview, a wide landscape sheet looks
      far taller than it is, so it was left unrotated and Android squeezed it
@@ -13429,7 +13429,6 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
     'section.page[data-sv] tfoot{display:table-footer-group}' +
     'section.page[data-sv] tr.uni-rep-h>td,section.page[data-sv] tr.uni-rep-f>td{border:0!important;padding:0!important;background:none!important;overflow:visible!important}' +
     'section.page[data-sv] tr.uni-rep-f .df46-sig{width:100%;margin-top:4mm}section.page[data-sv] tr.uni-rep-f .df46-sig span{flex:1;min-width:0;text-align:center}section.page[data-sv] tr.uni-rep-f>td{padding-bottom:8mm!important}' +
-    'section.page[data-sv] table{table-layout:fixed;width:100%}section.page[data-sv] td,section.page[data-sv] th{overflow-wrap:anywhere;word-break:break-word}' +
     'section.page[data-uni] tr.uni-band td{background:#f3ead2;font-weight:700}' +
     'section.page[data-uni] tr.uni-tot td{font-weight:700;background:#f4f4f4}' +
     '.uni-note{font-size:11.5px;margin:2mm 0}.uni-note:empty{display:none}.uni-sub:empty{display:none}' +
