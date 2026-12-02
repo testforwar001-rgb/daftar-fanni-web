@@ -5755,6 +5755,18 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   function totalsHTML(d) {
     var vd = VD(d), n = docNet(vd);
     var sp = (d.type === 'emp' && !isLump(P())) ? pkSplit(vd) : null;
+    /* ADDITION 30 (مریم ۰۹:۰۶ — «دفترچه درست است»، «اینجا مشکل داره»): جمع‌های روی صفحه از docNet/pkSplit می‌آمدند — خام، بدون ضرایب صورت وضعیت (svCoefs) — و از چاپ (دفترچه‌ها/روکش، svAgg) کمتر نشان می‌دادند (~۵٫۳ میلیارد ریال در صورت‌وضعیت ۲: تجمعی روی صفحه ۱۲۰٬۷۳۳٬۲۵۰٬۴۳۰ در برابر «مبلغ کارکرد تا این تاریخ» در دفترچه‌ها ۱۲۶ میلیارد). حالا جمع‌های صورت‌وضعیت فهرست‌بهایی از svCalc می‌آیند تا عین چاپ باشند؛ ضرایب همیشه اعمال می‌شوند و فقط نمایش با/بدون ضرایب فرق می‌کند (مثل روکش). اگر svCalc در دسترس نباشد، رفتار قبلی برمی‌گردد. docNet/pkSplit دست‌نخورده می‌مانند (تعدیل عمداً با مبلغ خام کار می‌کند). */
+    if (d.type === 'emp' && !isLump(P())) {
+      var a30 = null;
+      try { var _c30 = svCalc(d); a30 = (_c30 && (_c30[S.ver] || _c30.k)) || null; } catch (e) { a30 = null; }
+      if (a30) {
+        var withC30 = svWithCoefs();
+        var gross30 = a30.rawK + a30.rawP, payR30 = gross30 + (a30.coefRows || 0);
+        var verTag30 = (S.ver !== 'k' ? ' <span class="muted">(نسخهٔ ' + E(VERS[S.ver]) + ')</span>' : '');
+        if (!a30.rawP) return 'جمع ناخالص: <b>' + fmtM(gross30) + '</b> ریال &nbsp;|&nbsp; خالص قابل پرداخت: <b>' + (withC30 ? fmtM(a30.payable) : svStack(payR30, a30.payable)) + '</b> ریال' + verTag30;
+        return 'جمع ناخالص: <b>' + fmtM(gross30) + '</b> ریال &nbsp;|&nbsp; جمع کارکرد: <b>' + (withC30 ? fmtM(a30.coefK) : svStack(a30.rawK, a30.coefK)) + '</b> ریال &nbsp;|&nbsp; جمع مصالح پایکار: <b>' + (withC30 ? fmtM(a30.coefP) : svStack(a30.rawP, a30.coefP)) + '</b> ریال' + (a30.pkC !== 1 ? ' <span class="muted">(با ضریب پایکار ' + fmtQ(a30.pkC) + ')</span>' : '') + ' &nbsp;|&nbsp; خالص قابل پرداخت: <b>' + (withC30 ? fmtM(a30.payable) : svStack(payR30, a30.payable)) + '</b> ریال' + verTag30;
+      }
+    }
     if (!sp) return 'جمع ناخالص: <b>' + fmtM(n.total) + '</b> ریال &nbsp;|&nbsp; خالص قابل پرداخت: <b>' + fmtM(n.net) + '</b> ریال' + (d.type === 'emp' && S.ver !== 'k' ? ' <span class="muted">(نسخهٔ ' + E(VERS[S.ver]) + ')</span>' : '');
     return 'جمع ناخالص: <b>' + fmtM(n.total) + '</b> ریال &nbsp;|&nbsp; جمع کارکرد: <b>' + fmtM(sp.netK) + '</b> ریال &nbsp;|&nbsp; جمع مصالح پایکار: <b>' + fmtM(sp.maliP) + '</b> ریال' + (sp.coef !== 1 ? ' <span class="muted">(با ضریب پایکار ' + fmtQ(sp.coef) + ')</span>' : '') + ' &nbsp;|&nbsp; خالص قابل پرداخت: <b>' + fmtM(sp.maliTotal) + '</b> ریال' + (S.ver !== 'k' ? ' <span class="muted">(نسخهٔ ' + E(VERS[S.ver]) + ')</span>' : '');
   }
@@ -5833,6 +5845,13 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     var vd = VD(d);
     var dis = lk ? ' disabled' : '';
     var prev = prevDocOf(b, d), cum = cumNet(b, d);
+    /* ADDITION 30 (مریم ۰۹:۰۶): «تجمعی تا این سند» و «خالص صورت‌وضعیت قبلی» از docNet/cumNet می‌آمدند — خام، بدون ضرایب صورت وضعیت — و از «مبلغ کارکرد تا این تاریخ» در دفترچه‌ها (svCalc.cum، با ضرایب) کمتر بودند. حالا هر دو از svAgg/svCalc می‌آیند تا عین چاپ باشند. فقط صورت‌وضعیت فهرست‌بهایی؛ سرجمع و بقیهٔ سندها دست‌نخورده می‌مانند. */
+    var prevNet30 = null;
+    if (d.type === 'emp' && !isLump(p)) {
+      try { var _c30b = svCalc(d); cum = svWithCoefs() ? _c30b.cum : (_c30b.cumRaw || 0); } catch (e) {}
+      if (prev) { try { prevNet30 = svAgg(prev).payable; } catch (e) { prevNet30 = null; } }
+    }
+    if (prevNet30 == null && prev) prevNet30 = docNet(prev).net;
     var html = head(TYPES[d.type] + ' شماره ' + (d.no || ''), d.type === 'sub' ? ('پیمانکار جزء: ' + (d.party || '')) : '') + '<div class="mb-wrap">';
     html += '<div class="mb-tools"><button class="btn" onclick="SV12.go(\'sv:docs\')">← بازگشت به فهرست اسناد</button>' +
       '<button class="btn" onclick="SV12.printDoc()">🖨 گزارش چاپی</button>' +
@@ -5851,7 +5870,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     html += '<div class="mb-frow"><label>تاریخ <input type="text" value="' + E(d.date || '') + '" onchange="SV12.dF(\'date\',this)"' + dis + '></label>' +
       '<label>موضوع <input type="text" value="' + E(d.subject || '') + '" onchange="SV12.dF(\'subject\',this)"' + dis + '></label>' +
       '<label>شماره <input type="text" value="' + E(d.no || '') + '" onchange="SV12.dF(\'no\',this)"' + dis + '></label></div>';
-    html += '<div class="mb-info"><span>صورت‌وضعیت قبلی: <b>' + (prev ? 'شماره ' + E(prev.no) + ' — خالص ' + fmtM(docNet(prev).net) + ' ریال' : '—') + '</b></span><span>تجمعی تا این سند: <b>' + fmtM(cum) + ' ریال</b></span><span id="svTotals">' + totalsHTML(d) + '</span></div>';
+    html += '<div class="mb-info"><span>صورت‌وضعیت قبلی: <b>' + (prev ? 'شماره ' + E(prev.no) + ' — خالص ' + fmtM(prevNet30) + ' ریال' : '—') + '</b></span><span>تجمعی تا این سند: <b>' + fmtM(cum) + ' ریال</b></span><span id="svTotals">' + totalsHTML(d) + '</span></div>';
     if (d.type === 'emp' && isLump(p)) html += lumpGridHTML(d, p, vd, dis, lk);
     else html += rowsGridHTML(d, vd, dis);
     html += snapTableHTML(d, vd, dis);
