@@ -1,5 +1,5 @@
 /* دفتر فنی — service worker: صفحه network-first (همیشه آخرین نسخه، آفلاین از کش)، فونت CDN کش می‌شود */
-const V = 'df-final101';
+const V = 'df-final102';
 const CORE = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE).catch(() => {})).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

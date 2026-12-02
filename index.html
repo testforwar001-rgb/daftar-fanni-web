@@ -3263,7 +3263,7 @@ async function syncReq(method,body,rev){const c=syncCfg();if(!c.url)throw new Er
  const r=await fetch(c.url.replace(/\/$/,'')+'/api/state',{method,headers:h,body:body?JSON.stringify(body):undefined});let j={};try{j=await r.json()}catch(e){}return{status:r.status,j}}
 let _syncBusy=false;
 async function syncNow(silent){if(_syncBusy)return;if(!can('projects','manage')&&db.sec.enabled&&!(secUser()&&secUser().admin))return secDeny();_syncBusy=true;const set=t=>{syncSet({last:t,lastAt:new Date().toISOString()});if(page==='settings')render()};
- try{for(let i=0;i<3;i++){const g=await syncReq('GET');if(g.status===401)throw new Error('توکن نادرست است.');if(g.status!==200)throw new Error('پاسخ نامعتبر سرور ('+g.status+')');
+ try{{const u0=(syncCfg().url||'').trim();if(/api\.github\.com/.test(u0)&&u0.indexOf('/contents/')<0)throw new Error('نشانی GitHub باید به شکل https://api.github.com/repos/<کاربر>/<مخزن>/contents/<نام‌فایل>.json باشد (بخش /contents/… ناقص است).')}for(let i=0;i<3;i++){const g=await syncReq('GET');if(g.status===401)throw new Error('توکن نادرست است.');if(g.status!==200)throw new Error('پاسخ نامعتبر سرور ('+g.status+')');
    const conf=[];let merged=JSON.parse(JSON.stringify(db));if(g.j.db){merged=mergeDb(db,g.j.db,conf);}
    try{if(typeof AN!=='undefined'&&AN&&typeof anSave==='function')anSave(true)}catch(e){}
    const ext={an:{}};let anChanged=0;const anConf=[];
@@ -3280,7 +3280,7 @@ async function syncNow(silent){if(_syncBusy)return;if(!can('projects','manage')&
     set('موفق — نسخه‌ی سرور '+p.j.rev+fsT+(conf.length?' — '+conf.length+' تعارض (نسخه‌ی جدیدتر برنده شد)':''));if(!silent)toast('همگام‌سازی انجام شد'+(conf.length?' — '+faR(conf.length)+' تعارض ثبت شد.':'.'));render();return}
    if(p.status!==409)throw new Error('خطا در ارسال ('+p.status+')')}
   throw new Error('به‌دلیل تغییرات هم‌زمان، پس از چند تلاش ادغام نشد؛ دوباره امتحان کنید.')}
- catch(e){syncSet({dirty:true});set('ناموفق: '+(e.message==='Failed to fetch'?'سرور در دسترس نیست (حالت آفلاین؛ تغییرات محلی حفظ شده‌اند)':e.message));if(!silent)toast('همگام‌سازی ناموفق: '+e.message,1)}finally{_syncBusy=false}}
+ catch(e){syncSet({dirty:true});set('ناموفق: '+(e.message==='Failed to fetch'?(/api\.github\.com/.test(syncCfg().url||'')?'اتصال به GitHub برقرار نشد — اینترنت/فیلترشکن را بررسی کنید و دوباره بزنید (تغییرات محلی حفظ شده‌اند)':'سرور در دسترس نیست (حالت آفلاین؛ تغییرات محلی حفظ شده‌اند)'):e.message));if(!silent)toast('همگام‌سازی ناموفق: '+e.message,1)}finally{_syncBusy=false}}
 /* اطلاع از تغییرات دستگاه/کاربر دیگر + تعارض (دو نفر روی یک مورد) با پرسش از کاربر */
 const _cfName=r=>{r=r||{};return String(r.name||r.title||r.subject||r.code||r.no||r.id||'')};
 function _cfArr(path){let o=db;const ks=path.split('.');for(const k of ks){if(o==null)return null;o=o[k]}return Array.isArray(o)?o:null}
