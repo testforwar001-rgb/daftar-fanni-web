@@ -3891,7 +3891,7 @@ table.mb-grid .op-in{min-width:150px}
    داده‌ها در db.mb[contractId] می‌نشینند تا با همگام‌سازی گیت‌هاب جابه‌جا شوند. */
 (function () {
   'use strict';
-  var MB = { q: '', fasl: '', sec: '', fj: '', starOnly: false, estQ: '', cols: null, pendingCode: '', pendingStarCode: '', bankFilter: '', selId: '', estSel: '', sugFirst: '', focusOp: false };
+  var MB = { q: '', fasl: '', sec: '', fj: '', starOnly: false, estQ: '', cols: null, pendingCode: '', pendingStarCode: '', bankFilter: '', selId: '', sel: {}, estSel: '', sugFirst: '', focusOp: false };
   try { MB.cols = JSON.parse(localStorage.getItem('df_mb_cols') || 'null'); } catch (e) {}
   if (!MB.cols) MB.cols = { N: 1, X: 1, Y: 1, Z: 1, W: 1, formula: 1, sec: 1, note: 1 };
 
@@ -4126,6 +4126,11 @@ table.mb-grid .op-in{min-width:150px}
     d.rows.forEach(function (r) { if (r.op == null) r.op = ''; });
     if (!selMetreRow() && d.rows.length) MB.selId = d.rows[0].id;
     var rows = metreRowsFiltered();
+    /* ADDITION 49: انتخاب داده‌محور ردیف‌های متره (MB.sel) — شناسه‌های جاافتاده (ردیف حذف‌شده / پروژهٔ دیگر) هرس می‌شوند؛ _allSel وضعیت تیک سرستون است. */
+    MB.sel = MB.sel || {};
+    var _allIds = {}; d.rows.forEach(function (r) { _allIds[r.id] = 1; });
+    Object.keys(MB.sel).forEach(function (id) { if (!_allIds[id]) delete MB.sel[id]; });
+    var _allSel = d.rows.length > 0 && d.rows.every(function (r) { return MB.sel[r.id]; });
     var fasls = {}; d.rows.forEach(function (r) { var f = faslOf(r.code); if (f) fasls[f] = 1; });
     Object.keys(BANK_RESH).forEach(function (k) { ((db.mod || {})[k] || []).forEach(function (r) { var f = faslOf(r.code); if (f) fasls[f] = 1; }); });
     var cols = MB.cols;
@@ -4133,7 +4138,7 @@ table.mb-grid .op-in{min-width:150px}
     var rowTr = function (r, i) {
       var missing = meterMissing(r), res = evalRow(r);
       return '<tr data-rid="' + r.id + '"' + (r.id === MB.selId ? ' class="sel"' : '') + ' onclick="MB10.mSelRow(\'' + r.id + '\')">' +
-        '<td><input type="checkbox" class="mb-sel" data-id="' + r.id + '" onchange="MB10.mCountSel()"></td>' +
+        '<td><input type="checkbox" class="mb-sel" data-id="' + r.id + '"' + (MB.sel && MB.sel[r.id] ? ' checked' : '') + ' onchange="MB10.mTogSel(\'' + r.id + '\',this)"></td>' +
         '<td>' + (i + 1) + '</td>' +
         '<td><input type="text" class="code-in" value="' + E(r.code) + '" onchange="MB10.mF(\'' + r.id + '\',\'code\',this)"></td>' +
         '<td><select onchange="MB10.mF(\'' + r.id + '\',\'fj\',this)">' + ['ف', 'ج', '*'].map(function (x) { return '<option ' + ((r.fj || 'ف') === x ? 'selected' : '') + '>' + x + '</option>'; }).join('') + '</select></td>' +
@@ -4203,7 +4208,7 @@ table.mb-grid .op-in{min-width:150px}
       '<label>ف/ج <select onchange="MB10.mSetF(\'fj\',this.value)"><option value="">همه</option>' + ['ف', 'ج', '*'].map(function (x) { return '<option ' + (MB.fj === x ? 'selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
       '<label><input type="checkbox" ' + (MB.starOnly ? 'checked' : '') + ' onchange="MB10.mSetF(\'starOnly\',this.checked)"> فقط ستاره‌دارها</label>' +
       '</div>' +
-      '<div class="mb-scroll"><table class="mb-grid"><thead><tr><th><input type="checkbox" onchange="MB10.mSelAll(this)"></th><th>ردیف</th><th>شماره ردیف</th><th>ف/ج</th><th>شرح عملیات</th><th>مرتبط</th>' +
+      '<div class="mb-scroll"><table class="mb-grid"><thead><tr><th><input type="checkbox" id="mbSelAllHd"' + (_allSel ? ' checked' : '') + ' onchange="MB10.mSelAll(this)"></th><th>ردیف</th><th>شماره ردیف</th><th>ف/ج</th><th>شرح عملیات</th><th>مرتبط</th>' +
       (cols.N ? '<th>تعداد (N)</th>' : '') + (cols.X ? '<th>طول (X)</th>' : '') + (cols.Y ? '<th>عرض (Y)</th>' : '') + (cols.Z ? '<th>ارتفاع (Z)</th>' : '') + (cols.W ? '<th>وزن/ضریب (W)</th>' : '') + '<th>نوع متره</th>' + (cols.formula ? '<th>فرمول</th>' : '') +
       '<th>حاصل</th><th>واحد</th>' + (cols.sec ? '<th>بخش</th>' : '') + (cols.note ? '<th>ملاحظات</th>' : '') + '<th></th></tr></thead><tbody id="mbGridBody">' +
       (firstTrs || '<tr><td colspan="20" style="text-align:center;padding:1rem" class="muted">هنوز ردیفی نیست — شماره ردیف را بالا بنویسید یا از فهرست‌بها انتخاب کنید.</td></tr>') +
@@ -4211,7 +4216,7 @@ table.mb-grid .op-in{min-width:150px}
       (chunked ? '<div id="mbMore" class="muted" style="text-align:center;padding:.45rem">در حال بارگذاری ردیف‌ها…</div>' : '') +
       '<div class="mb-status"><span>تعداد ردیف‌ها: <b>' + fmtQ(d.rows.length) + '</b></span>' +
       '<span>نمایش: <b>' + fmtQ(rows.length) + '</b></span>' +
-      '<span>انتخاب شده: <b id="mbStSel">۰</b></span>' +
+      '<span>انتخاب شده: <b id="mbStSel">' + fmtQ(Object.keys(MB.sel).length) + '</b></span>' +
       '<span>مقدار ردیف در برآورد: <b id="mbStEst">' + fmtQ(selR ? aggQtyFor(selR.code, selR.fj, '', false) : 0) + '</b></span>' +
       '<span>مقدار ردیف در بخش برآورد: <b id="mbStSec">' + fmtQ(selR ? aggQtyFor(selR.code, selR.fj, selR.sec, true) : 0) + '</b></span>' +
       '<span style="flex:1"></span>' +
@@ -4229,6 +4234,7 @@ table.mb-grid .op-in{min-width:150px}
         if (MB._rseq !== _rseq) return;
         var tb = document.getElementById('mbGridBody'); if (!tb) return;
         tb.insertAdjacentHTML('beforeend', allTrs.slice(_idx, _idx + 300).join(''));
+        syncMbSelBoxes();
         _idx += 300;
         if (_idx < allTrs.length) setTimeout(_step, 20);
         else { var mm = document.getElementById('mbMore'); if (mm) mm.remove(); }
@@ -4266,12 +4272,17 @@ table.mb-grid .op-in{min-width:150px}
   G.mDup = function (id) { var d = D(); if (!d) return; var i = d.rows.findIndex(function (x) { return x.id === id; }); if (i < 0) return; var c = JSON.parse(JSON.stringify(d.rows[i])); c.id = nid('mbr'); d.rows.splice(i + 1, 0, c); SV(); metrePage(); };
   G.mIns = function (id) { var d = D(); if (!d) return; var i = d.rows.findIndex(function (x) { return x.id === id; }); if (i < 0) return; d.rows.splice(i + 1, 0, { id: nid('mbr'), code: '', desc: '', unit: '', fj: 'ف', op: '', sec: d.rows[i].sec || '', N: '', X: '', Y: '', Z: '', W: '', formulaType: 'count', formula: 'N', note: '' }); SV(); metrePage(); };
   G.mMj = function (id) { var d = D(); if (!d) return; var r = d.rows.find(function (x) { return x.id === id; }); if (!r) return; r.mj = !r.mj; SV(); metrePage(); };
-  G.mSelAll = function (chk) { document.querySelectorAll('.mb-sel').forEach(function (c) { c.checked = chk.checked; }); };
+  /* ADDITION 49: حذف گروهی مترهٔ برآورد — انتخاب داده‌محور (MB.sel) است تا با بیش از ۲۰۰ ردیف (رندر تکه‌ای) هم همهٔ ردیف‌ها انتخاب/حذف شوند؛ با تأییدیه. */
   G.mDelSel = function () {
-    var d = D(); if (!d) return; var ids = {};
-    document.querySelectorAll('.mb-sel:checked').forEach(function (c) { ids[c.dataset.id] = 1; });
-    if (!Object.keys(ids).length) { T('ردیفی انتخاب نشده است.', 1); return; }
-    d.rows = d.rows.filter(function (x) { return !ids[x.id]; }); SV(); metrePage(); T('ردیف‌های انتخاب‌شده حذف شدند.');
+    var d = D(); if (!d) return; MB.sel = MB.sel || {};
+    var ids = Object.keys(MB.sel).filter(function (id) { return d.rows.some(function (x) { return x.id === id; }); });
+    if (!ids.length) { T('ردیفی انتخاب نشده است.', 1); return; }
+    askYesNo('حذف ردیف‌ها', fmtQ(ids.length) + ' ردیف انتخاب‌شده حذف شود؟').then(function (ok) {
+      if (!ok) return;
+      var del = {}; ids.forEach(function (id) { del[id] = 1; });
+      d.rows = d.rows.filter(function (x) { return !del[x.id]; });
+      MB.sel = {}; SV(); metrePage(); T('ردیف‌های انتخاب‌شده حذف شدند.');
+    });
   };
   G.mSetF = function (k, v) { MB[k] = v; metrePage(); };
   var _qT = null;
@@ -5017,11 +5028,15 @@ table.mb-grid .op-in{min-width:150px}
     var e1 = document.getElementById('mbStEst'); if (e1) e1.textContent = fmtQ(aggQtyFor(r.code, r.fj, '', false));
     var e2 = document.getElementById('mbStSec'); if (e2) e2.textContent = fmtQ(aggQtyFor(r.code, r.fj, r.sec, true));
   };
+  /* ADDITION 49: انتخاب داده‌محور ردیف‌های مترهٔ برآورد (MB.sel) — شمارنده و تیک سرستون از مجموعهٔ انتخاب می‌خوانند، نه از DOM. */
+  function syncMbSelBoxes() { MB.sel = MB.sel || {}; document.querySelectorAll('.mb-sel').forEach(function (c) { c.checked = !!MB.sel[c.dataset.id]; }); }
   G.mCountSel = function () {
-    var n = document.querySelectorAll('.mb-sel:checked').length;
-    var el = document.getElementById('mbStSel'); if (el) el.textContent = fmtQ(n);
+    MB.sel = MB.sel || {};
+    var el = document.getElementById('mbStSel'); if (el) el.textContent = fmtQ(Object.keys(MB.sel).length);
+    var hd = document.getElementById('mbSelAllHd'); if (hd) { var d = D(); hd.checked = !!(d && d.rows.length && d.rows.every(function (r) { return MB.sel[r.id]; })); }
   };
-  G.mSelAll = function (chk) { document.querySelectorAll('.mb-sel').forEach(function (c) { c.checked = chk.checked; }); G.mCountSel(); };
+  G.mTogSel = function (id, el) { MB.sel = MB.sel || {}; if (el.checked) MB.sel[id] = 1; else delete MB.sel[id]; G.mCountSel(); };
+  G.mSelAll = function (chk) { var d = D(); if (!d) return; MB.sel = MB.sel || {}; if (chk.checked) d.rows.forEach(function (r) { MB.sel[r.id] = 1; }); else MB.sel = {}; syncMbSelBoxes(); G.mCountSel(); };
   G.mRecalc = function () { metrePage(); T('حاصل‌ها دوباره محاسبه شدند.'); };
   G.mSave = function () { SV(); T('ثبت شد.'); };
   G.mCancel = function () { metrePage(); };
@@ -6057,7 +6072,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     }
     function rowHtml(r, dispNo) {
       var sn = (vd.snap || {})[r.code] || {};
-      return '<tr' + (r.pk ? ' class="sv-pkrow"' : '') + '><td>' + (lk ? '' : '<input type="checkbox" class="sv-sel" title="انتخاب برای کپی"' + (S.sel && S.sel[r.id] ? ' checked' : '') + ' onchange="SV12.selRow(\'' + r.id + '\',this)"> ') + fmtQ(dispNo) + '</td>' +
+      return '<tr' + (r.pk ? ' class="sv-pkrow"' : '') + '><td>' + (lk ? '' : '<input type="checkbox" class="sv-sel" title="انتخاب برای کپی / حذف"' + (S.sel && S.sel[r.id] ? ' checked' : '') + ' onchange="SV12.selRow(\'' + r.id + '\',this)"> ') + fmtQ(dispNo) + '</td>' +
         '<td><input type="text" class="code-in" value="' + E(r.code || '') + '" onchange="SV12.rCode(\'' + r.id + '\',this)"' + dis + ' placeholder="کد فهرست‌بها">' +
         (r.from && !r.from.haml ? '<div class="muted" style="font-size:.72rem">منتقل از صورت‌جلسه احجام ' + E(r.from.docNo || '') + '</div>' : '') + '</td>' +
         '<td><div class="sv-item-desc" style="min-width:220px;white-space:normal;line-height:1.7">' + E(sn.desc || '') + '</div></td>' +
@@ -6124,6 +6139,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       (lk ? '' : '<div class="mb-tools"><button class="btn" onclick="SV12.rAdd()">＋ ردیف جدید</button>' +
         '<button class="btn" onclick="SV12.selAll(true)">☑ انتخاب همه</button><button class="btn" onclick="SV12.selAll(false)">☐ برداشتن انتخاب</button>' +
         '<button class="btn" onclick="SV12.rCopy()">📋 کپی ردیف‌های انتخاب‌شده</button>' +
+        '<button class="btn danger" onclick="SV12.rDelSel()">🗑 حذف انتخاب‌شده‌ها</button>' +
         '<button class="btn" onclick="SV12.rPaste()">📥 چسباندن' + (S.clip && S.clip.rows && S.clip.rows.length ? ' (' + fmtQ(S.clip.rows.length) + ' ردیف)' : '') + '</button></div>');
   }
   function lumpGridHTML(d, p, vd, dis, lk) {
@@ -6337,6 +6353,19 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     T(fmtQ(S.clip.rows.length) + ' ردیف چسبانده شد' + (newCode ? ' با شماره ردیف ' + newCode : '') + '.' + (warn.length ? ' کد در بانک پیدا نشد: ' + warn.join('، ') : ''), warn.length ? 1 : 0);
   };
   G.rDel = function (id) { var d = curDoc(); if (!d || locked(d)) return; var vd = VD(d); vd.rows = vd.rows.filter(function (x) { return x.id !== id; }); SV(); docPage(); };
+  /* ADDITION 49: حذف گروهی ریز مترهٔ صورت‌وضعیت — ردیف‌های انتخاب‌شده (S.sel) فقط از نسخهٔ جاری حذف می‌شوند؛ با تأییدیه. */
+  G.rDelSel = function () {
+    var d = curDoc(); if (!d || locked(d)) return; var vd = VD(d);
+    var ids = S.sel || {}, rows = (vd.rows || []).filter(function (r) { return ids[r.id]; });
+    if (!rows.length) { T('ابتدا ردیف‌ها را با تیک کنار شماره ردیف انتخاب کنید.', 1); return; }
+    askYN('حذف ردیف‌ها', fmtQ(rows.length) + ' ردیف انتخاب‌شده از نسخهٔ ' + VERS[S.ver] + ' حذف شود؟').then(function (ok) {
+      if (!ok) return;
+      var del = {}; rows.forEach(function (r) { del[r.id] = 1; });
+      vd.rows = vd.rows.filter(function (x) { return !del[x.id]; });
+      S.sel = {}; d.updated = Date.now(); SV(); docPage();
+      T(fmtQ(rows.length) + ' ردیف حذف شد.');
+    });
+  };
   /* نوع ردیف: کارکرد (پیش‌فرض) یا مصالح پایکار (f.pk=1) — گروه‌بندی ریز متره با تغییر پرچم عوض می‌شود، پس صفحه تازه می‌شود */
   G.rPk = function (id, el) { var d = curDoc(); if (!d || locked(d)) return; var vd = VD(d); var r = vd.rows.find(function (x) { return x.id === id; }); if (!r) return;
     if (el.value === '1') r.pk = 1; else delete r.pk; d.updated = Date.now(); SV(); docPage(); };
