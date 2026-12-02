@@ -5249,26 +5249,74 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   /* chapCalc: مبالغ فصل‌ها (کارکرد) + مبالغ پایکارِ مسیریافته به فصل مرتبط + پایکارِ حل‌نشده.
      ADDITION 34 (مریم ۱۰:۰۴-۱۰:۰۶ — «جمع فصول تعدیل با فصول صورت وضعیت باید یکی باشه»، «ضرایب پیمان در تعدیل باید محاسبه بشن»):
      مبالغ فصل‌ها از این پس با ضرایب صورت وضعیت حساب می‌شوند — ضریب هر کد از svCoefOf (همان ضریبی که در چاپ صورت وضعیت به کار می‌رود) و ضریب پایکار برای ردیف‌های پایکار — پس جمع فصل‌های تعدیل برابر جمع فصل‌های صورت وضعیت (payable همان سند و همان نسخه) می‌شود.
-     مسیریابی عین قبل است و عوض نشده: پایکار (ردیف pk یا فصل ۴۱) به فصل مرتبط (r.pkCh، وگرنه pkDefaultDest برای ۴۱) می‌رود؛ فصل ۴۱ در تعدیل گروه ندارد و پایکارِ بدون فصل مرتبط در pkUn می‌ماند تا در تعدیل نیاید؛ ردیف کارکردِ متصل به پایکارِ قبلی (pkFrom) جداگانه ردیابی می‌شود؛ ردیف مترمکعب‌کیلومتر به فصل ۲۸ می‌رود.
+     مسیریابی: پایکار (ردیف pk یا فصل ۴۱) به فصل مرتبط می‌رود — اول r.pkCh همان ردیف، بعد pkCh همان کد در نسخهٔ مرجع یا نسخه‌های دیگر (ADDITION 36: فصل مرتبط ویژگیِ خودِ مصالح است، نه نسخه)؛ اگر هیچ‌جا pkCh نباشد، فصل ۴۱ به pkUn می‌رود (حل‌نشده، در تعدیل نمی‌آید) و ردیف pk غیر۴۱ به فصل خودش می‌رود؛ پیش‌فرضِ سیمان/شن/ماسه → فصل ۰۸ حذف شد (ADDITION 36) و فصل ۰۸ِ ساختگی دیگر ساخته نمی‌شود. فصل ۴۱ در تعدیل گروه ندارد؛ ردیف کارکردِ متصل به پایکارِ قبلی (pkFrom) جداگانه ردیابی می‌شود؛ ردیف مترمکعب‌کیلومتر به فصل ۲۸ می‌رود.
      کسورات خود سند (vd.coef) مثل قبل به‌تناسب روی فصل‌ها پخش می‌شود تا جمع دقیقاً برابر payable شود؛ برای دادهٔ مریم صفر است. */
   /* فصل مؤثر در تعدیل: قاعدهٔ بخشنامه (بند ۷ بخشنامه شاخص نیمه اول ۱۳۹۹، تکرار در بند ۵ بخشنامه ۵۱۵۲۴۰) — ملاک «واحد» ردیف است:
      هر ردیف پایه با واحد «مترمکعب‌کیلومتر» در فصلی غیر از فصل حمل، در تعدیل با شاخص فصل حمل (۲۸) همان رشته حساب می‌شود
      (در ابنیه: ۰۳۰۷۰۳ تا ۰۳۰۷۰۵ مترمکعب‌کیلومترند و به ۲۸ می‌روند؛ ۰۳۰۷۰۱/۰۳۰۷۰۲ مترمکعب‌اند و در فصل ۳ می‌مانند) */
   function effCh(ii, code) { if (ii.ch !== '28' && String(ii.f.unit || '').replace(/[\s\-‌]/g, '') === 'مترمکعبکیلومتر') return '28'; return ii.ch; }
-  /* پیش‌فرض فصل مرتبط برای ردیف‌های فصل ۴۱ (تبصرهٔ ۱ بند ۲-۱-۳ دستورالعمل ۱۰۱/۱۷۳۰۷۳): سیمان، شن و ماسهٔ پایکار
-     با شاخص فصل «بتن درجا» (۰۸ ابنیه) تعدیل می‌شوند — فقط پیش‌پرکن است؛ pkCh کاربر همیشه مقدم است */
-  function pkDefaultDest(sn) { return /سیمان|شن|ماسه/.test((sn && sn.desc) || '') ? '08' : null; }
+  /* ADDITION 36 (مریم ۱۰:۳۸-۱۰:۴۷ — «فصل 8 در صورت وضعیت ندارم اینجا امده»، «فصل 41 در فصول 1-28 لحاظ نشده»، «باید مصالح پایکار هم لاحظ بشه»):
+     پیش‌فرضِ سیمان/شن/ماسه → فصل ۰۸ حذف شد — فصل مرتبط فقط از تطبیق مصالح پایکار (pkCh) می‌آید؛ اگر هیچ‌جا pkCh نباشد،
+     ردیف فصل ۴۱ به pkUn می‌رود (حل‌نشده، در تعدیل نمی‌آید و در هشدار صفحهٔ تعدیل نشان داده می‌شود) تا فصل ۰۸ِ ساختگی ساخته نشود.
+     این تابع برای سازگاریِ تست‌ها نگه داشته شده و همیشه null برمی‌گرداند (پیش‌فرضی نیست). */
+  /* ADDITION 38 — جدول پیش‌فرض تطبیق مصالح پایکار (فایل 1404-45b2230c.xlsx، برگه «فهرست یکپارچه»):
+     فصل مرتبطِ پیش‌فرضِ هر کد مصالح فصل ۴۱، به‌ازای کد ۸رقمی (پیشوند رشته در خود کد است: ۱۱ ابنیه، ۱۲ مکانیک، ۱۳ برق).
+     ۶۱ ردیف (۴۶ ابنیه + ۱۵ مکانیک)؛ ۳ کد برق (13410101/13410201/13410301 → فصل ۴۱) پیوند پیش‌فرض ندارند و در جدول نیستند.
+     فصل‌های ابنیه «پیشنهادی»‌اند و هنوز با جدول رسمی شاخص تعدیل ۱۴۰۴ راستی‌آزمایی نشده‌اند (برگهٔ «راهنما»).
+     این جدول در دو جا تکرار شده — اینجا (برای tatbighForm و adjWarnings) و داخل chapCalc (آزمون‌ها chapCalc را جدا می‌خوانند)؛
+     هر تغییر را در هر دو جا اعمال کنید. اولویت: r.pkCh (ردیف) > پیوند دستی b.pkChLinks > pkChFb (میان‌نسخه‌ای) > جدول پیش‌فرض > pkDefaultDest (null). */
+  var PKCH_TABLE38 = {
+    '11410202': '08', '11410203': '08', '11410204': '04', '11410205': '26', '11410206': '26', '11410301': '04', '11410302': '04', '11410303': '04',
+    '11410305': '04', '11410501': '08', '11410502': '08', '11410508': '18', '11410601': '18', '11410602': '18', '11410603': '11', '11410701': '11',
+    '11410702': '11', '11410703': '11', '11410801': '11', '11410802': '11', '11410804': '10', '11410901': '09', '11410902': '09', '11410903': '09',
+    '11410904': '16', '11410905': '16', '11410906': '16', '11410907': '09', '11410908': '09', '11411001': '07', '11411002': '07', '11411003': '07',
+    '11411004': '07', '11411101': '16', '11411202': '16', '11411303': '16', '11411304': '16', '11411405': '17', '11411406': '17', '11411902': '05',
+    '11412002': '05', '11412401': '13', '11412801': '08', '11412901': '13', '11413101': '25', '11413102': '25', '12410101': '01', '12410201': '01',
+    '12410301': '01', '12410401': '02', '12410402': '02', '12410601': '03', '12410602': '03', '12410901': '05', '12411001': '05', '12411101': '06',
+    '12411301': '17', '12411401': '17', '12411501': '19', '12411601': '25', '12411602': '25'
+  };
+  /* کد ۶رقمی (فقط در دادهٔ آنالیز) را با پیشوند رشته به ۸رقمی تبدیل می‌کند؛ کد ۸رقمی همان‌طور که هست برمی‌گردد. */
+  function pkChNorm38(code, bank) { var c = String(code == null ? '' : code).trim(); if (c.length === 6) return (bank === 'mech' ? '12' : (bank === 'elec' ? '13' : '11')) + c; return c; }
+  function pkChTable38(code, bank) { return PKCH_TABLE38[pkChNorm38(code, bank)] || null; }
+  /* فصل مرتبط را به رشتهٔ دورقمی نرمال می‌کند؛ نامعتبر (خالی، غیرعدد، خارج ۱–۹۹، یا ۴۱) → null. num ارقام فارسی را هم می‌خواند. */
+  function pkChNormCh38(v) { var s = String(v == null ? '' : v).trim(); if (!s) return null; var n = Math.floor(num(s)); if (!isFinite(n) || n < 1 || n > 99 || n === 41) return null; return (n < 10 ? '0' : '') + n; }
+  /* پیوند دستیِ کاربر برای یک کد (b.pkChLinks با کلید کد ۸رقمی)؛ نامعتبر/خالی → null. */
+  function pkChLink38(bk, code, bank) { var m = null; try { m = bk ? bk.pkChLinks : null; } catch (e) { m = null; } if (!m) return null; return pkChNormCh38(m[pkChNorm38(code, bank)]); }
+  function pkDefaultDest(sn) { return null; }
   function chapCalc(d, refD) {
     var snap = d.snap || {}, info = {};
     function inf(code) { if (!info[code]) { var f = snap[code] || {}; var bk = f.bank || 'abn'; info[code] = { f: f, bk: bk, ch: bk === 'lump' ? '' : chOf(bk, code), lump: f.bank === 'lump', fj: null, secs: {} }; } return info[code]; }
     var pkC = 1; try { pkC = pkCoefOf(B()); } catch (e) { pkC = 1; }
     function facK(code) { var ii = inf(code); try { return svCoefOf(code, ii.fj || 'ف', svIsStar(code), ii.secs, ii.bk, false).factor; } catch (e) { return 1; } }
     function facP(code) { var ii = inf(code); try { return svCoefOf(code, ii.fj || 'ف', svIsStar(code), ii.secs, ii.bk, true).factor; } catch (e) { return 1; } }
+    /* ADDITION 36 — نگاشت pkCh میان‌نسخه‌ای: فصل مرتبطِ یک کد (مصالح) در هر نسخه‌ای که تعیین شده باشد، برای همهٔ نسخه‌ها معتبر است
+       (اولویت: نسخهٔ مرجع، بعد پیمانکار، بعد مشاور؛ ردیف‌های نسخهٔ جاری در نگاشت نمی‌آیند — pkCh همان ردیف مقدم است). */
+    /* ADDITION 38 — جدول پیش‌فرض تطبیق + پیوند دستی؛ کپیِ محلیِ PKCH_TABLE38 (آزمون‌ها chapCalc را جدا می‌خوانند)؛
+       هر تغییر جدول را در هر دو جا اعمال کنید. کلید نگاشت میان‌نسخه‌ای هم کد ۸رقمیِ نرمال‌شده است تا کدهای ۶رقمیِ تکراریِ بین رشته‌ها (مثلاً 410101) قاطی نشوند. */
+    var PKCH_TABLE = {
+      '11410202': '08', '11410203': '08', '11410204': '04', '11410205': '26', '11410206': '26', '11410301': '04', '11410302': '04', '11410303': '04',
+      '11410305': '04', '11410501': '08', '11410502': '08', '11410508': '18', '11410601': '18', '11410602': '18', '11410603': '11', '11410701': '11',
+      '11410702': '11', '11410703': '11', '11410801': '11', '11410802': '11', '11410804': '10', '11410901': '09', '11410902': '09', '11410903': '09',
+      '11410904': '16', '11410905': '16', '11410906': '16', '11410907': '09', '11410908': '09', '11411001': '07', '11411002': '07', '11411003': '07',
+      '11411004': '07', '11411101': '16', '11411202': '16', '11411303': '16', '11411304': '16', '11411405': '17', '11411406': '17', '11411902': '05',
+      '11412002': '05', '11412401': '13', '11412801': '08', '11412901': '13', '11413101': '25', '11413102': '25', '12410101': '01', '12410201': '01',
+      '12410301': '01', '12410401': '02', '12410402': '02', '12410601': '03', '12410602': '03', '12410901': '05', '12411001': '05', '12411101': '06',
+      '12411301': '17', '12411401': '17', '12411501': '19', '12411601': '25', '12411602': '25'
+    };
+    function pkChNorm(code, bank) { var c = String(code == null ? '' : code).trim(); if (c.length === 6) return (bank === 'mech' ? '12' : (bank === 'elec' ? '13' : '11')) + c; return c; }
+    function pkChTable(code, bank) { return PKCH_TABLE[pkChNorm(code, bank)] || null; }
+    function pkChLink(code, bank) { var m = null; try { var bb = B(); m = bb ? bb.pkChLinks : null; } catch (e) { m = null; } if (!m) return null; var v = m[pkChNorm(code, bank)]; if (v == null || v === '') return null; var n = Math.floor(num(String(v).trim())); if (!isFinite(n) || n < 1 || n > 99 || n === 41) return null; return (n < 10 ? '0' : '') + n; }
+    var pkChMap = {};
+    function pkChKey(code, snp) { var c = String(code == null ? '' : code).trim(); if (c.length !== 6) return c; var f = (snp || snap)[c] || {}; return (f.bank === 'mech' ? '12' : (f.bank === 'elec' ? '13' : '11')) + c; }
+    function scanPkCh(rows, snp) { if (!rows || rows === d.rows) return; (rows || []).forEach(function (r0) { if (r0.code && r0.pkCh) { var k0 = pkChKey(r0.code, snp); if (!pkChMap[k0]) pkChMap[k0] = String(r0.pkCh); } }); }
+    if (refD && refD !== d) scanPkCh(refD.rows, refD.snap);
+    if (d.v) { scanPkCh(d.v.p && d.v.p.rows, d.v.p && d.v.p.snap); scanPkCh(d.v.m && d.v.m.rows, d.v.m && d.v.m.snap); }
+    function pkChFb(code) { return pkChMap[pkChKey(code, snap)] || null; }
     var mq = {}, pq = {}, uq = {}, lq = {};
     (d.rows || []).forEach(function (r) { if (!r.code) return; var ii = inf(r.code); if (ii.lump) return; var q = partial(r); if (!q) return;
       if (r.fj && !ii.fj) ii.fj = r.fj;
       if (r.sec) ii.secs[r.sec] = 1;
-      if (r.pk || ii.ch === '41') { var dest = r.pkCh ? String(r.pkCh) : (ii.ch === '41' ? pkDefaultDest(ii.f) : effCh(ii, r.code));
+      if (r.pk || ii.ch === '41') { var dest = r.pkCh ? String(r.pkCh) : (pkChLink(r.code, ii.bk) || pkChFb(r.code) || (ii.ch === '41' ? (pkChTable(r.code, ii.bk) || pkDefaultDest(ii.f)) : effCh(ii, r.code)));
         if (dest && dest !== '41') { var pk2 = ii.bk + '|' + dest + '|' + r.code; pq[pk2] = r6((pq[pk2] || 0) + q); }
         else { var uk = ii.bk + '|' + r.code; uq[uk] = r6((uq[uk] || 0) + q); } }
       else { mq[r.code] = r6((mq[r.code] || 0) + q);
@@ -5296,7 +5344,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
         var ii = inf(code), dest = null, rr = null, ri;
         for (ri = 0; ri < (refD.rows || []).length; ri++) { var r0 = refD.rows[ri]; if (String(r0.code).trim() === code && r0.pk) { rr = r0; break; } }
         if (rr && rr.pkCh) dest = String(rr.pkCh);
-        else dest = (ii.ch === '41') ? pkDefaultDest(ii.f) : effCh(ii, code);
+        else dest = pkChLink(code, ii.bk) || pkChFb(code) || ((ii.ch === '41') ? (pkChTable(code, ii.bk) || pkDefaultDest(ii.f)) : effCh(ii, code));
         if (dest && dest !== '41') { var pk2 = ii.bk + '|' + dest + '|' + code; pq[pk2] = r6((pq[pk2] || 0) + pk0); }
         else { var uk = ii.bk + '|' + code; uq[uk] = r6((uq[uk] || 0) + pk0); }
       });
@@ -5419,9 +5467,21 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     var R = { it: it, sel: sel, ver: ver, pver: pver, groups: [], total: 0, byBank: {}, miss: 0, prov: 0, from: '', fromExcl: '', to: '', sp: null, prevDoc: null, ok: false, err: '', prevCum: 0, cum: 0 };
     if (!sel.length) { R.err = 'هیچ صورت‌وضعیتی انتخاب نشده است'; return R; }
     var first = sel[0], last = sel[sel.length - 1], prevDocs = docs.filter(function (d) { return (d.seq || 0) < (first.seq || 0); }); R.prevDoc = prevDocs[prevDocs.length - 1] || null;
-    var diffM = {}, prvM = {}, man = it.man || {};
-    sel.forEach(function (d) { var c = docChap(vOf(d, ver), vOf(d, 'k')); for (var k in c) diffM[k] = (diffM[k] || 0) + c[k]; });
-    prevDocs.forEach(function (d) { var c = docChap(vOf(d, pver), vOf(d, 'k')); for (var k in c) prvM[k] = (prvM[k] || 0) + c[k]; });
+    /* ADDITION 37 (مریم ۱۰:۵۶-۱۰:۵۸ — مرجع 2.pdf و 2-12174157.pdf؛ «استدلالش رو باید تطبیق بدی تا در صورت وضعیت بعدی به مشکل نخوریم»):
+       هر صورت‌وضعیت تجمعی است («بکلی تجمیعی است صورت وضعیت») — پس chapCalc هر سند، مبلغ تجمعیِ فصل‌های آن سند است، نه کارِ دورهٔ خودش.
+       مابه‌التفاوت = فعلی − قبلی: فعلی = chapCalc آخرین سندِ منتخب، قبلی = chapCalc آخرین سندِ پیش از آن، و diff = فعلی − قبلی.
+       جمع‌کردن chapCalc همهٔ اسناد (رفتار قبلی) برای سند تجمعی غلط است: برای صورت ۲ فصل ۰۹ را ۶۷٬۹۲۱٬۱۷۵٬۶۱۴ به‌جای ۴۴٬۷۵۲٬۴۴۱٬۱۳۰
+       و فصل ۱۴ را ۴۸٬۳۲۴٬۰۸۴٬۵۴۶ به‌جای ۳۸٬۹۳۷٬۱۳۹٬۵۵۴ می‌داد، و برای صورت ۳ قبلی را جمعِ صورت ۱+۲ می‌کرد (فصل ۰۹: ۹۱٬۰۸۹٬۹۱۰٬۰۹۸).
+       برای یک سندِ تنها بدون سندِ قبلی، رفتار عین قبل است (diff = chapCalc همان سند). سرجمع دست نمی‌خورد: docNet آن سند، مبلغِ همان دوره است. */
+    var man = it.man || {};
+    var lastSel = sel[sel.length - 1], lastPrev = prevDocs.length ? prevDocs[prevDocs.length - 1] : null;
+    var curC = chapCalc(vOf(lastSel, ver), vOf(lastSel, 'k'));
+    var prvC = lastPrev ? chapCalc(vOf(lastPrev, pver), vOf(lastPrev, 'k')) : null;
+    function subMap37(a, b) { var o = {}, k; for (k in a) o[k] = (a[k] || 0) - ((b || {})[k] || 0); for (k in b) if (!(k in o)) o[k] = -(b[k] || 0); return o; }
+    function addMap37(dst, src) { for (var k in src) dst[k] = (dst[k] || 0) + src[k]; }
+    var diffM = {}, prvM = {};
+    addMap37(diffM, subMap37(curC.out, prvC && prvC.out));
+    if (prvC) addMap37(prvM, prvC.out);
     /* سرجمع + رشته‌ای: docChap ردیف‌های سرجمع را رد می‌کند؛ پس کل مبلغ با شاخص رشتهٔ مشخص‌شده در یک گروه «*» می‌آید.
        docNet هر سند سرجمع مبلغ همان دورهٔ خودش است (lumpSync: count=(cum−prevc)×۱۰۰)؛ پس مثل فصل‌ها: diff=جمع اسناد انتخابی، prev=جمع اسناد قبلی، cur=prev+diff */
     if (isLump(p) && A.mode === 'reshte' && A.reshte) { var lk = A.reshte + '|*';
@@ -5436,18 +5496,18 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
        سهم پایکار هر گروه (pkAmt دوره / pkPrev دوره‌های قبل) برای گزارش «تطبیق مصالح پایکار» روی گروه نگه داشته می‌شود. */
     var pkDiffM = {}, pkPrvM = {};
     if (!isLump(p)) {
-      sel.forEach(function (d) { var c = docChapPk(vOf(d, ver), vOf(d, 'k')); for (var k in c) { diffM[k] = (diffM[k] || 0) + c[k]; pkDiffM[k] = (pkDiffM[k] || 0) + c[k]; } });
-      prevDocs.forEach(function (d) { var c = docChapPk(vOf(d, pver), vOf(d, 'k')); for (var k in c) { prvM[k] = (prvM[k] || 0) + c[k]; pkPrvM[k] = (pkPrvM[k] || 0) + c[k]; } });
+      var dPk37 = subMap37(curC.pk, prvC && prvC.pk);
+      addMap37(diffM, dPk37); addMap37(pkDiffM, dPk37);
+      if (prvC) { addMap37(prvM, prvC.pk); addMap37(pkPrvM, prvC.pk); }
     }
     /* قاعدهٔ «ثابت» (بخشنامه ۱۰۱/۱۷۳۰۷۳ مورخ ۱۳۸۲/۰۹/۱۵): ردیف کارکردی که مصالحش قبلاً پایکارِ صورت‌وضعیت دیگری ثبت شده
        (r.pkFrom)، با شاخص‌های دورهٔ همان صورت‌وضعیت مبدأ تعدیل می‌شود، نه دورهٔ خودش — تغییر شاخص‌های بعدی اثری ندارد.
        مبالغ این ردیف‌ها (docChapLink، زیرمجموعهٔ diffM) اینجا جدا نگه داشته می‌شوند تا در حلقهٔ گروه‌ها دوره‌شان عوض شود. */
     var linkDiff = {};
-    if (!isLump(p)) { sel.forEach(function (d) { var c = docChapLink(vOf(d, ver), vOf(d, 'k')); for (var k in c) { var pp = k.split('|'), gk = pp[0] + '|' + pp[1]; (linkDiff[gk] = linkDiff[gk] || []).push({ from: pp[2], amt: c[k] }); } }); }
+    if (!isLump(p)) { var dLk37 = subMap37(curC.link, prvC && prvC.link); for (var lk37 in dLk37) { var amtL37 = dLk37[lk37]; if (!amtL37) continue; var pp37 = lk37.split('|'), gk37 = pp37[0] + '|' + pp37[1]; (linkDiff[gk37] = linkDiff[gk37] || []).push({ from: pp37[2], amt: amtL37 }); } }
     /* سهم «بخش حمل» (ردیف‌های مترمکعب‌کیلومتر) داخل هر گروه مقصد و به‌تفکیک فصل مبدأ — برای نمایش «بخش حمل / سایر» در گزارش‌ها */
     var haul3Diff = {}, haul3SrcM = {};
-    if (!isLump(p)) { sel.forEach(function (d) { var c = docChapHaul3(vOf(d, ver), vOf(d, 'k')); for (var k in c) haul3Diff[k] = (haul3Diff[k] || 0) + c[k];
-      var c2 = docChapHaul3Src(vOf(d, ver), vOf(d, 'k')); for (var k2 in c2) haul3SrcM[k2] = (haul3SrcM[k2] || 0) + c2[k2]; }); }
+    if (!isLump(p)) { haul3Diff = subMap37(curC.haul3, prvC && prvC.haul3); haul3SrcM = subMap37(curC.haul3Src, prvC && prvC.haul3Src); }
     R.haul3Src = haul3SrcM;
     var keys = Array.from(new Set(Object.keys(diffM).concat(Object.keys(prvM), Object.keys(man)))).sort(function (a, b) { var pa = a.split('|'), pb = b.split('|'); return BORD.indexOf(pa[0]) - BORD.indexOf(pb[0]) || Number(pa[1]) - Number(pb[1]); });
     keys.forEach(function (key) {
@@ -5932,9 +5992,8 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       var IB = (typeof window !== 'undefined' && window.IDX_BANK && window.IDX_BANK[bk]) || null;
       if (IB) Object.keys(IB).forEach(function (k) { if (k !== '*') set[k] = 1; });
       var opts = Object.keys(set).filter(function (k) { return k !== '41'; }).sort(function (a, b2) { return Number(a) - Number(b2); });
-      var pkDef = is41 && !r.pkCh ? pkDefaultDest((vd.snap || {})[r.code]) : null;
       return '<select class="pkch-sel" style="width:97px;max-width:97px;font-size:.7rem;margin-top:2px" title="فصل مرتبط مصالح پایکار (مقصد در تعدیل)" onchange="SV12.rPkCh(\'' + r.id + '\',this)"' + dis + '>' +
-        '<option value="">' + (is41 ? (pkDef ? 'فصل مرتبط: ' + pkDef + ' (بخشنامه: سیمان/شن/ماسه)' : '⚠ فصل مرتبط؟') : 'فصل مرتبط: خود فصل') + '</option>' +
+        '<option value="">' + (is41 ? '⚠ فصل مرتبط؟' : 'فصل مرتبط: خود فصل') + '</option>' +
         opts.map(function (v) { return '<option value="' + E(v) + '"' + (String(r.pkCh || '') === v ? ' selected' : '') + '>فصل ' + E(v) + (bk === 'abn' && ADJ_FASL[v] ? ' — ' + E(ADJ_FASL[v]) : '') + '</option>'; }).join('') + '</select>';
     }
     /* انتخاب‌گر «مصالح از پایکار» (قاعدهٔ ثابتِ بخشنامه ۱۰۱/۱۷۳۰۷۳): فقط روی ردیف‌های کارکردِ اسناد فهرستی —
@@ -6253,6 +6312,16 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     var pp = oldKey.split('|'), bk = part === 'bank' ? el.value : pp[0], ch = part === 'ch' ? String(el.value || '').trim() : (pp[1] || ''), val = part === 'v' ? String(el.value || '').trim() : cur;
     if (ch || val !== '') b.pkExtra[bk + '|' + ch] = val; SV(); if (part !== 'v') wbsPage(); };
   G.pkExtraDel = function (key) { var b = B(); if (!b || !b.pkExtra) return; delete b.pkExtra[key]; SV(); wbsPage(); };
+  /* ADDITION 38 — پیوند دستی تطبیق مصالح پایکار (فصل ۴۱): b.pkChLinks با کلید کد ۸رقمی؛ روی سطل پیمان ذخیره می‌شود و با پشتیبان جابه‌جا می‌شود.
+     کد ۶رقمی با پیشوند رشتهٔ انتخاب‌شده کامل می‌شود؛ کد ۸رقمی همان‌طور که هست می‌ماند (رشته از خود کد خوانده می‌شود). فصل ۴۱ مقصد نیست. */
+  G.pkChLinkAdd = function () { var b = B(); if (!b) return; var codeEl = document.getElementById('svPkChCode'), bankEl = document.getElementById('svPkChBank'), chEl = document.getElementById('svPkChCh');
+    var code = String(codeEl && codeEl.value || '').trim(), bank = (bankEl && bankEl.value) || 'abn', ch = pkChNormCh38(chEl && chEl.value);
+    var key = pkChNorm38(code, bank); if (!/^\d{8}$/.test(key)) { T('کد مصالح باید ۶ یا ۸ رقم باشد.'); return; }
+    if (!ch) { T('فصل مرتبط باید عددی بین ۱ تا ۹۹ باشد (۴۱ نه).'); return; }
+    b.pkChLinks = b.pkChLinks || {}; b.pkChLinks[key] = ch; SV(); adjPage(); };
+  G.pkChLinkF = function (key, el) { var b = B(); if (!b || !b.pkChLinks) return; var ch = pkChNormCh38(el && el.value);
+    if (!ch) { if (String(el && el.value || '').trim() === '') delete b.pkChLinks[key]; else { T('فصل مرتبط باید عددی بین ۱ تا ۹۹ باشد (۴۱ نه).'); adjPage(); return; } } else b.pkChLinks[key] = ch; SV(); adjPage(); };
+  G.pkChLinkDel = function (key) { var b = B(); if (!b || !b.pkChLinks) return; delete b.pkChLinks[key]; SV(); adjPage(); };
   G.snapF = function (code, el) { var d = curDoc(); if (!d || locked(d)) return; var vd = VD(d); vd.snap = vd.snap || {}; if (!vd.snap[code]) vd.snap[code] = { bank: 'abn', code: code, desc: '', unit: '', price: 0 }; vd.snap[code].price = num(el.value); SV(); refreshSums(d); docPage(); };
   G.lumpCum = function (id, el) { var b = B(), d = curDoc(); if (!b || !d || locked(d)) return; var vd = VD(d); var r = vd.rows.find(function (x) { return x.id === id; }); if (!r) return;
     var v = Math.min(100, Math.max(0, num(el.value))); r.cum = v / 100; r.count = r6((r.cum - (r.prevc || 0)) * 100); lumpPrice(d, P()); d.updated = Date.now(); SV(); docPage(); };
@@ -6528,10 +6597,16 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     var out = [];
     if (typeof A.b !== 'number') out.push('ضریب تعدیل (b) عددی تنظیم نشده است — همهٔ مبالغ تعدیل صفر می‌شوند.');
     /* مصالح پایکارِ فصل ۴۱ بدون فصل مرتبط: در هیچ گروه تعدیلی نمی‌آید تا کاربر در ریز متره فصل مرتبطش را تعیین کند */
-    if (!isLump(p)) { var unSet = {};
-      docs.forEach(function (d) { (d.rows || []).forEach(function (r) { if (!r.code || r.pkCh) return; var f = (d.snap || {})[r.code] || {}; var bk = f.bank || 'abn'; if (bk !== 'lump' && chOf(bk, r.code) === '41') unSet[r.code] = 1; }); });
+    if (!isLump(p)) { var unSet = {}; var bb0 = null; try { bb0 = B(); } catch (e) { bb0 = null; }
+      /* ADDITION 38 — فصل مرتبطِ هر کد در هر سند (از ردیف‌های همان سند در همهٔ نسخه‌ها)؛ همان منطق pkChFb در chapCalc، ولی به‌ازای هر سند جدا. */
+      var linkedByDoc = {};
+      docs.forEach(function (d2) { var s2 = linkedByDoc[d2.id] = {}; function mark2(rows, snp) { (rows || []).forEach(function (r2) { if (r2.code && r2.pkCh) { var c2 = String(r2.code).trim(); s2[pkChNorm38(c2, ((snp || {})[c2] || {}).bank || 'abn')] = 1; } }); } mark2(d2.rows, d2.snap); if (d2.v) { mark2(d2.v.p && d2.v.p.rows, d2.v.p && d2.v.p.snap); mark2(d2.v.m && d2.v.m.rows, d2.v.m && d2.v.m.snap); } });
+      docs.forEach(function (d) { var s2 = linkedByDoc[d.id] || {}; (d.rows || []).forEach(function (r) { if (!r.code || r.pkCh) return; var f = (d.snap || {})[r.code] || {}; var bk = f.bank || 'abn'; if (bk === 'lump' || chOf(bk, r.code) !== '41') return;
+        /* پیوند دستی یا جدول پیش‌فرض یا پیوند میان‌نسخه‌ای → فصل مرتبط دارد و هشدار نمی‌خواهد */
+        if (pkChLink38(bb0, r.code, bk) || pkChTable38(r.code, bk) || s2[pkChNorm38(r.code, bk)]) return;
+        unSet[r.code] = 1; }); });
       var unCodes = Object.keys(unSet);
-      if (unCodes.length) out.push('تعیین فصل مرتبط: ردیف‌های مصالح پایکار فصل ۴۱ (' + unCodes.join('، ') + ') فصل مرتبط ندارند؛ در ریز متره برایشان فصل مرتبط تعیین کنید — تا آن زمان مبلغشان در تعدیل نمی‌آید.'); }
+      if (unCodes.length) out.push('تعیین فصل مرتبط: ردیف‌های مصالح پایکار فصل ۴۱ (' + unCodes.join('، ') + ') فصل مرتبط ندارند؛ در ریز متره یا در بخش «تطبیق مصالح پایکار» همین صفحه برایشان فصل مرتبط تعیین کنید — تا آن زمان مبلغشان در تعدیل نمی‌آید.'); }
     if (A.mode === 'reshte') { var bkSet = {};
       docs.forEach(function (d) { var c = docChap(d); for (var k in c) bkSet[k.split('|')[0]] = 1; });
       if (isLump(p) && A.reshte) bkSet[A.reshte] = 1;
@@ -6544,6 +6619,24 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       var bv = idxMerged(A, bank, ch)[qk(A.baseY, A.baseQ)];
       if (!(bv > 0)) out.push('شاخص مبنا (' + (A.baseY || '') + '-' + (A.baseQ || '') + ') برای فصل ' + ch + ' رشتهٔ ' + (BN[bank] || bank) + ' وارد نشده است.'); });
     return out;
+  }
+  /* ADDITION 38 — کارت پیوند دستی تطبیق مصالح پایکار (فصل ۴۱) در صفحهٔ تعدیل؛ رشته از پیشوند کد خوانده می‌شود (۱۱ ابنیه، ۱۲ مکانیک، ۱۳ برق). */
+  function pkChLinksCardHTML(b) {
+    var links = b.pkChLinks || {};
+    var keys = Object.keys(links).sort();
+    var rows = keys.map(function (k) {
+      var bk = k.slice(0, 2) === '12' ? 'mech' : (k.slice(0, 2) === '13' ? 'elec' : 'abn');
+      return '<div class="mb-frow" style="align-items:center"><span style="font-weight:700" dir="ltr">' + E(k) + '</span><span>' + E(BN[bk] || bk) + '</span>' +
+        '<label>فصل مرتبط <input type="text" class="num" style="width:56px" value="' + E(String(links[k])) + '" onchange="SV12.pkChLinkF(\'' + E(k) + '\',this)"></label>' +
+        '<button class="mb-del" title="حذف" onclick="SV12.pkChLinkDel(\'' + E(k) + '\')">✕</button></div>';
+    }).join('');
+    return '<div class="mb-card" style="margin-top:.7rem"><h4>تطبیق مصالح پایکار (فصل ۴۱) — پیوند دستی</h4>' +
+      '<div style="font-size:.85rem;margin-bottom:.4rem">پیوند پیش‌فرض هر کد از جدول تطبیق (فایل 1404-45b2230c) خوانده می‌شود. برای کدهایی که در جدول نیستند — یا وقتی می‌خواهید فصل دیگری بدهید — اینجا پیوند دستی بدهید. پیوند دستی بر جدول می‌برد؛ پیوند ردیف در ریز متره بر همه می‌برد. کد ۸رقمی بدهید (مثل 11410202)؛ اگر کد ۶رقمی بدهید با پیشوند رشتهٔ انتخاب‌شده کامل می‌شود.</div>' +
+      (rows || '<div class="muted" style="font-size:.85rem">پیوند دستی ثبت نشده است.</div>') +
+      '<div class="mb-frow" style="margin-top:.4rem"><label>کد مصالح <input type="text" id="svPkChCode" style="width:120px" placeholder="11410202" dir="ltr"></label>' +
+      '<label>رشته <select id="svPkChBank" style="width:130px"><option value="abn">ابنیه</option><option value="mech">تاسیسات مکانیکی</option><option value="elec">تاسیسات برقی</option></select></label>' +
+      '<label>فصل مرتبط <input type="text" id="svPkChCh" class="num" style="width:56px" placeholder="08"></label>' +
+      '<div style="align-self:end"><button class="btn" onclick="SV12.pkChLinkAdd()">＋ افزودن پیوند</button></div></div></div>';
   }
   function adjPage() {
     var b = B(); if (!b) { body('<div class="notice">ابتدا پروژه و پیمان را انتخاب کنید.</div>'); return; }
@@ -6571,6 +6664,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     body(head('تعدیل ', 'تعدیل فهرست‌بهایی این پیمان') +
       '<div class="mb-wrap">' +
       (warns.length ? '<div class="sv-warn"><b>⚠ هشدار: تعدیل ناقص محاسبه می‌شود</b><br>' + warns.slice(0, 8).map(function (w) { return '• ' + E(w); }).join('<br>') + (warns.length > 8 ? '<br>• و ' + fmtQ(warns.length - 8) + ' مورد دیگر…' : '') + '</div>' : '') +
+      pkChLinksCardHTML(b) +
       '<div class="mb-card"><h4>تنظیمات تعدیل</h4><div class="mb-frow">' +
       '<label>ضریب تعدیل (b) <input type="text" value="' + (A.b == null ? '' : E(String(A.b))) + '" onchange="SV12.aSet(\'b\',this)"></label>' +
       '<label>وضعیت اتمام کار (بند ۸ دستورالعمل) <select onchange="SV12.aSetBMode(this.value)">' +
@@ -6804,7 +6898,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       '<label>از تاریخ (اختیاری) <input type="text" id="ajFrom" placeholder="1404/01/01"></label>' +
       '<label>تا تاریخ (اختیاری) <input type="text" id="ajTo" placeholder="1404/03/31"></label></div>' +
       '<h4 style="margin:.5rem 0 .3rem">صورت‌وضعیت‌های مشمول</h4><div class="mb-scope">' +
-      docs.map(function (d) { return '<label><input type="checkbox" data-did="' + d.id + '"> صورت‌وضعیت شماره ' + E(d.no) + ' — ' + E(d.date || '') + ' — خالص ' + fmtM(docNet(d).net) + ' ریال</label>'; }).join('') + '</div>' +
+      docs.map(function (d) { /* ADDITION 35 (مریم ۱۰:۳۱ — «انجا ظاهرش ولی 2500 هست نوشته باید اصلاح بشه»): دیالوگ «سند تعدیل جدید» خالص هر صورت‌وضعیت را خام (docNet) نشان می‌داد (شماره ۱: ۲۵٬۰۱۷٬۵۰۰٬۰۰۰) در حالی که فهرست اسناد (ADDITION 31/32) همان سند را با ضرایب نشان می‌دهد (۳۲٬۵۵۵٬۶۷۹٬۴۷۶). حالا خالص دیالوگ هم از svCalc می‌آید تا عین فهرست باشد؛ فقط نمایش است — محاسبهٔ تعدیل (adjCalc/chapCalc) دست نمی‌خورد. سرجمع: svAgg برای ردیف‌های lump معنا ندارد، پس مثل فهرست برای قرارداد سرجمع همان docNet می‌ماند. */ var net35 = docNet(d).net; if (!isLump(P())) { try { var _c35 = svCalc(d); if (_c35 && _c35.k) net35 = _c35.k.payable; } catch (e) {} } return '<label><input type="checkbox" data-did="' + d.id + '"> صورت‌وضعیت شماره ' + E(d.no) + ' — ' + E(d.date || '') + ' — خالص ' + fmtM(net35) + ' ریال</label>'; }).join('') + '</div>' +
       '<div class="mb-tools" style="justify-content:flex-end"><button class="btn" id="ajX">انصراف</button><button class="btn primary" id="ajOk">ایجاد</button></div>';
     dlg.addEventListener('close', function () { dlg.remove(); });
     dlg.querySelector('#ajX').onclick = function () { dlg.close(); };
@@ -7738,6 +7832,14 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
   var TB_CSS = '.adjx table.tb td .pl{line-height:1.55}.adjx tr.tb-tot td{font-weight:700;background:#f2f2f2}.adjx .tb-title{font-weight:700;font-size:12.5px;margin:.8rem 0 .25rem}.adjx .tb-hd{border-bottom:3px double #000;padding-bottom:2mm;margin-bottom:3mm;font-size:11.5px;line-height:1.7}.adjx .tb-ft{display:flex;justify-content:space-between;border-top:2px solid #000;margin-top:6mm;padding-top:2mm;font-weight:700;font-size:12px}';
   function tatbighForm(vd, dd, p, A, b, firstSec) {
     var snap = vd.snap || {}, G = {}, uns = [];
+    /* ADDITION 36 — همان نگاشت میان‌نسخه‌ایِ chapCalc: فصل مرتبطِ یک کد در هر نسخه‌ای که تعیین شده باشد، در این برگه هم همان است. */
+    /* ADDITION 38 — کلید نگاشت هم کد ۸رقمیِ نرمال‌شده است (مثل chapCalc) تا کدهای ۶رقمیِ تکراریِ بین رشته‌ها قاطی نشوند. */
+    var pkChMapT = {};
+    function pkChKeyT(code, snp) { var c = String(code == null ? '' : code).trim(); if (c.length !== 6) return c; var f = (snp || snap)[c] || {}; return (f.bank === 'mech' ? '12' : (f.bank === 'elec' ? '13' : '11')) + c; }
+    function scanPkChT(rows, snp) { if (!rows || rows === vd.rows) return; (rows || []).forEach(function (r0) { if (r0.code && r0.pkCh) { var k0 = pkChKeyT(r0.code, snp); if (!pkChMapT[k0]) pkChMapT[k0] = String(r0.pkCh); } }); }
+    if (dd && dd !== vd) scanPkChT(dd.rows, dd.snap);
+    if (dd && dd.v) { scanPkChT(dd.v.p && dd.v.p.rows, dd.v.p && dd.v.p.snap); scanPkChT(dd.v.m && dd.v.m.rows, dd.v.m && dd.v.m.snap); }
+    function pkChFbT(code) { return pkChMapT[pkChKeyT(code, snap)] || null; }
     function grp(bank, dest, sg) { var k = bank + '|' + dest + '|' + sg; if (!G[k]) G[k] = { bank: bank, dest: dest, sg: sg, items: {}, order: [], rawC: 0, rawM: 0, rawK: 0 }; return G[k]; }
     (vd.rows || []).forEach(function (r) {
       if (!r.code) return; var sn = snap[r.code] || {}; var bank = sn.bank || 'abn'; if (bank === 'lump') return;
@@ -7745,8 +7847,8 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       var qM = r.qtyM != null ? r.qtyM : q, qK = r.qtyK != null ? r.qtyK : qM;
       if (!q && !qM && !qK) return;
       var is41 = ownCh === '41', dest, sg, ec = effCh({ ch: ownCh, f: sn }, r.code);
-      if (is41) { dest = r.pkCh ? String(r.pkCh) : pkDefaultDest(sn); sg = 4; }
-      else if (r.pk) { dest = r.pkCh ? String(r.pkCh) : ec; sg = sn.star ? 3 : 2; }
+      if (is41) { dest = r.pkCh ? String(r.pkCh) : (pkChLink38(b, r.code, bank) || pkChFbT(r.code) || pkChTable38(r.code, bank) || pkDefaultDest(sn)); sg = 4; }
+      else if (r.pk) { dest = r.pkCh ? String(r.pkCh) : (pkChLink38(b, r.code, bank) || pkChFbT(r.code) || ec); sg = sn.star ? 3 : 2; }
       else { dest = ec; sg = sn.star ? 1 : 0; }
       if (!dest || dest === '41') { uns.push({ code: r.code, desc: sn.desc || '', qty: q, amt: Math.round(q * (sn.price || 0)) }); return; }
       var g = grp(bank, dest, sg), it = g.items[r.code];
@@ -7812,7 +7914,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
         '<div class="tb-ft"><span>پیمانکار :</span><span style="color:#c00">مشاور :</span><span style="color:#090">کارفرما :</span></div></div></section>';
       first = false;
     });
-    if (uns.length) out += '<section class="page" data-tatbigh="1" dir="rtl" style="font-family:inherit;padding:10mm;page-break-after:always"><div class="adjx"><div class="tb-title">ردیف‌های فصل ۴۱ بدون «فصل مرتبط» — در این برگه نیامده‌اند (ابتدا فصل مرتبط‌شان را در ریز متره مشخص کنید)</div>' +
+    if (uns.length) out += '<section class="page" data-tatbigh="1" dir="rtl" style="font-family:inherit;padding:10mm;page-break-after:always"><div class="adjx"><div class="tb-title">ردیف‌های فصل ۴۱ بدون «فصل مرتبط» — در این برگه نیامده‌اند (فصل مرتبط‌شان را در ریز متره یا در بخش «تطبیق مصالح پایکار» صفحهٔ تعدیل مشخص کنید)</div>' +
       adjxTbl(['کد آیتم', 'شرح', 'مقدار', 'مبلغ (ریال)'], uns.map(function (u) { return '<tr><td>' + E(u.code) + '</td><td>' + E(u.desc) + '</td><td>' + fmtQ(u.qty) + '</td><td>' + fmtM(u.amt) + '</td></tr>'; }).join('')) + '</div></section>';
     return out;
   }
