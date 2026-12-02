@@ -3791,6 +3791,9 @@ body .nav>button:not(.on):not(:disabled):hover+.subnav{display:none}
 table.mb-grid{border-collapse:collapse;width:100%;font-size:.82rem;min-width:880px}
 table.mb-grid th{background:#f3efe7;color:#5b4a2f;padding:.42rem .35rem;border-bottom:2px solid #d8cfc0;white-space:nowrap;position:sticky;top:0;z-index:2}
 table.mb-grid td{border-bottom:1px solid #eee5d8;padding:.18rem .22rem;vertical-align:middle}
+/* ADDITION 39 — تفکیک چشمی و فاصلهٔ سطرها در جدول محاسبات تعدیل (مریم ۱۲:۲۲ «یکم تفکیک چشمی ضعیفه» + «خیلی بهم نزدیک هستند»): سطر فصل پررنگ‌تر با مرز بالا، و سطرها بازتر. */
+table.mb-grid.adj-det td{padding:.4rem .3rem;line-height:1.55}
+table.mb-grid tr.adj-grp td{background:#e8dcbb;border-top:2px solid #b39b5e}
 table.mb-grid tr.sel td{background:#fdf3e0}
 table.mb-grid input[type=text],table.mb-grid input[type=number]{width:100%;min-width:52px;border:1px solid transparent;background:transparent;padding:.34rem .3rem;border-radius:6px;font:inherit}
 table.mb-grid input:focus{border-color:#c9a86a;background:#fffdf6;outline:none}
@@ -5569,6 +5572,15 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     R.ok = !!R.sp && R.groups.length > 0 && R.miss === 0; return R;
   }
   function adjAll(p, docs) { var A = getAdj(p), run = 0; return A.list.map(function (it) { var r = adjCalc(p, it, docs); r.prevCum = typeof it.prev === 'number' ? it.prev : run; r.cum = r.prevCum + r.total; run = r.cum; return r; }); }
+  /* ADDITION 39 — گزارش تعدیل با نسخهٔ انتخابی (مریم ۱۲:۱۱ «کدوم نسخه باشه»): نسخهٔ گزارش، نسخهٔ محاسبهٔ تعدیل را عوض می‌کند (هم ver و هم pver)؛ آیتمِ ذخیره‌شده دست نمی‌خورد. prevCum از نتیجهٔ ذخیره‌شده می‌آید (به آیتم‌های قبلی وابسته است، نه به نسخهٔ این آیتم). */
+  function adjResultVer(p, docs, it, ver, origR) {
+    if (!ver || ver === it.ver) return adjCalc(p, it, docs);
+    var it2 = {}; for (var k in it) it2[k] = it[k];
+    it2.ver = ver; it2.pver = ver;
+    var r2 = adjCalc(p, it2, docs);
+    if (origR) { r2.prevCum = origR.prevCum || 0; r2.cum = r2.prevCum + r2.total; }
+    return r2;
+  }
   function adjStatus(r) { return r.err ? r.err : !r.sp ? 'تاریخ دوره ناقص یا نادرست' : !r.groups.length ? 'ردیف قابل تعدیل ندارد' : r.miss ? 'شاخص ناقص (' + fmtQ(r.miss) + ' فصل)' : r.prov ? 'موقت: برای ' + fmtQ(r.prov) + ' مورد از آخرین شاخص موجود استفاده شد' : 'کامل'; }
   function kTxt(k, A) { return k == null ? '—' : fmtQ(Number(k.toFixed(A.kdec == null ? 3 : A.kdec))); }
 
@@ -6732,7 +6744,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   }
   function adjDetailHTML(p, A, r) {
     var rows = r.groups.map(function (g) {
-      var head = '<tr style="background:#f7f3ea"><td colspan="8"><b>' + E(BN[g.bank] || g.bank) + (g.ch === '*' ? ' — شاخص رشته‌ای' : ' — فصل ' + E(g.ch)) + '</b>' + (g.manual ? ' (مبلغ تجمعی دستی)' : '') + (g.bad ? ' <span style="color:#c8463c">⚠ شاخص ناقص</span>' : '') + ' — فعلی: ' + fmtM(g.cur) + ' | قبلی: ' + fmtM(g.prev) + ' | مابه‌التفاوت: ' + fmtM(g.diff) + ' | جمع تعدیل فصل: <b>' + fmtM(g.sumAdj) + '</b></td></tr>';
+      var head = '<tr class="adj-grp"><td colspan="8"><b>' + E(BN[g.bank] || g.bank) + (g.ch === '*' ? ' — شاخص رشته‌ای' : ' — فصل ' + E(g.ch)) + '</b>' + (g.manual ? ' (مبلغ تجمعی دستی)' : '') + (g.bad ? ' <span style="color:#c8463c">⚠ شاخص ناقص</span>' : '') + ' — فعلی: ' + fmtM(g.cur) + ' | قبلی: ' + fmtM(g.prev) + ' | مابه‌التفاوت: ' + fmtM(g.diff) + ' | جمع تعدیل فصل: <b>' + fmtM(g.sumAdj) + '</b></td></tr>';
       var qrows = g.rows.map(function (w) {
         var qLabel = w.q ? (w.q.y + ' — ' + AQ[w.q.q - 1]) : '—';
         if (w.q && w.workPeriods && w.workPeriods.some(function (x) { return x.y !== w.q.y || x.q !== w.q.q; })) qLabel += ' (کارکرد ' + w.workPeriods.map(function (x) { return x.y + ' — ' + AQ[x.q - 1]; }).join(' + ') + ')';
@@ -6743,7 +6755,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     return '<h4 style="margin:.8rem 0 .3rem">جزئیات تعدیل شماره ' + E(r.it.no || '') + ' (' + E(r.it.type || 'موقت') + ') — وضعیت: ' + E(adjStatus(r)) + '</h4>' +
       '<div class="mb-info"><span>دورهٔ کارکرد: <b>' + E(r.from || '—') + ' تا ' + E(r.to || '—') + '</b></span><span>جمع تعدیل دوره: <b>' + fmtM(r.total) + '</b> ریال</span><span>تجمعی تا این سند: <b>' + fmtM(r.cum) + '</b> ریال</span></div>' +
       adjIdxPanelHTML(A, r) +
-      '<div class="sv-gridwrap"><table class="mb-grid" style="min-width:0"><thead><tr><th>دورهٔ کارکرد</th><th>شاخص به‌کاررفته</th><th>نسبت مدت</th><th>کارکرد دوره (ریال)</th><th>شاخص مبنا B</th><th>شاخص دوره A</th><th>ضریب تعدیل</th><th>مبلغ تعدیل (ریال)</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="sv-gridwrap"><table class="mb-grid adj-det" style="min-width:0"><thead><tr><th>دورهٔ کارکرد</th><th>شاخص به‌کاررفته</th><th>نسبت مدت</th><th>کارکرد دوره (ریال)</th><th>شاخص مبنا B</th><th>شاخص دوره A</th><th>ضریب تعدیل</th><th>مبلغ تعدیل (ریال)</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<div class="mb-frow"><label>جمع تعدیل تا صورت‌وضعیت قبلی (دستی؛ خالی = خودکار) <input type="text" value="' + (typeof r.it.prev === 'number' ? E(String(r.it.prev)) : '') + '" onchange="SV12.adjPrev(\'' + r.it.id + '\',this)"></label></div>';
   }
   G.adjBank = function (k) { S.adjBank = k; adjPage(); };
@@ -7684,13 +7696,15 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
 
   var ADJS_CSS = '.adjs{font-family:inherit;font-size:11px;color:#000}.adjs .adjs-head{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;border-bottom:3px double #000;padding:0 2mm 2mm;margin-bottom:3mm;font-size:11px}.adjs .adjs-head strong{text-align:center;font-size:15px}.adjs .adjs-grid{display:grid;grid-template-columns:1fr 1fr;gap:2mm 2.5mm}.adjs .adjs-box{border:1px solid #000;min-width:0}.adjs .adjs-box h3{margin:0;background:#c9c9c9;border-bottom:1px solid #000;text-align:center;padding:1.5mm;font-size:12px}.adjs table{width:100%;border-collapse:collapse;border-spacing:0;border:1px solid #000;table-layout:fixed}.adjs td,.adjs th{border:1px solid #000;padding:1.2mm 1.5mm;line-height:1.55;font-size:10.5px;vertical-align:middle}.adjs th{background:#eee;font-weight:700}.adjs .adjs-no{width:12%;text-align:center;white-space:nowrap}.adjs .adjs-amount{width:29%;text-align:center;white-space:nowrap;color:#16813b;font-weight:700;direction:ltr}.adjs .adjs-total td{background:#c9c9c9;font-weight:700}.adjs .adjs-duration{color:#16813b;font-weight:700}.adjs .adjs-muted{color:#555}.adjs .adjs-wrap{min-height:170mm;display:flex;flex-direction:column}.adjs .adjs-fill{flex:1}';
   function adjSummaryPage(p, A, r, b) {
+    /* ADDITION 39 — عددها هم راست‌به‌چپ بودند (مریم ۱۲:۲۸): شمارهٔ پیمان، تاریخ‌ها، سال، نسبت مدت و روزها در span چپ‌به‌راست. مبالغ (.adjs-amount) از قبل direction:ltr دارند. */
+    function Ls(v) { return '<span dir="ltr" style="unicode-bidi:embed">' + v + '</span>'; }
     var current = r.sel && r.sel.length ? r.sel[r.sel.length - 1] : {};
     var prev = r.prevDoc || null;
     var currentDate = r.to || (current && current.date) || '';
     var prevDate = prev && prev.date ? prev.date : '';
     var periods = r.sp && r.sp.quarters ? r.sp.quarters : [];
     var periodRows = periods.map(function (q) {
-      return '<tr><td>' + E(AQ[q.q - 1] || '') + '</td><td>' + fmtQ(q.y) + '</td><td class="adjs-duration">' + fmtQ(q.days) + '</td><td class="adjs-duration">' + fmtQ(q.days) + ':' + fmtQ(r.sp.T) + '</td></tr>';
+      return '<tr><td>' + E(AQ[q.q - 1] || '') + '</td><td>' + Ls(fmtQ(q.y)) + '</td><td class="adjs-duration">' + Ls(fmtQ(q.days)) + '</td><td class="adjs-duration">' + Ls(fmtQ(q.days) + ':' + fmtQ(r.sp.T)) + '</td></tr>';
     }).join('');
     if (!periodRows) periodRows = '<tr><td colspan="4" class="adjs-muted">دورهٔ کارکرد ثبت نشده است.</td></tr>';
     var contractRows =
@@ -7698,15 +7712,15 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       '<tr><td class="adjs-no">۲-۱</td><td colspan="2">نام کارفرما: ' + E(p.employer || '') + '</td></tr>' +
       '<tr><td class="adjs-no">۳-۱</td><td colspan="2">نام مشاور: ' + E(p.consultant || '') + '</td></tr>' +
       '<tr><td class="adjs-no">۴-۱</td><td colspan="2">نام پیمانکار: ' + E(p.contractor || '') + '</td></tr>' +
-      '<tr><td class="adjs-no">۵-۱</td><td>شماره پیمان: ' + E(p.contractNo || '') + '</td><td>مدت مندرج در پیمان: ' + fmtQ(A.months == null ? p.months : A.months) + ' ماه</td></tr>' +
-      '<tr><td class="adjs-no">۶-۱</td><td colspan="2">مدت پیمان با تمدید: ' + fmtQ(A.monthsExt == null ? (A.months == null ? p.months : A.months) : A.monthsExt) + ' ماه</td></tr>' +
-      '<tr><td class="adjs-no">۷-۱</td><td colspan="2">دوره مبنای پیمان: سه‌ماهه ' + E(AQ[(A.baseQ || 1) - 1]) + ' سال ' + fmtQ(A.baseY || '') + '</td></tr>' +
-      '<tr><td class="adjs-no">۸-۱</td><td>تاریخ پیمان: ' + E(p.contractDate || '') + '</td><td>تاریخ شروع به کار: ' + E(A.start || p.start || '') + '</td></tr>';
+      '<tr><td class="adjs-no">۵-۱</td><td>شماره پیمان: ' + Ls(E(p.contractNo || '')) + '</td><td>مدت مندرج در پیمان: ' + Ls(fmtQ(A.months == null ? p.months : A.months)) + ' ماه</td></tr>' +
+      '<tr><td class="adjs-no">۶-۱</td><td colspan="2">مدت پیمان با تمدید: ' + Ls(fmtQ(A.monthsExt == null ? (A.months == null ? p.months : A.months) : A.monthsExt)) + ' ماه</td></tr>' +
+      '<tr><td class="adjs-no">۷-۱</td><td colspan="2">دوره مبنای پیمان: سه‌ماهه ' + E(AQ[(A.baseQ || 1) - 1]) + ' سال ' + Ls(fmtQ(A.baseY || '')) + '</td></tr>' +
+      '<tr><td class="adjs-no">۸-۱</td><td>تاریخ پیمان: ' + Ls(E(p.contractDate || '')) + '</td><td>تاریخ شروع به کار: ' + Ls(E(A.start || p.start || '')) + '</td></tr>';
     var docRows =
-      '<tr><td class="adjs-no">۱-۲</td><td colspan="3">تاریخ صورت‌وضعیت فعلی ' + E(r.it.type || 'موقت') + ' شماره ' + E(r.it.no || '') + ': <b>' + E(currentDate) + '</b></td></tr>' +
-      '<tr><td class="adjs-no">۲-۲</td><td colspan="3">تاریخ صورت‌وضعیت قبلی ' + E(prev ? (prev.type || 'موقت') : '') + (prev ? ' شماره ' + E(prev.no || '') : '') + ': <b>' + E(prevDate) + '</b></td></tr>' +
+      '<tr><td class="adjs-no">۱-۲</td><td colspan="3">تاریخ صورت‌وضعیت فعلی ' + E(r.it.type || 'موقت') + ' شماره ' + Ls(E(r.it.no || '')) + ': <b>' + Ls(E(currentDate)) + '</b></td></tr>' +
+      '<tr><td class="adjs-no">۲-۲</td><td colspan="3">تاریخ صورت‌وضعیت قبلی ' + E(prev ? (prev.type || 'موقت') : '') + (prev ? ' شماره ' + Ls(E(prev.no || '')) : '') + ': <b>' + Ls(E(prevDate)) + '</b></td></tr>' +
       '<tr><td class="adjs-no">۳-۲</td><td colspan="3"><b>مدت کارکرد در دوره‌های سه‌ماهه مربوط به صورت‌وضعیت</b></td></tr>' +
-      '<tr><td class="adjs-no">۴-۲</td><td colspan="3">مدت کارکرد (کارفرما): <b class="adjs-duration">' + fmtQ(r.sp ? r.sp.T : 0) + ' روز</b></td></tr>' +
+      '<tr><td class="adjs-no">۴-۲</td><td colspan="3">مدت کارکرد (کارفرما): <b class="adjs-duration">' + Ls(fmtQ(r.sp ? r.sp.T : 0)) + ' روز</b></td></tr>' +
       periodRows;
     var summaryRows = BORD.map(function (bk) {
       return '<tr><td>' + E(BN[bk]) + '</td><td class="adjs-amount">' + fmtM(r.byBank[bk] || 0) + '</td></tr>';
@@ -7718,7 +7732,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       '<tr><td>جمع مبالغ تعدیل تا صورت‌وضعیت ' + E(r.it.type || 'موقت') + ' شماره ' + E(r.it.no || '') + ' (حاصل جمع دو ردیف فوق)</td><td class="adjs-amount">' + fmtM(r.cum || 0) + '</td></tr>';
     return '<section class="page ls an27 adjs" dir="rtl" style="font-family:inherit;padding:7mm;page-break-after:always">' +
       '<style>' + ADJS_CSS + '</style><div class="adjs-wrap">' +
-      '<div class="adjs-head"><span>تاریخ: ' + E(todayJ()) + '<br>صفحه: ۱</span><strong>خلاصه اطلاعات تعدیل صورت‌وضعیت شماره ' + E(r.it.no || '') + '</strong><span style="text-align:left">جدول یک</span></div>' +
+      '<div class="adjs-head"><span>تاریخ: ' + Ls(E(todayJ())) + '<br>صفحه: ۱</span><strong>خلاصه اطلاعات تعدیل صورت‌وضعیت شماره ' + Ls(E(r.it.no || '')) + '</strong><span style="text-align:left">جدول یک</span></div>' +
       '<div class="adjs-grid">' +
       '<div class="adjs-box"><h3>مشخصات پیمان</h3><table><tbody>' + contractRows + '</tbody></table></div>' +
       '<div class="adjs-box"><h3>مشخصات صورت‌وضعیت و دوره‌ها</h3><table><tbody>' + docRows + '</tbody></table></div>' +
@@ -7727,69 +7741,81 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       '</div><div class="adjs-fill"></div>' + adjSignFooter() + '</div></section>';
   }
 
+  /* ADDITION 39 — قاب چاپ یکپارچه (مریم ۱۲:۲۴ «هربار نیاز نباشه از عرض و طول و هدر و فوتر یکی بشه»): ابعاد صفحه و شمارندهٔ صفحه عین PRINT_CSS صورت وضعیت (A4، حاشیه ۵میلی‌متر، «صفحه: N» در پایین صفحه) — یک تعریف مشترک برای تطبیق و تعدیل، نه یک قاب جدا برای هر فرم. */
+  var DF_PAGE_CSS = '@page{size:A4 portrait;margin:5mm}@page ls{size:A4 landscape;margin:5mm}@page{@bottom-left{content:"صفحه: " counter(page);font-size:10px}}@page ls{@bottom-left{content:"صفحه: " counter(page);font-size:10px}}section.page.ls{page:ls}';
   var ADJR_CSS = '.adjr-frame{border:2px solid #000;outline:1px solid #000;outline-offset:3px;display:flex;flex-direction:column;padding:4mm;box-sizing:border-box;min-height:100%}' +
-    '.adjr table{font-size:11.5px;table-layout:fixed;border-collapse:collapse;border-spacing:0;border:1px solid #000}.adjr td,.adjr th{border:1px solid #000;padding:3px 5px;line-height:1.4;box-sizing:border-box}.adjr thead{display:table-header-group}.adjr tr{break-inside:avoid;page-break-inside:avoid}' +
+    '.adjr table{font-size:11.5px;table-layout:fixed;border-collapse:collapse;border-spacing:0;border:1px solid #000}.adjr td,.adjr th{border:1px solid #000;padding:5px 5px;line-height:1.55;box-sizing:border-box}.adjr thead{display:table-header-group}.adjr tr{break-inside:avoid;page-break-inside:avoid}' +
     '.adjr table th{font-size:11px}.adjr table td{font-size:11.5px}' +
     '.adjr table td.arsh{white-space:normal!important}' +
     '.adjr .adjr-title{text-align:center;font-weight:700;font-size:15px;margin:2mm 0}' +
     '.adjr .adjr-co{text-align:center;font-weight:700;font-size:13.5px}' +
     '.adjr .adjr-info{font-size:11.5px;margin:2mm 0}.adjr .adjr-irow{display:grid;grid-template-columns:repeat(4,1fr);gap:1mm 6mm}' +
-    '.adjr tr.sum td{font-weight:700;background:#eef1f2;white-space:nowrap;vertical-align:middle}';
-  G.adjPrint = function (id) {
+    '.adjr tr.sum td{font-weight:700;background:#d3dce1;border-top:2px solid #555;border-bottom:2px solid #555;white-space:nowrap;vertical-align:middle}' +
+    /* ADDITION 39 — تفکیک چشمی فصل‌ها (مریم ۱۲:۲۲ «یکم تفکیک چشمی ضعیفه» + «خیلی بهم نزدیک هستند»): مرز قوی بالای هر بلوک فصل، سایهٔ متناوب بلوک‌ها، و جمع فصل پررنگ‌تر. */
+    '.adjr tr.grp-first>td{border-top:2px solid #000}.adjr tr.grp-alt>td{background:#f4f6f7}' +
+    DF_PAGE_CSS +
+    /* ADDITION 39 — سربرگ و امضا در همهٔ صفحه‌های چاپ تعدیل (مثل صورت وضعیت، ADDITION 8/11): سربرگ در thead و امضا در tfoot تا مرورگر در هر صفحه تکرار کند. */
+    '.adjr tfoot{display:table-footer-group}.adjr tr.uni-rep-h>td,.adjr tr.uni-rep-f>td{border:0!important;padding:0!important;background:none!important;overflow:visible!important}.adjr tr.uni-rep-f .df46-sig{width:100%;margin-top:4mm}.adjr tr.uni-rep-f .df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}.adjr tr.uni-rep-f>td{padding-bottom:8mm!important}';
+  G.adjPrint = function (id, ver) {
     var b = B(); if (!b) return; var p = P(), A = ADJ(); if (!A) return;
     var docs = empDocs(b), results = adjAll(p, docs), r = results.find(function (x) { return x.it.id === id; });
     if (!r) { T('سند تعدیل پیدا نشد.', 1); return; }
+    /* ADDITION 39 — چاپ تعدیل با نسخهٔ انتخابی (از گزارشات تعدیل): نسخهٔ گزارش، نسخهٔ محاسبه را عوض می‌کند. */
+    if (ver && ver !== r.it.ver) { r = adjResultVer(p, docs, r.it, ver, r); if (!r) { T('سند تعدیل پیدا نشد.', 1); return; } }
     var it = r.it;
     var banks = BORD.filter(function (bk) { return r.groups.some(function (g) { return g.bank === bk; }); });
     var summary = adjSummaryPage(p, A, r, b);
     var secs = summary + banks.map(function (bk, bi) {
+      /* ADDITION 39 — اعداد (سال، فصل، مبلغ، شاخص، ضریب) در span چپ‌به‌راست تا در جدول راست‌به‌چپ جابه‌جا نشوند. */
+      var L39 = function (v) { return '<span dir="ltr" style="unicode-bidi:embed">' + v + '</span>'; };
       var rows = '';
-      r.groups.filter(function (g) { return g.bank === bk; }).forEach(function (g) {
-        g.rows.forEach(function (w) {
+      r.groups.filter(function (g) { return g.bank === bk; }).forEach(function (g, gi) {
+        /* ADDITION 39 — تفکیک چشمی فصل‌ها: سطر اول هر بلوک فصل مرز قوی دارد و بلوک‌های یکی‌درمیان سایهٔ روشن می‌گیرند. */
+        var rowCls = function (wi) { var c = []; if (wi === 0) c.push('grp-first'); if (gi % 2 === 1) c.push('grp-alt'); return c.length ? ' class="' + c.join(' ') + '"' : ''; };
+        g.rows.forEach(function (w, wi) {
           var cu = Number(w.via || g.ch);
           /* ستون فصل ارشد: قرض از فصل ارشد ← نام آن فصل؛ شاخص از سری رشته‌ای آمده ← «شاخص رشتهٔ …»؛ وگرنه نام فصل خودش. فصل‌های بالای ۲۹ با عدد فارسی می‌آیند تا رشتهٔ خراب «فصل :» ساخته نشود */
           var arshTxt = w.via ? ('فصل ' + E(ADJ_ORD[cu - 1] || fmtQ(cu)) + ': ' + E(ADJ_FASL[cu] || '') + ' ' + E(BN[bk]))
             : ((w.src === 'reshte' || !(Number(g.ch) > 0)) ? ('شاخص رشتهٔ ' + E(BN[bk]))
             : ('فصل ' + E(ADJ_ORD[Number(g.ch) - 1] || fmtQ(Number(g.ch))) + ': ' + E(ADJ_FASL[Number(g.ch)] || '') + ' ' + E(BN[bk])));
-          rows += '<tr><td>' + (w.q ? fmtQ(w.q.y) : '—') + '</td><td>' + (w.q ? E(AQ[w.q.q - 1]) : '—') + '</td><td>' + (g.ch === '*' ? '—' : E(g.ch)) + '</td>' +
-            '<td>' + fmtM(g.cur) + '</td><td>' + fmtM(g.prev) + '</td><td>' + fmtM(g.diff) + '</td>' +
-            '<td>' + E(String(w.ratio || '').replace(':', '/')) + '</td>' +
-            '<td>' + (w.amt == null ? '—' : fmtM(w.amt)) + '</td>' +
-            '<td>' + (w.B == null ? '—' : fmtQ(w.B)) + '</td>' +
-            '<td>' + (w.A == null ? '—' : fmtQ(w.A) + (w.prov ? ' <small>(موقت)</small>' : '')) + '</td>' +
-            '<td>' + (w.kk == null ? '—' : fmtQ(w.kk)) + '</td>' +
+          rows += '<tr' + rowCls(wi) + '><td>' + (w.q ? L39(fmtQ(w.q.y)) : '—') + '</td><td>' + (w.q ? E(AQ[w.q.q - 1]) : '—') + '</td><td>' + (g.ch === '*' ? '—' : L39(E(g.ch))) + '</td>' +
+            '<td>' + L39(fmtM(g.cur)) + '</td><td>' + L39(fmtM(g.prev)) + '</td><td>' + L39(fmtM(g.diff)) + '</td>' +
+            '<td>' + L39(E(String(w.ratio || '').replace(':', '/'))) + '</td>' +
+            '<td>' + (w.amt == null ? '—' : L39(fmtM(w.amt))) + '</td>' +
+            '<td>' + (w.B == null ? '—' : L39(fmtQ(w.B))) + '</td>' +
+            '<td>' + (w.A == null ? '—' : L39(fmtQ(w.A)) + (w.prov ? ' <small>(موقت)</small>' : '')) + '</td>' +
+            '<td>' + (w.kk == null ? '—' : L39(fmtQ(w.kk))) + '</td>' +
             '<td class="arsh">' + arshTxt + '</td>' +
-            '<td>' + (w.adj == null ? '—' : fmtM(w.adj)) + '</td></tr>';
+            '<td>' + (w.adj == null ? '—' : L39(fmtM(w.adj))) + '</td></tr>';
         });
-        rows += '<tr class="sum"><td colspan="7">جمع ' + (g.ch === '*' ? 'رشتهٔ ' + E(BN[bk]) : 'فصل ' + E(g.ch)) + '</td><td>' + fmtM(g.sumAmt) + '</td><td colspan="4"></td><td>' + fmtM(g.sumAdj) + '</td></tr>';
+        rows += '<tr class="sum"><td colspan="7">جمع ' + (g.ch === '*' ? 'رشتهٔ ' + E(BN[bk]) : 'فصل ' + E(g.ch)) + '</td><td>' + L39(fmtM(g.sumAmt)) + '</td><td colspan="4"></td><td>' + L39(fmtM(g.sumAdj)) + '</td></tr>';
       });
-      rows += '<tr class="sum"><td colspan="7">جمع تعدیل این دوره (رشته ' + E(BN[bk]) + ')</td><td></td><td colspan="4"></td><td>' + fmtM(r.byBank[bk]) + '</td></tr>';
+      rows += '<tr class="sum"><td colspan="7">جمع تعدیل این دوره (رشته ' + E(BN[bk]) + ')</td><td></td><td colspan="4"></td><td>' + L39(fmtM(r.byBank[bk])) + '</td></tr>';
       if (bi === banks.length - 1) {
-        rows += '<tr class="sum"><td colspan="7">جمع تعدیل این صورت‌وضعیت (همهٔ رشته‌ها)</td><td></td><td colspan="4"></td><td>' + fmtM(r.total) + '</td></tr>' +
-          '<tr class="sum"><td colspan="7">جمع تعدیل تجمعی تا این سند</td><td></td><td colspan="4"></td><td>' + fmtM(r.cum) + '</td></tr>';
+        rows += '<tr class="sum"><td colspan="7">جمع تعدیل این صورت‌وضعیت (همهٔ رشته‌ها)</td><td></td><td colspan="4"></td><td>' + L39(fmtM(r.total)) + '</td></tr>' +
+          '<tr class="sum"><td colspan="7">جمع تعدیل تجمعی تا این سند</td><td></td><td colspan="4"></td><td>' + L39(fmtM(r.cum)) + '</td></tr>';
       }
       var info = '<div class="adjr-info"><div class="adjr-irow">' +
-        '<span><b>مبلغ اولیه پیمان:</b> ' + (p.amount > 0 ? fmtM(p.amount) : '') + '</span>' +
-        '<span><b>شماره قرارداد:</b> ' + E(p.contractNo || '') + '</span>' +
-        '<span><b>تاریخ قرارداد:</b> ' + E(p.contractDate || '') + '</span>' +
+        '<span><b>مبلغ اولیه پیمان:</b> ' + (p.amount > 0 ? L39(fmtM(p.amount)) : '') + '</span>' +
+        '<span><b>شماره قرارداد:</b> ' + L39(E(p.contractNo || '')) + '</span>' +
+        '<span><b>تاریخ قرارداد:</b> ' + L39(E(p.contractDate || '')) + '</span>' +
         '<span><b>' + E((it.type || 'موقت') + ' ' + (it.no || '') + (r.prevDoc ? '' : ' و شروع به کار')) + '</b></span>' +
         '</div><div class="adjr-irow">' +
         '<span><b>رشته:</b> ' + E(BN[bk]) + '</span>' +
-        '<span><b>دوره مبنای پیمان:</b> سه‌ماهه ' + E(AQ[(A.baseQ || 1) - 1]) + ' سال ' + fmtQ(A.baseY || '') + '</span>' +
-        '<span><b>از تاریخ:</b> ' + E(r.from || '') + '</span>' +
-        '<span><b>تا تاریخ:</b> ' + E(r.to || '') + '</span></div></div>';
-      var thead = '<thead><tr><th colspan="2">دوره کارکرد</th><th rowspan="2">فصل</th><th rowspan="2">مبلغ صورت‌وضعیت فعلی</th><th rowspan="2">مبلغ صورت‌وضعیت قبلی شروع به کار</th><th rowspan="2">مابه‌التفاوت دو صورت‌وضعیت</th><th rowspan="2">نسبت مدت کارکرد در دوره به مدت کارکرد</th><th rowspan="2">مبلغ کارکرد در دوره</th><th rowspan="2">شاخص مبنا</th><th rowspan="2">شاخص دورهٔ کارکرد</th><th rowspan="2">ضریب تعدیل</th><th rowspan="2">فصل ارشد (های) شاخص تعدیل</th><th rowspan="2">مبلغ تعدیل</th></tr>' +
+        '<span><b>دوره مبنای پیمان:</b> سه‌ماهه ' + E(AQ[(A.baseQ || 1) - 1]) + ' سال ' + L39(fmtQ(A.baseY || '')) + '</span>' +
+        '<span><b>از تاریخ:</b> ' + L39(E(r.from || '')) + '</span>' +
+        '<span><b>تا تاریخ:</b> ' + L39(E(r.to || '')) + '</span></div></div>';
+      /* ADDITION 39 — سربرگ (بدون «شماره صفحه:» — شمارهٔ واقعی صفحه را شمارندهٔ @page می‌دهد) در thead تا در همهٔ صفحه‌ها تکرار شود. */
+      var hdRepAdj = '<div style="display:flex;justify-content:space-between;align-items:flex-start"><span class="adjr-co">' + E(p.employer || '') + '</span><span>تاریخ گزارش: ' + L39(E(todayJ())) + '</span></div>' +
+        '<div class="adjr-title">تعدیل مابه‌التفاوت پروژه: ' + E(p.title || '') + '</div>' + info;
+      var thead = '<thead><tr class="uni-rep-h"><td colspan="13">' + hdRepAdj + '</td></tr><tr><th colspan="2">دوره کارکرد</th><th rowspan="2">فصل</th><th rowspan="2">مبلغ صورت‌وضعیت فعلی</th><th rowspan="2">مبلغ صورت‌وضعیت قبلی شروع به کار</th><th rowspan="2">مابه‌التفاوت دو صورت‌وضعیت</th><th rowspan="2">نسبت مدت کارکرد در دوره به مدت کارکرد</th><th rowspan="2">مبلغ کارکرد در دوره</th><th rowspan="2">شاخص مبنا</th><th rowspan="2">شاخص دورهٔ کارکرد</th><th rowspan="2">ضریب تعدیل</th><th rowspan="2">فصل ارشد (های) شاخص تعدیل</th><th rowspan="2">مبلغ تعدیل</th></tr>' +
         '<tr><th>سال</th><th>سه‌ماهه</th></tr></thead>';
+      /* ADDITION 39 — هشدار شاخص ناقص یک‌بار در ابتدای بدنهٔ جدول (نه در سربرگِ تکراری)؛ امضا در tfoot تا در پایین هر صفحه (از جمله صفحهٔ آخر) بنشیند. */
+      var missRow = r.miss ? '<tr><td colspan="13" style="color:#b3261e;font-weight:700;text-align:right">⚠ شاخص ' + fmtQ(r.miss) + ' فصل کامل نیست؛ مبلغ آن فصل‌ها در این چاپ ناقص است. از صفحهٔ تعدیل، پنل «شاخص‌های موردنیاز» را کامل کنید.</td></tr>' : '';
       return '<section class="page ls an27 adjr" dir="rtl" style="font-family:inherit;padding:7mm;page-break-after:always">' +
         (bi === 0 ? '<style>' + ADJR_CSS + '</style>' : '') +
         '<div class="adjr-frame">' +
-        '<div style="display:flex;justify-content:space-between;align-items:flex-start"><span>شماره صفحه: ' + fmtQ(bi + 2) + '</span><span class="adjr-co">' + E(p.employer || '') + '</span><span>تاریخ گزارش: ' + E(todayJ()) + '</span></div>' +
-        '<div class="adjr-title">تعدیل مابه‌التفاوت پروژه: ' + E(p.title || '') + '</div>' +
-        info +
-        (r.miss ? '<div style="color:#b3261e;font-weight:700;margin:2mm 0">⚠ شاخص ' + fmtQ(r.miss) + ' فصل کامل نیست؛ مبلغ آن فصل‌ها در این چاپ ناقص است. از صفحهٔ تعدیل، پنل «شاخص‌های موردنیاز» را کامل کنید.</div>' : '') +
-        '<table style="width:100%;border-collapse:collapse"><colgroup><col style="width:4.5%"><col style="width:5.5%"><col style="width:3.5%"><col style="width:9.5%"><col style="width:9.5%"><col style="width:9.5%"><col style="width:11%"><col style="width:9.5%"><col style="width:6.5%"><col style="width:7.5%"><col style="width:5%"><col style="width:9%"><col style="width:9.5%"></colgroup>' + thead + '<tbody>' + rows + '</tbody></table>' +
-        '<div style="flex:1"></div>' +
-        adjSignFooter() +
+        '<table style="width:100%;border-collapse:collapse"><colgroup><col style="width:4.5%"><col style="width:5.5%"><col style="width:3.5%"><col style="width:9.5%"><col style="width:9.5%"><col style="width:9.5%"><col style="width:11%"><col style="width:9.5%"><col style="width:6.5%"><col style="width:7.5%"><col style="width:5%"><col style="width:9%"><col style="width:9.5%"></colgroup>' + thead + '<tbody>' + missRow + rows + '</tbody><tfoot><tr class="uni-rep-f"><td colspan="13">' + adjSignFooter() + '</td></tr></tfoot></table>' +
         '</div></section>';
     }).join('');
     try { showPreview('<div dir="rtl" style="font-family:inherit">' + secs + '</div>', 'تعدیل'); } catch (e) { T('پیش‌نمایش چاپ آماده نشد.', 1); }
@@ -7829,8 +7855,11 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
   function tbQty(q) { var v = Math.round(q * 100) / 100, a = Math.abs(v), ip = Math.floor(a), fr = Math.round((a - ip) * 100); return (v < 0 ? '-' : '') + tbNum(ip) + '/' + digs(String(fr).padStart(2, '0')); }
   function tbPrice(x) { var v = Math.round(x * 10) / 10, a = Math.abs(v), ip = Math.floor(a), fr = Math.round((a - ip) * 10); return (v < 0 ? '-' : '') + tbNum(ip) + '/' + digs(String(fr)); }
   function tbFac(f) { return digs(String(Math.round(f * 10000) / 10000).replace('.', '/')); }
-  var TB_CSS = '.adjx table.tb td .pl{line-height:1.55}.adjx tr.tb-tot td{font-weight:700;background:#f2f2f2}.adjx .tb-title{font-weight:700;font-size:12.5px;margin:.8rem 0 .25rem}.adjx .tb-hd{border-bottom:3px double #000;padding-bottom:2mm;margin-bottom:3mm;font-size:11.5px;line-height:1.7}.adjx .tb-ft{display:flex;justify-content:space-between;border-top:2px solid #000;margin-top:6mm;padding-top:2mm;font-weight:700;font-size:12px}';
-  function tatbighForm(vd, dd, p, A, b, firstSec) {
+  var TB_CSS = '.adjx table.tb td .pl{line-height:1.55}.adjx tr.tb-tot td{font-weight:700;background:#f2f2f2}.adjx .tb-title{font-weight:700;font-size:12.5px;margin:.8rem 0 .25rem}.adjx .tb-hd{border-bottom:3px double #000;padding-bottom:2mm;margin-bottom:3mm;font-size:11.5px;line-height:1.7}.adjx .tb-ft{display:flex;justify-content:space-between;border-top:2px solid #000;margin-top:6mm;padding-top:2mm;font-weight:700;font-size:12px}' +
+    /* ADDITION 39 — سربرگ و امضا در همهٔ صفحه‌های چاپ تطبیق (مثل صورت وضعیت، ADDITION 8/11): سربرگ در thead و امضا در tfoot تا مرورگر در هر صفحه تکرار کند. */
+    'section.page[data-tatbigh] thead{display:table-header-group}section.page[data-tatbigh] tfoot{display:table-footer-group}section.page[data-tatbigh] tr.uni-rep-h>td,section.page[data-tatbigh] tr.uni-rep-f>td{border:0!important;padding:0!important;background:none!important;overflow:visible!important}section.page[data-tatbigh] tr.uni-rep-f .df46-sig{width:100%;margin-top:4mm}section.page[data-tatbigh] tr.uni-rep-f .df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}section.page[data-tatbigh] tr.uni-rep-f>td{padding-bottom:8mm!important}.adjx tr.tb-grp td{font-weight:700;font-size:12.5px;background:#f7f3ea}' +
+    DF_PAGE_CSS;
+  function tatbighForm(vd, dd, p, A, b, firstSec, ver) {
     var snap = vd.snap || {}, G = {}, uns = [];
     /* ADDITION 36 — همان نگاشت میان‌نسخه‌ایِ chapCalc: فصل مرتبطِ یک کد در هر نسخه‌ای که تعیین شده باشد، در این برگه هم همان است. */
     /* ADDITION 38 — کلید نگاشت هم کد ۸رقمیِ نرمال‌شده است (مثل chapCalc) تا کدهای ۶رقمیِ تکراریِ بین رشته‌ها قاطی نشوند. */
@@ -7870,6 +7899,13 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     }
     function chName(bank, ch) { return ((typeof BANK_CH !== 'undefined' && BANK_CH[bank] || {})[ch]) || ADJ_FASL[Number(ch)] || ''; }
     var rowNo = 0, seen = {};
+    /* ADDITION 39 — تیک بررسی در برگهٔ تطبیق (مریم ۱۲:۱۱ «تیک بزنی کدام عوامل رو نشون بده»): کدام طرف‌ها نشان داده شوند؛ فقط نمایش است، عددها عوض نمی‌شوند. اگر هیچ‌کدام تیک نخورده باشد، همه نشان داده می‌شوند. */
+    function tbRev() { var p = true, c = true, k = true; try { if (typeof svRevHas === 'function') { p = svRevHas('p'); c = svRevHas('c'); k = svRevHas('k'); } } catch (e) {} if (!p && !c && !k) { p = c = k = true; } return { p: p, c: c, k: k }; }
+    var tbRevSel = tbRev();
+    /* ADDITION 39 — عددها هم راست‌به‌چپ بودند (مریم ۱۲:۲۸): همهٔ محتوای عددی — کد، بها، مقدار، جمع، شمارهٔ پیمان، تاریخ، سال — در span چپ‌به‌راست تا جداکننده‌ها (׳ و /) ترتیب ارقام را به‌هم نریزند. */
+    function HL(v) { return '<span dir="ltr" style="unicode-bidi:embed">' + v + '</span>'; }
+    /* ADDITION 39 — چپ‌به‌راست برای رشته‌های لاتین در شرح (مثل ST37) تا در متن راست‌به‌چپ جابه‌جا نشوند. */
+    function descLtr(s) { var raw = String(s || ''), out = '', last = 0, m, re = /[A-Za-z]+[۰-۹0-9]*/g; while ((m = re.exec(raw)) !== null) { out += E(raw.slice(last, m.index)); out += '<span dir="ltr" style="unicode-bidi:embed">' + E(m[0]) + '</span>'; last = m.index + m[0].length; } out += E(raw.slice(last)); return out; }
     function itemHtml(g, code) {
       var it = g.items[code], sn = it.sn, star = !!sn.star, price = sn.price || 0;
       var priceM = star && it.priceM != null ? it.priceM : price, priceK = star && it.priceK != null ? it.priceK : priceM;
@@ -7879,43 +7915,56 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       var no = second ? '' : fa((rowNo += 3) - 2);
       var mDiff = it.qM !== it.q || priceM !== price, kDiff = it.qK !== it.qM || priceK !== priceM;
       var onlyK = !it.q && !it.qM && !!it.qK;
-      var L = function (v, color) { return '<div class="pl"' + (color ? ' style="color:' + color + '"' : '') + '>' + v + '</div>'; };
+      /* ADDITION 39 — اعداد (بها/مقدار/جمع) در span چپ‌به‌راست تا جداکنندهٔ هزارگان (') و ممیز (/) در متن راست‌به‌چپ جابه‌جا نشوند (PDF مریم: بهای واحد «۰۰۰/۱۰۲۷۶۱۹» به‌جای «۱۰۲۷۶۱۹/۰۰۰»). */
+      var L = function (v, color) { return '<div class="pl"' + (color ? ' style="color:' + color + '"' : '') + '><span dir="ltr" style="unicode-bidi:embed">' + v + '</span></div>'; };
       var priceCell = '', qtyCell = '', sumCell = '';
-      if (!onlyK) { priceCell += L(tbPrice(price)); qtyCell += L(tbQty(it.q)); sumCell += L(tbNum(aC));
-        if (mDiff) { priceCell += L(tbPrice(priceM), '#c00'); qtyCell += L(tbQty(it.qM), '#c00'); sumCell += L(tbNum(aM), '#c00'); }
-        if (kDiff) { priceCell += L(tbPrice(priceK), '#090'); qtyCell += L(tbQty(it.qK), '#090'); sumCell += L(tbNum(aK), '#090'); } }
-      else { priceCell += L(tbPrice(priceK), '#090'); qtyCell += L(tbQty(it.qK), '#090'); sumCell += L(tbNum(aK), '#090'); }
-      if (!mDiff && !onlyK) sumCell += '<div class="pl" style="color:#c00">✓ (مشاور)</div>';
-      sumCell += '<div class="pl" style="color:#090">(کارفرما)</div>';
+      if (!onlyK) { if (tbRevSel.p) { priceCell += L(tbPrice(price)); qtyCell += L(tbQty(it.q)); sumCell += L(tbNum(aC)); }
+        if (mDiff && tbRevSel.c) { priceCell += L(tbPrice(priceM), '#c00'); qtyCell += L(tbQty(it.qM), '#c00'); sumCell += L(tbNum(aM), '#c00'); }
+        if (kDiff && tbRevSel.k) { priceCell += L(tbPrice(priceK), '#090'); qtyCell += L(tbQty(it.qK), '#090'); sumCell += L(tbNum(aK), '#090'); } }
+      else if (tbRevSel.k) { priceCell += L(tbPrice(priceK), '#090'); qtyCell += L(tbQty(it.qK), '#090'); sumCell += L(tbNum(aK), '#090'); }
+      if (!mDiff && !onlyK && tbRevSel.c) sumCell += '<div class="pl" style="color:#c00">✓ (مشاور)</div>';
+      if (tbRevSel.k) sumCell += '<div class="pl" style="color:#090">(کارفرما)</div>';
       var noteTxt = [it.haul3 ? 'حمل — فصل ۲۸' : '', it.link ? 'مصالح از پایکار صورت‌وضعیت شماره ' + it.link : '', it.note || ''].filter(Boolean).join(' — ');
-      return '<tr' + (onlyK ? ' style="color:#090"' : '') + '><td>' + no + '</td><td>' + (second ? '' : (star ? '*' : '')) + '</td><td>' + E(code) + '</td>' +
-        '<td><div>' + E(sn.desc || '') + '</div><div style="border-top:1px solid #999;margin-top:2px;padding-top:2px;font-size:10px;min-height:12px">' + E(noteTxt) + '</div></td>' +
+      /* ADDITION 39 — خط زیر شرح فقط وقتی یادداشتی هست؛ وقتی یادداشت خالی است نه خطی هست نه فضای خالی. */
+      return '<tr' + (onlyK ? ' style="color:#090"' : '') + '><td>' + HL(no) + '</td><td>' + (second ? '' : (star ? '*' : '')) + '</td><td><span dir="ltr" style="unicode-bidi:embed">' + E(code) + '</span></td>' +
+        '<td><div>' + descLtr(sn.desc || '') + '</div>' + (noteTxt ? '<div style="border-top:1px solid #999;margin-top:2px;padding-top:2px;font-size:10px">' + E(noteTxt) + '</div>' : '') + '</td>' +
         '<td>' + E(sn.unit || '') + '</td><td>' + priceCell + '</td><td>' + qtyCell + '</td><td>' + sumCell + '</td></tr>';
     }
-    function groupHtml(g) {
+
+    /* ADDITION 39 — یک جدول برای هر رشته (نه یک جدول برای هر فصل) تا سربرگ (thead) و امضا (tfoot) در همهٔ صفحه‌های چاپ تکرار شوند (مثل صورت وضعیت، ADDITION 8/11). عنوان فصل سطرِ گروهِ جدول است. */
+    function groupRows(g) {
       var nm = chName(g.bank, g.dest);
-      var title = fa(Number(g.dest)) + ' - ' + (g.sg === 4 ? 'مصالح پایکار - مصالح پایکار' : E(nm) + (g.sg === 1 ? ' - ستاره دار' : g.sg === 2 ? ' - مصالح پایکار' : g.sg === 3 ? ' - مصالح پایکار - ستاره دار' : ''));
+      var title = HL(fa(Number(g.dest))) + ' - ' + (g.sg === 4 ? 'مصالح پایکار - مصالح پایکار' : E(nm) + (g.sg === 1 ? ' - ستاره دار' : g.sg === 2 ? ' - مصالح پایکار' : g.sg === 3 ? ' - مصالح پایکار - ستاره دار' : ''));
       var fs = facsOf(g), prod = fs.reduce(function (s, x) { return s * x; }, 1), str = '(' + fs.map(tbFac).join('×') + ')';
       var rowsH = g.order.map(function (code) { return itemHtml(g, code); }).join('');
-      var tot = function (lbl, raw, color) { return '<tr class="tb-tot"' + (color ? ' style="color:' + color + '"' : '') + '><td colspan="4">جمع فصل بریال (' + lbl + ')</td><td colspan="2">جمع نهایی: ' + tbNum(Math.round(raw * prod)) + '</td><td style="text-align:center">' + str + '</td><td>' + tbNum(raw) + '</td></tr>'; };
-      return '<div class="tb-title">' + title + '</div>' +
-        '<table class="tb"><thead><tr><th>ردیف</th><th>*</th><th>شماره</th><th>شرح کامل / ملاحظات</th><th>واحد</th><th>بهای واحد</th><th>مقدار</th><th>جمع بریال</th></tr></thead><tbody>' +
-        rowsH + tot('پیمانکار', g.rawC, '') + tot('مشاور', g.rawM, '#c00') + tot('کارفرما', g.rawK, '#090') + '</tbody></table>';
+      var tot = function (lbl, raw, color) { return '<tr class="tb-tot"' + (color ? ' style="color:' + color + '"' : '') + '><td colspan="4">جمع فصل بریال (' + lbl + ')</td><td colspan="2">جمع نهایی: <span dir="ltr" style="unicode-bidi:embed">' + tbNum(Math.round(raw * prod)) + '</span></td><td style="text-align:center"><span dir="ltr" style="unicode-bidi:embed">' + str + '</span></td><td><span dir="ltr" style="unicode-bidi:embed">' + tbNum(raw) + '</span></td></tr>'; };
+      var totRows = '';
+      if (tbRevSel.p) totRows += tot('پیمانکار', g.rawC, '');
+      if (tbRevSel.c) totRows += tot('مشاور', g.rawM, '#c00');
+      if (tbRevSel.k) totRows += tot('کارفرما', g.rawK, '#090');
+      return '<tr class="tb-grp"><td colspan="8">' + title + '</td></tr>' + rowsH + totRows;
     }
     var banks = []; groups.forEach(function (g) { if (banks.indexOf(g.bank) < 0) banks.push(g.bank); });
     var out = '', first = firstSec;
+    var verLbl = (typeof VERS !== 'undefined' && VERS[ver]) || 'کارفرما';
+    var sigHtml = '';
+    try { sigHtml = (typeof adjSignFooter === 'function') ? adjSignFooter() : ''; } catch (e) { sigHtml = ''; }
     banks.forEach(function (bank) {
-      var hd = '<div style="text-align:center;font-weight:700;font-size:15px">برگه مالی تطبیق پایکار صورت وضعیت شماره ' + E(dd.no || '') + ' (کارفرما)</div>' +
-        '<div class="tb-hd"><div style="display:flex;justify-content:space-between"><span>شماره پیمان : ' + E(p.contractNo || '') + '</span><span>فهرست بهای واحد پایه رشته ' + E(BN[bank] || bank) + ' سال ' + fa(A && A.plYear ? A.plYear : 1404) + '</span><span></span></div>' +
-        '<div style="display:flex;justify-content:space-between"><span>نام پروژه : ' + E(p.title || '') + '</span><span>نام دستگاه اجرایی : ' + E(p.employer || '') + '</span><span>تاریخ : ' + E(todayJ()) + '</span></div>' +
-        '<div style="display:flex;justify-content:space-between"><span>نام پیمانکار: ' + E(p.contractor || '') + '</span><span>نام مهندس مشاور : ' + E(p.consultant || '') + '</span><span>صفحه : ' + fa(banks.indexOf(bank) + 1) + '</span></div></div>';
-      var bodyH = groups.filter(function (g) { return g.bank === bank; }).map(groupHtml).join('');
-      out += '<section class="page" data-tatbigh="1" dir="rtl" style="font-family:inherit;padding:10mm;page-break-after:always">' + (first ? '<style>' + ADJX_CSS + TB_CSS + '</style>' : '') + '<div class="adjx">' + hd + bodyH +
-        '<div class="tb-ft"><span>پیمانکار :</span><span style="color:#c00">مشاور :</span><span style="color:#090">کارفرما :</span></div></div></section>';
+      /* ADDITION 39 — سربرگِ تکراری (بدون «صفحه:» — شمارهٔ واقعی صفحه را شمارندهٔ @page می‌دهد) و امضای کامل (نام + «مهر و امضا»، مثل صورت وضعیت). امضای برهنهٔ .tb-ft (فقط برچسب‌ها، بدون نام) حذف شد. */
+      var hdRep = '<div style="text-align:center;font-weight:700;font-size:15px">برگه مالی تطبیق پایکار صورت وضعیت شماره ' + HL(E(dd.no || '')) + ' (' + E(verLbl) + ')</div>' +
+        '<div class="tb-hd"><div style="display:flex;justify-content:space-between"><span>شماره پیمان : ' + HL(E(p.contractNo || '')) + '</span><span>فهرست بهای واحد پایه رشته ' + E(BN[bank] || bank) + ' سال ' + HL(fa(A && A.plYear ? A.plYear : 1404)) + '</span><span></span></div>' +
+        '<div style="display:flex;justify-content:space-between"><span>نام پروژه : ' + E(p.title || '') + '</span><span>نام دستگاه اجرایی : ' + E(p.employer || '') + '</span><span>تاریخ : ' + HL(E(todayJ())) + '</span></div>' +
+        '<div style="display:flex;justify-content:space-between"><span>نام پیمانکار: ' + E(p.contractor || '') + '</span><span>نام مهندس مشاور : ' + E(p.consultant || '') + '</span><span></span></div></div>';
+      var bodyH = groups.filter(function (g) { return g.bank === bank; }).map(groupRows).join('');
+      out += '<section class="page" data-tatbigh="1" dir="rtl" style="font-family:inherit;padding:10mm;page-break-after:always">' + (first ? '<style>' + ADJX_CSS + TB_CSS + '</style>' : '') + '<div class="adjx">' +
+        '<table class="tb"><thead><tr class="uni-rep-h"><td colspan="8">' + hdRep + '</td></tr><tr><th>ردیف</th><th>*</th><th>شماره</th><th>شرح کامل / ملاحظات</th><th>واحد</th><th>بهای واحد</th><th>مقدار</th><th>جمع بریال</th></tr></thead><tbody>' + bodyH + '</tbody><tfoot><tr class="uni-rep-f"><td colspan="8">' + sigHtml + '</td></tr></tfoot></table>' +
+        '</div></section>';
       first = false;
     });
-    if (uns.length) out += '<section class="page" data-tatbigh="1" dir="rtl" style="font-family:inherit;padding:10mm;page-break-after:always"><div class="adjx"><div class="tb-title">ردیف‌های فصل ۴۱ بدون «فصل مرتبط» — در این برگه نیامده‌اند (فصل مرتبط‌شان را در ریز متره یا در بخش «تطبیق مصالح پایکار» صفحهٔ تعدیل مشخص کنید)</div>' +
-      adjxTbl(['کد آیتم', 'شرح', 'مقدار', 'مبلغ (ریال)'], uns.map(function (u) { return '<tr><td>' + E(u.code) + '</td><td>' + E(u.desc) + '</td><td>' + fmtQ(u.qty) + '</td><td>' + fmtM(u.amt) + '</td></tr>'; }).join('')) + '</div></section>';
+    if (uns.length) out += '<section class="page" data-tatbigh="1" dir="rtl" style="font-family:inherit;padding:10mm;page-break-after:always">' + (first ? '<style>' + ADJX_CSS + TB_CSS + '</style>' : '') + '<div class="adjx">' +
+      '<table class="tb"><thead><tr class="uni-rep-h"><td colspan="4"><div class="tb-title">ردیف‌های فصل ۴۱ بدون «فصل مرتبط» — در این برگه نیامده‌اند (فصل مرتبط‌شان را در ریز متره یا در بخش «تطبیق مصالح پایکار» صفحهٔ تعدیل مشخص کنید)</div></td></tr><tr><th>کد آیتم</th><th>شرح</th><th>مقدار</th><th>مبلغ (ریال)</th></tr></thead><tbody>' +
+      uns.map(function (u) { return '<tr><td><span dir="ltr" style="unicode-bidi:embed">' + E(u.code) + '</span></td><td>' + descLtr(u.desc || '') + '</td><td><span dir="ltr" style="unicode-bidi:embed">' + fmtQ(u.qty) + '</span></td><td><span dir="ltr" style="unicode-bidi:embed">' + fmtM(u.amt) + '</span></td></tr>'; }).join('') +
+      '</tbody><tfoot><tr class="uni-rep-f"><td colspan="4">' + sigHtml + '</td></tr></tfoot></table></div></section>';
     return out;
   }
   function adjRepFrag(n, r, p, A, b, docs) {
@@ -7983,7 +8032,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       /* برگهٔ مالی تطبیق پایکار عین فرم نمونه (TATBIGH-SPEC): برای هر صورت‌وضعیت منتخب یک برگهٔ کامل؛
          بخش‌هایش امضای استاندارد نمی‌گیرند و سند جمع کل ندارد */
       var forms = '', fFirst = true;
-      (r.sel || []).forEach(function (d) { var f = tatbighForm(vOf(d, r.ver), d, p, A, b, fFirst); if (f) { forms += f; fFirst = false; } });
+      (r.sel || []).forEach(function (d) { var f = tatbighForm(vOf(d, r.ver), d, p, A, b, fFirst, r.ver); if (f) { forms += f; fFirst = false; } });
       if (!forms) return adjxSec(p, b, 'تطبیق مصالح پایکار', sub, '<p>در صورت‌وضعیت‌های منتخب ردیفی برای این برگه نیست.</p>', false, true);
       return forms;
     }
@@ -7998,23 +8047,30 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     }
     return '';
   }
-  G.adjRepBuild = function (n, id) {
+  G.adjRepBuild = function (n, id, ver) {
     var b = B(); if (!b) return ''; var p = P(), A = ADJ(); if (!A) return '';
     var docs = empDocs(b), results = adjAll(p, docs), r = results.find(function (x) { return x.it.id === id; });
     if (!r) return '';
+    /* ADDITION 39 — گزارش با نسخهٔ انتخابی (مریم ۱۲:۱۱): نسخهٔ گزارش، نسخهٔ محاسبه را عوض می‌کند؛ آیتمِ ذخیره‌شده دست نمی‌خورد. */
+    if (ver && ver !== r.it.ver) { r = adjResultVer(p, docs, r.it, ver, r); if (!r) return ''; }
     if (n === 6) { var cap = null, orig = window.showPreview; window.showPreview = function (h) { cap = h; };
-      try { G.adjPrint(id); } finally { window.showPreview = orig; } return cap || ''; }
+      try { G.adjPrint(id, ver); } finally { window.showPreview = orig; } return cap || ''; }
     return adjRepFrag(n, r, p, A, b, docs);
   };
   G.adjReports = function (id) {
     var b = B(); if (!b) return; var p = P(); if (!p) return;
     var docs = empDocs(b), results = adjAll(p, docs), rr = results.find(function (x) { return x.it.id === id; });
     if (!rr) { T('سند تعدیل پیدا نشد.', 1); return; }
-    if (S.adjRptN == null) S.adjRptN = 1; if (!S.adjRptOri) S.adjRptOri = 'auto';
+    if (S.adjRptN == null) S.adjRptN = 1; if (!S.adjRptOri) S.adjRptOri = 'auto'; if (!S.adjRptVer) S.adjRptVer = rr.it.ver || 'k';
     var old = document.getElementById('adjRptDlg'); if (old) old.remove();
     var dlg = document.createElement('dialog'); dlg.id = 'adjRptDlg'; dlg.className = 'sv-d'; dlg.style.cssText = 'max-width:min(560px,94vw);width:100%';
     function oriR(v, t) { return '<label style="display:inline-flex;gap:.35rem;align-items:center;cursor:pointer"><input type="radio" name="adjRptOri" value="' + v + '"' + (S.adjRptOri === v ? ' checked' : '') + ' style="width:auto"> ' + t + '</label>'; }
+    /* ADDITION 39 — نسخهٔ گزارش + تیک بررسی (مریم ۱۲:۱۱ «کدوم نسخه باشه یا تیک بزنی کدام عوامل رو نشون بده»؛ مثل صورت وضعیت، ADDITION 21): نسخه، مبنای محاسبهٔ تعدیل را عوض می‌کند؛ تیک‌ها فقط نمایش را کنترل می‌کنند، نه عددها را. */
+    function verR(v) { return '<label style="display:inline-flex;gap:.35rem;align-items:center;cursor:pointer"><input type="radio" name="adjRptVer" value="' + v + '"' + (S.adjRptVer === v ? ' checked' : '') + ' style="width:auto"> ' + E(VERS[v]) + '</label>'; }
+    function revC(v, t) { var on = false; try { on = (typeof svRevHas === 'function') ? svRevHas(v) : true; } catch (e) { on = true; } return '<label style="display:inline-flex;gap:.35rem;align-items:center;cursor:pointer"><input type="checkbox" name="adjRptRev" value="' + v + '"' + (on ? ' checked' : '') + ' style="width:auto"> ' + t + '</label>'; }
     dlg.innerHTML = '<h3 style="margin:.1rem 0 .6rem">گزارشات تعدیل — ' + E((rr.it.type || 'موقت') + ' شماره ' + (rr.it.no || '')) + '</h3>' +
+      '<div style="display:flex;gap:1.1rem;align-items:center;flex-wrap:wrap;margin:.2rem 0 .4rem"><span>نسخه:</span>' + VORD.map(verR).join('') + '</div>' +
+      '<div style="display:flex;gap:1.1rem;align-items:center;flex-wrap:wrap;margin:.2rem 0 .4rem"><span>تیک بررسی:</span>' + revC('p', 'پیمانکار') + revC('c', 'مشاور') + revC('k', 'کارفرما') + '</div>' +
       '<div style="display:flex;gap:1.1rem;align-items:center;flex-wrap:wrap;margin:.2rem 0 .55rem"><span>جهت کاغذ:</span>' + oriR('auto', 'خودکار (مبنای گزارش)') + oriR('l', 'افقی — Landscape') + oriR('p', 'عمودی — Portrait') + '</div>' +
       '<div>' + ADJRPT.map(function (t, i) { return '<label style="display:flex;gap:.5rem;align-items:center;padding:.32rem 0;cursor:pointer"><input type="radio" name="adjRptN" value="' + (i + 1) + '"' + (S.adjRptN === i + 1 ? ' checked' : '') + ' style="width:auto"> ' + (i + 1) + '. ' + E(t) + '</label>'; }).join('') + '</div>' +
       '<div class="mb-tools" style="justify-content:flex-end;margin-top:.7rem"><button class="btn" id="adjRptX">بستن</button><button class="btn primary" id="adjRptShow">نمایش</button></div>';
@@ -8025,7 +8081,10 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     dlg.querySelector('#adjRptShow').onclick = function () {
       var sel = dlg.querySelector('input[name=adjRptN]:checked'); var n = sel ? +sel.value : 1; S.adjRptN = n;
       var oriEl = dlg.querySelector('input[name=adjRptOri]:checked'); S.adjRptOri = oriEl ? oriEl.value : 'auto';
-      var html = G.adjRepBuild(n, id);
+      var verEl = dlg.querySelector('input[name=adjRptVer]:checked'); S.adjRptVer = verEl ? verEl.value : (rr.it.ver || 'k');
+      var revSel = []; dlg.querySelectorAll('input[name=adjRptRev]:checked').forEach(function (c) { revSel.push(c.value); });
+      try { if (typeof svRevModeSet === 'function') svRevModeSet(revSel); } catch (e) {}
+      var html = G.adjRepBuild(n, id, S.adjRptVer);
       if (window.AN43 && window.AN43.applyOri) html = window.AN43.applyOri(html, S.adjRptOri);
       dlg.close();
       try { showPreview(html, ADJRPT[n - 1]); } catch (e) { T('پیش‌نمایش چاپ آماده نشد.', 1); }
