@@ -3943,6 +3943,26 @@ table.mb-grid .op-in{min-width:150px}
     }
     return null;
   }
+  /* final100: فهرست کامل فصل‌ها = نام‌های شناخته‌شده + هر فصلی که در فهرست‌بهای همان رشته وجود دارد */
+  var _faslFullC = {};
+  window.DF_FASL_FULL = function (short) {
+    var key = { abn: 'bk_abn', mech: 'bk_mech', elec: 'bk_elec' }[short];
+    var known = (typeof AN_CX_FASL_BY_BANK !== 'undefined' && AN_CX_FASL_BY_BANK[short]) || (short === 'abn' ? FASL_NAMES : null) || {};
+    if (!key) return known;
+    try {
+      var idx = bankIdxFor(key), sig = short + ':' + (idx && idx.size);
+      if (_faslFullC[short] && _faslFullC[short].sig === sig) return _faslFullC[short].map;
+      var out = {}, seen = {};
+      var CH = { mech: { 1: 44, 3: 27, 4: 14, 6: 10, 7: 81, 8: 22, 9: 11, 11: 19, 12: 8, 13: 14, 15: 77, 17: 5, 19: 22, 20: 25, 21: 28, 22: 3, 24: 44, 25: 65, 27: 71, 28: 16, 29: 39, 30: 11, 31: 68, 32: 10, 33: 4, 34: 3, 36: 1, 41: 11, 45: 1, 63: 1, 84: 1 }, elec: { 6: 25, 7: 207, 11: 21, 12: 99, 13: 33, 14: 164, 15: 24, 17: 46, 21: 133, 22: 22, 23: 22, 24: 21, 26: 54, 27: 55, 41: 3 } }[short] || {};
+      Object.keys(CH).forEach(function (f) { seen[f] = { n: CH[f], d: '' }; });
+      Object.keys(known).forEach(function (k) { out[+k] = known[k]; });
+      if (idx && idx.forEach) idx.forEach(function (rows, code) { var f = faslOf(code); if (!f) return; var r = rows && rows[0]; seen[f] = seen[f] || { n: 0, d: (r && r.desc) || '' }; seen[f].n++; });
+      Object.keys(seen).forEach(function (f) { if (out[+f] == null) out[+f] = 'نام ثبت‌نشده (' + seen[f].n + ' ردیف' + (seen[f].d ? '؛ نمونه: ' + String(seen[f].d).slice(0, 32) : '') + ')'; });
+      var sorted = {}; Object.keys(out).map(Number).sort(function (a, b) { return a - b; }).forEach(function (k) { sorted[k] = out[k]; });
+      _faslFullC[short] = { sig: sig, map: sorted };
+      return sorted;
+    } catch (e) { return known; }
+  };
   function starItem(code) { var d = D(); if (!d) return null; code = String(code || '').trim(); for (var i = 0; i < d.stars.length; i++) if (String(d.stars[i].code).trim() === code) return d.stars[i]; return null; }
   function resolveItem(code) { return bankItem(code) || starItem(code); }
   function isStar(code) { return !!starItem(code) && !bankItem(code); }
@@ -4600,7 +4620,7 @@ table.mb-grid .op-in{min-width:150px}
     if (c) {
       c.scope = c.scope || { raste: [], reshte: [], fasl: [], sec: [] };
       var _fb = MB.coefFaslBank || (function () { var _t = (c.scope.reshte || []); for (var _i = 0; _i < _t.length; _i++) { var _b = _reshteBank(_t[_i]); if (_b) return _b; } return 'abn'; })();
-      var _fmap = (_fb && _fb !== 'abn' && typeof AN_CX_FASL_BY_BANK !== 'undefined' && AN_CX_FASL_BY_BANK[_fb]) ? AN_CX_FASL_BY_BANK[_fb] : FASL_NAMES;
+      var _fmap = (_fb && _fb !== 'abn' && typeof AN_CX_FASL_BY_BANK !== 'undefined' && AN_CX_FASL_BY_BANK[_fb]) ? (window.DF_FASL_FULL ? window.DF_FASL_FULL(_fb) : AN_CX_FASL_BY_BANK[_fb]) : FASL_NAMES;
       var _flab = _fb === 'mech' ? 'تأسیسات مکانیکی' : _fb === 'elec' ? 'تأسیسات برقی' : 'ابنیه';
       var _raste = MB.coefRasteSel || (function () { var _t = (c.scope.raste || []); return _t.length ? _t[0] : 'ساختمان'; })();
       var _rlist = _raste === 'ساختمان' ? RESHTE : [];
@@ -4639,7 +4659,7 @@ table.mb-grid .op-in{min-width:150px}
   G.cF = function (f, v) { var c = curCoef(); if (!c) return; c[f] = v; SV(); if (f === 'title' || f === 'val' || f === 'type') coefPage(); };
   G.cArr = function (f, v, on) { var c = curCoef(); if (!c) return; c[f] = c[f] || []; var i = c[f].indexOf(v); if (on && i < 0) c[f].push(v); if (!on && i >= 0) c[f].splice(i, 1); SV(); };
   function _reshteBank(t) { return t === 'ابنیه' ? 'abn' : t === 'تأسیسات مکانیکی' ? 'mech' : t === 'تأسیسات برقی' ? 'elec' : ''; }
-  function _faslsOfReshte(t) { var b = _reshteBank(t); var m = (b && typeof AN_CX_FASL_BY_BANK !== 'undefined') ? AN_CX_FASL_BY_BANK[b] : null; if (m) return Object.keys(m).map(function (k) { return +k; }); return Object.keys(FASL_NAMES).map(function (k) { return +k; }); }
+  function _faslsOfReshte(t) { var b = _reshteBank(t); var m = (b && typeof AN_CX_FASL_BY_BANK !== 'undefined') ? ((b !== 'abn' && window.DF_FASL_FULL) ? window.DF_FASL_FULL(b) : AN_CX_FASL_BY_BANK[b]) : null; if (m) return Object.keys(m).map(function (k) { return +k; }); return Object.keys(FASL_NAMES).map(function (k) { return +k; }); }
   function _addFasls(c, list) { c.scope.fasl = c.scope.fasl || []; list.forEach(function (f) { if (c.scope.fasl.indexOf(f) < 0) c.scope.fasl.push(f); }); }
   function _dropFaslsNotInReshte(c) { var keep = {}; (c.scope.reshte || []).forEach(function (t) { _faslsOfReshte(t).forEach(function (f) { keep[f] = 1; }); }); c.scope.fasl = (c.scope.fasl || []).filter(function (f) { return keep[f]; }); }
   G.cViewRaste = function (v) { MB.coefRasteSel = v; coefPage(); };
@@ -6343,7 +6363,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     if (c) {
       c.scope = c.scope || { raste: [], reshte: [], fasl: [], sec: [] };
       var _fb = S.svCoefBank || (function () { var _t = (c.scope.reshte || []); for (var _i = 0; _i < _t.length; _i++) { var _b = _svReshteBank(_t[_i]); if (_b) return _b; } return 'abn'; })();
-      var _fmap = null; try { _fmap = (typeof AN_CX_FASL_BY_BANK !== 'undefined' && AN_CX_FASL_BY_BANK[_fb]) ? AN_CX_FASL_BY_BANK[_fb] : null; } catch (e) { _fmap = null; }
+      var _fmap = null; try { _fmap = (typeof AN_CX_FASL_BY_BANK !== 'undefined' && AN_CX_FASL_BY_BANK[_fb]) ? ((_fb !== 'abn' && window.DF_FASL_FULL) ? window.DF_FASL_FULL(_fb) : AN_CX_FASL_BY_BANK[_fb]) : null; } catch (e) { _fmap = null; }
       if (!_fmap) { try { _fmap = AN_CX_FASL_BY_BANK['abn']; } catch (e) { _fmap = {}; } }
       var _flab = _fb === 'mech' ? 'تأسیسات مکانیکی' : _fb === 'elec' ? 'تأسیسات برقی' : 'ابنیه';
       var _secs = []; try { var _mb0 = svMb(); _secs = (_mb0 && _mb0.sections) || []; } catch (e) { _secs = []; }
