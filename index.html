@@ -5983,6 +5983,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       (!lk && !(d.type === 'emp' && isLump(p)) ? '<button class="btn" onclick="SV12.xlIn()">📥 ورود ریز متره از اکسل</button>' : '') +
       (d.type !== 'min' && !lk ? '<button class="btn" onclick="SV12.xferDlg()">⇥ انتقال از صورت‌جلسه احجام</button>' : '') +
       (d.type === 'emp' && !lk ? '<button class="btn" onclick="SV12.applyProjCoef()">اعمال ضرایب پروژه</button>' : '') +
+      (d.type === 'emp' && !lk ? '<button class="btn" onclick="SV12.refreshPricesFromRef()">🔄 به‌روزرسانی قیمت‌ها از مرجع</button>' : '') +
       '<label>وضعیت <select onchange="SV12.dStatus(this.value)">' + STAT.map(function (s) { return '<option ' + (d.status === s ? 'selected' : '') + '>' + E(s) + '</option>'; }).join('') + '</select></label>' +
       '<span class="sv-chip" style="background:' + (SC[d.status] || '#888') + '">' + E(d.status) + '</span>' +
       (lk ? '<span class="muted">سند تأییدشده/بایگانی قفل است و قابل ویرایش نیست.</span>' : '') + '</div>';
@@ -6347,7 +6348,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   G.pkChLinkF = function (key, el) { var b = B(); if (!b || !b.pkChLinks) return; var ch = pkChNormCh38(el && el.value);
     if (!ch) { if (String(el && el.value || '').trim() === '') delete b.pkChLinks[key]; else { T('فصل مرتبط باید عددی بین ۱ تا ۹۹ باشد (۴۱ نه).'); adjPage(); return; } } else b.pkChLinks[key] = ch; SV(); adjPage(); };
   G.pkChLinkDel = function (key) { var b = B(); if (!b || !b.pkChLinks) return; delete b.pkChLinks[key]; SV(); adjPage(); };
-  G.snapF = function (code, el) { var d = curDoc(); if (!d || locked(d)) return; var vd = VD(d); vd.snap = vd.snap || {}; if (!vd.snap[code]) vd.snap[code] = { bank: 'abn', code: code, desc: '', unit: '', price: 0 }; vd.snap[code].price = num(el.value); SV(); refreshSums(d); docPage(); };
+  G.snapF = function (code, el) { var d = curDoc(); if (!d || locked(d)) return; var vd = VD(d); vd.snap = vd.snap || {}; if (!vd.snap[code]) vd.snap[code] = { bank: 'abn', code: code, desc: '', unit: '', price: 0 }; vd.snap[code].price = num(el.value); vd.snap[code].man = 1; SV(); refreshSums(d); docPage(); };
   /* ADDITION 41 (ادامه): وقتی ستاره‌دار تعریف/ویرایش می‌شود، اسنپِ ردیف‌های ازپیش‌واردشده با همان کد در همهٔ صورت‌وضعیت‌های همین قرارداد (هر سه نسخه) به‌روز می‌شود — فقط قیمتِ صفر/خالی پر می‌شود؛ قیمتِ دستی (snapF) دست نمی‌خورد. از starForm در df-fix10 از طریق window.SV12 صدا می‌شود. */
   G.snapRefreshFor = function (code) {
     code = String(code || '').trim(); if (!code) return 0;
@@ -6366,10 +6367,42 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
         if (!has) return;
         vd.snap = vd.snap || {};
         var sn = vd.snap[code];
-        if (!sn || !(num(sn.price) > 0)) { vd.snap[code] = { bank: f.bank, code: code, desc: f.desc, unit: f.unit, price: f.price }; n++; }
+        if (sn && sn.man) { /* قیمت دستی — هرگز دست نمی‌خورد (ADDITION 43) */ }
+        else if (!sn || !(num(sn.price) > 0)) { vd.snap[code] = { bank: f.bank, code: code, desc: f.desc, unit: f.unit, price: f.price }; n++; }
       });
     });
     if (n) { try { SV(); } catch (e) {} }
+    return n;
+  };
+  /* ADDITION 43 (مریم ۱۳:۴۰–۱۳:۴۲ — «یک دکمه باید بزاریم برای بروز رسلنی از مرجع» + «باید همه با هم اعمال بشه»): به‌روزرسانیِ یکجایِ همهٔ اطلاعات مرجع (شرح/واحد/بانک/قیمت) برای همهٔ ردیف‌های سند جاری (هر سه نسخه) — یک گذر، یک SV()، یک docPage()، یک toast. قیمتِ دستی (man) دست نمی‌خورد ولی شرح/واحد/بانک همیشه از مرجع می‌آیند (snapF فقط قیمت را می‌گذارد). کدِ ناشناخته ردیفش را دست‌نخورده می‌گذارد و کل به‌روزرسانی را متوقف نمی‌کند. */
+  G.refreshPricesFromRef = function () {
+    var d = curDoc(); if (!d || d.type !== 'emp' || locked(d)) return 0;
+    var vds = [d];
+    if (d.v) { if (d.v.p) vds.push(d.v.p); if (d.v.c) vds.push(d.v.c); }
+    var n = 0;
+    vds.forEach(function (vd) {
+      if (!vd || !vd.rows) return;
+      vd.snap = vd.snap || {};
+      (vd.rows || []).forEach(function (r) {
+        if (!r || !r.code) return;
+        var code = String(r.code).trim(); if (!code) return;
+        var f = null;
+        try { f = resolveCode(code); } catch (e) { f = null; }
+        if (!f) return;
+        if (!(num(f.price) > 0) && !f.desc) return;
+        var sn = vd.snap[code];
+        if (!sn) sn = vd.snap[code] = { bank: f.bank, code: code, desc: '', unit: '', price: 0 };
+        var changed = false;
+        if (f.desc && sn.desc !== f.desc) { sn.desc = f.desc; changed = true; }
+        if (f.unit && sn.unit !== f.unit) { sn.unit = f.unit; changed = true; }
+        if (f.bank && sn.bank !== f.bank) { sn.bank = f.bank; changed = true; }
+        if (!sn.man && num(f.price) > 0 && num(sn.price) !== num(f.price)) { sn.price = num(f.price); changed = true; }
+        if (changed) n++;
+      });
+    });
+    if (n > 0) { try { SV(); } catch (e) {} }
+    docPage();
+    T(n > 0 ? (n + ' مورد از مرجع به‌روز شد.') : 'موردی برای به‌روزرسانی نبود.');
     return n;
   };
   G.lumpCum = function (id, el) { var b = B(), d = curDoc(); if (!b || !d || locked(d)) return; var vd = VD(d); var r = vd.rows.find(function (x) { return x.id === id; }); if (!r) return;
@@ -7266,13 +7299,12 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       var agg = calc.p;
       var feh = 0, star = 0, pk = 0, fehC = 0, starC = 0, pkC2 = 0;
       agg.order.forEach(function (code) { var it = agg.byCode[code]; if (it.bank !== bk) return; var amtR = Math.round(it.qty * it.price), amtC = Math.round(it.qty * it.price * (it.factorK || 1)); if (it.star) { star += amtR; starC += amtC; } else { feh += amtR; fehC += amtC; } pk += Math.round(it.qtyPk * it.price); pkC2 += Math.round(it.qtyPk * it.price * (it.factorP || 1) * pkC); });
-      if (!feh && !star && !pk && !fehC && !starC && !pkC2) return;
+      /* ADDITION 42 (مریم ۱۳:۱۱–۱۳:۱۵ — مرجع Screenshot_2026-12-02_131234.png): هر سه رشته همیشه ردیف دارند، حتی خالی (مکانیکی/برقی در مرجع خالی‌اند)؛ ردیف خالی دیگر حذف نمی‌شود. نام رشته کامل است (تاسیسات مکانیکی / تاسیسات برقی)، مثل مرجع. */
       var tot = feh + star + pk, totC = fehC + starC + pkC2;
-      rowsHtml += '<tr>' + td(E(BANKS[bk] || bk)) + td(svAmtCell(feh, fehC), 1) + td(svAmtCell(star, starC), 1) + td('', 1) + td(svAmtCell(pk, pkC2), 1) + td('<b>' + svAmtCell(tot, totC) + '</b>', 1) + '</tr>';
+      rowsHtml += '<tr>' + td(E((typeof SV_RESHTE_FULL !== 'undefined' && SV_RESHTE_FULL[bk]) || BANKS[bk] || bk)) + td(svAmtCell(feh, fehC), 1) + td(svAmtCell(star, starC), 1) + td('', 1) + td(svAmtCell(pk, pkC2), 1) + td('<b>' + svAmtCell(tot, totC) + '</b>', 1) + '</tr>';
     });
-    var tbl = tblHtml(['نام دفترچه', 'فهرست بها', 'ستاره‌دار', 'فاکتور', 'مصالح پایکار', 'مبلغ دفترچه'], rowsHtml);
-    /* مرجع 001.pdf ص ۱: ردیف «جمع با احتساب ضرایب» کارکرد را به فهرست بها / ستاره‌دار تفکیک می‌کند (همان ستون‌های جدول ۱)؛ ترتیب ADDITION 18 می‌ماند: فهرست بها و ستاره‌دار (کارکرد) پیش از مصالح پایکار، جمع آخر است. فاکتوری در مرجع هم خالی است و در برنامه داده‌ای ندارد — خالی می‌ماند و داده‌ای ساخته نمی‌شود. */
-    var sumRows = '';
+    /* ADDITION 42: یک جدول واحد — ردیف «جمع با احتساب ضرایب» در همان جدول زیر رشته‌ها می‌آید (مرجع)، نه جدول دوم جدا. دو جدول باعث تکرار ستون‌ها (ستاره‌دار، فهرست بها و...) و گمراهی بود («این فرم موجود خیلی گمراه کننده است»). مرجع 001.pdf ص ۱: ردیف «جمع با احتساب ضرایب» کارکرد را به فهرست بها / ستاره‌دار تفکیک می‌کند (همان ستون‌های جدول)؛ ترتیب ADDITION 18 می‌ماند: فهرست بها و ستاره‌دار (کارکرد) پیش از مصالح پایکار، جمع آخر است. فاکتوری در مرجع هم خالی است و در برنامه داده‌ای ندارد — خالی می‌ماند و داده‌ای ساخته نمی‌شود. */
+    var sumRows = rowsHtml;
     (function () {
       var parts = ['p', 'c', 'k'];
       function dafCats(a) {
@@ -7315,10 +7347,23 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
         '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + (calc.cumPkC ? fmtM(calc.cumPkC) : '') + '</td>' +
         '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + fmtM(calc.cum) + '</td></tr>';
     }
-    var tbl2 = tblHtml(['شرح', 'فهرست بها', 'ستاره‌دار', 'فاکتوری', 'مصالح پایکار', 'جمع'], sumRows);
+    var tbl = tblHtml(['نام دفترچه', 'فهرست بها', 'ستاره‌دار', 'فاکتوری', 'مصالح پایکار', 'مبلغ دفترچه'], sumRows);
+    /* ADDITION 42: مبلغ تجهیز (فصل ۹۹ «تجهیز و برچیدن کارگاه») زیر جدول — همان مبلغ جمع فصلِ فصل ۹۹ در خلاصه فصول (calc.k؛ با/بدون ضرایب مثل خلاصه فصول). اطلاع‌رسانی است؛ «مبلغ کارکرد تا این تاریخ» (calc.cum تجمعی) دوباره محاسبه نمی‌شود. اگر فصل ۹۹ نیست، خط‌های تجهیز نمی‌آیند. */
+    var tajhiz = 0;
+    try {
+      var ch99 = null;
+      (calc.k.chaps || []).forEach(function (c) { if (String(c.ch) === '99' && c.bank === 'abn') ch99 = c; });
+      if (!ch99) (calc.k.chaps || []).forEach(function (c) { if (String(c.ch) === '99') ch99 = c; });
+      if (ch99) tajhiz = withC ? ((ch99.coefK || 0) + (ch99.coefP || 0)) : ((ch99.rawK || 0) + (ch99.rawP || 0));
+    } catch (e) { tajhiz = 0; }
+    var tajHtml = '';
+    if (tajhiz) {
+      tajHtml = '<div style="margin-top:.6rem;font-size:.95rem;font-weight:700">اضافه می شود مبلغ تجهیز: ' + fmtM(tajhiz) + ' ریال</div>';
+      try { if (typeof toWords === 'function') tajHtml += '<div style="margin-top:.3rem;font-size:.9rem">جمع کل تجهیز به حروف: ' + E(toWords(tajhiz)) + ' ریال</div>'; } catch (e) {}
+    }
     var words = '';
-    try { if (typeof toWords === 'function') words = '<div style="margin-top:.5rem;font-size:.9rem">مبلغ کارکرد تا این تاریخ به حروف: ' + E(toWords(withC ? calc.cum : (calc.cumRaw || 0))) + ' ریال</div>'; } catch (e) {}
-    var inner = tbl + tbl2 + '<div style="margin-top:.6rem;font-size:.95rem;font-weight:700">مبلغ کارکرد تا این تاریخ: ' + (withC ? fmtM(calc.cum) + ' ریال' : fmtM(calc.cumRaw || 0) + ' ریال<div style="font-size:.85em;font-weight:400">با ضرایب: ' + fmtM(calc.cum) + ' ریال</div>') + '</div>' + words;
+    try { if (typeof toWords === 'function') words = '<div style="margin-top:.5rem;font-size:.9rem">جمع کل کارکرد به حروف: ' + E(toWords(withC ? calc.cum : (calc.cumRaw || 0))) + ' ریال</div>'; } catch (e) {}
+    var inner = tbl + tajHtml + '<div style="margin-top:.6rem;font-size:.95rem;font-weight:700">مبلغ کارکرد تا این تاریخ: ' + (withC ? fmtM(calc.cum) + ' ریال' : fmtM(calc.cumRaw || 0) + ' ریال<div style="font-size:.85em;font-weight:400">با ضرایب: ' + fmtM(calc.cum) + ' ریال</div>') + '</div>' + words;
     return repSection(p, d, 'مبالغ دفترچه‌ها', sub, inner, { sv: 1 });
   }
   function svBargeSec(p, d, sub, calc) {
