@@ -3783,6 +3783,10 @@ body .nav>button:not(.on):not(:disabled):hover+.subnav{display:none}
 .mb-wrap{direction:rtl}
 .mb-tools{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center;margin:.55rem 0}
 .mb-tools .btn{margin:0}
+.sv-ver{display:inline-flex;flex-direction:column;align-items:center;gap:2px}
+.sv-ver-cap{font-size:.72rem;line-height:1.3;min-height:1em;color:#a08c66}
+.sv-ver-cap.on{font-weight:800;color:#166534}
+.btn.sv-ver-active{font-weight:800;border-width:2px;box-shadow:0 0 0 2px rgba(22,101,52,.35)}
 .mb-scroll{overflow:auto;border:1px solid var(--line,#ddd);border-radius:10px;background:#fff;max-width:100%}
 table.mb-grid{border-collapse:collapse;width:100%;font-size:.82rem;min-width:880px}
 table.mb-grid th{background:#f3efe7;color:#5b4a2f;padding:.42rem .35rem;border-bottom:2px solid #d8cfc0;white-space:nowrap;position:sticky;top:0;z-index:2}
@@ -5694,8 +5698,9 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       var arr = groups[gk].slice().sort(function (a, b2) { return (a.seq || 0) - (b2.seq || 0); }), cum = 0;
       var rows = arr.map(function (d) { var n = docNet(d); var net31 = n.net, cum31 = null;
         /* ADDITION 31 (مریم ۰۹:۲۲ — «داخل صورت وضعیت درست شد» ولی «اینجا تغییر نکرده»): فهرست اسناد مبلغ خالص/تجمعی را از docNet/cumNet می‌آورد — خام، بدون ضرایب صورت وضعیت — و از دفترچه‌ها (svCalc) کمتر نشان می‌داد. حالا فقط نمایش این دو ستون برای صورت‌وضعیت کارفرمای فهرست‌بهایی از svCalc می‌آید (خالص = payable همان سند، تجمعی = svCalc.cum) تا عین دفترچه‌ها باشد. docNet/pkSplit/cumNet دست‌نخورده می‌مانند — تعدیل (chapCalc/adjCalc) عمداً از همین عدد خام می‌خواند («تعدیل هم از همین عدد می خونه»). سند پیش‌نویسِ خالی payable صفر دارد و تجمعی‌اش برابر تجمعیِ سند تأییدشدهٔ قبلی می‌ماند. */
-        if (d.type === 'emp' && !isLump(P())) { try { var _c31 = svCalc(d); if (_c31 && _c31.k) { net31 = _c31.k.payable; cum31 = _c31.cum; } } catch (e) {} }
-        if (cum31 == null) { cum += net31; cum31 = cum; } else { cum = cum31; }
+        /* ADDITION 32 (مریم ۰۹:۴۱–۰۹:۴۵ — «2 نباید با 1 جمع بشه»، «بکلی تجمیعی است صورت وضعیت»): هر صورت‌وضعیت از پیش تجمعی است — payable همان سند (svAgg) یعنی تجمعی تا آن سند. svCalc.cum (جمع payable همهٔ اسناد تا اینجا) دوبار می‌شمرد (شماره ۲: ۳۲٫۵۵B + ۱۲۶٫۶۹B = ۱۵۹٫۲۴B به‌جای ۱۲۶٫۶۹B). پس تجمعی = payable همان سند (k.payable)؛ سند خالی (payable صفر) تجمعیِ سند قبلی را می‌گیرد. */
+        if (d.type === 'emp' && !isLump(P())) { try { var _c31 = svCalc(d); if (_c31 && _c31.k) { net31 = _c31.k.payable; cum31 = _c31.k.payable; } } catch (e) {} }
+        if (cum31 == null) { cum += net31; cum31 = cum; } else { if (cum31 === 0) { cum31 = cum; } else { cum = cum31; } }
         return '<tr><td>' + E(TYPES[d.type]) + '</td><td class="sv-num">' + E(d.no) + '</td><td>' + E(d.date || '') + '</td><td>' + E(d.subject || '') + '</td><td>' + E(d.party || '') + '</td>' +
           '<td><span class="sv-chip" style="background:' + (SC[d.status] || '#888') + '">' + E(d.status) + '</span></td>' +
           '<td class="sv-num">' + fmtM(net31) + '</td><td class="sv-num">' + fmtM(cum31) + '</td>' +
@@ -5849,9 +5854,10 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     var dis = lk ? ' disabled' : '';
     var prev = prevDocOf(b, d), cum = cumNet(b, d);
     /* ADDITION 30 (مریم ۰۹:۰۶): «تجمعی تا این سند» و «خالص صورت‌وضعیت قبلی» از docNet/cumNet می‌آمدند — خام، بدون ضرایب صورت وضعیت — و از «مبلغ کارکرد تا این تاریخ» در دفترچه‌ها (svCalc.cum، با ضرایب) کمتر بودند. حالا هر دو از svAgg/svCalc می‌آیند تا عین چاپ باشند. فقط صورت‌وضعیت فهرست‌بهایی؛ سرجمع و بقیهٔ سندها دست‌نخورده می‌مانند. */
+    /* ADDITION 32 (مریم ۰۹:۴۵ — «تجمعی تا این سند» در سربرگ صورت وضعیت ۲ هم ۱۵۹٫۲۴B بود، درست ۱۲۶٫۶۹B است): مثل فهرست — هر صورت‌وضعیت از پیش تجمعی است، پس «تجمعی تا این سند» = payable همان سند (k.payable) در حالت با ضرایب، و جمع خام همان سند در حالت بدون ضرایب؛ نه جمع جاری svCalc.cum. */
     var prevNet30 = null;
     if (d.type === 'emp' && !isLump(p)) {
-      try { var _c30b = svCalc(d); cum = svWithCoefs() ? _c30b.cum : (_c30b.cumRaw || 0); } catch (e) {}
+      try { var _c30b = svCalc(d); var _k30 = _c30b.k; cum = svWithCoefs() ? _k30.payable : (((_k30.rawK || 0) + (_k30.rawP || 0) + (_k30.coefRows || 0))); } catch (e) {}
       if (prev) { try { prevNet30 = svAgg(prev).payable; } catch (e) { prevNet30 = null; } }
     }
     if (prevNet30 == null && prev) prevNet30 = docNet(prev).net;
@@ -5867,7 +5873,8 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       '<span class="sv-chip" style="background:' + (SC[d.status] || '#888') + '">' + E(d.status) + '</span>' +
       (lk ? '<span class="muted">سند تأییدشده/بایگانی قفل است و قابل ویرایش نیست.</span>' : '') + '</div>';
     if (d.type === 'emp') {
-      html += '<div class="mb-tools"><span>نسخه:</span>' + VORD.map(function (v) { return '<button class="btn ' + (S.ver === v ? 'primary' : '') + '" onclick="SV12.setVer(\'' + v + '\')">' + E(VERS[v]) + '</button>'; }).join('') +
+      /* ADDITION 33 (مریم ۰۹:۵۳ — «وقتی دارم توی صورت وضعیت متره مینویسم یک جا نشون بده که من الان کدام نسخه هستم»): دکمهٔ نسخهٔ فعال هم بولد/برجسته است (کلاس sv-ver-active + ✓) و هم زیر هر دکمه برچسب هست («نسخهٔ فعال» زیر دکمهٔ فعال، «—» زیر بقیه)؛ setVer با docPage() دوباره رندر می‌کند، پس نشانگر با تغییر نسخه فوراً جابه‌جا می‌شود. فقط نمایش روی صفحه است؛ چاپ دست نخورده است. */
+      html += '<div class="mb-tools"><span>نسخه:</span>' + VORD.map(function (v) { var _on = S.ver === v; return '<span class="sv-ver"><button class="btn ' + (_on ? 'primary sv-ver-active' : '') + '" onclick="SV12.setVer(\'' + v + '\')">' + (_on ? '✓ ' : '') + E(VERS[v]) + '</button><span class="sv-ver-cap' + (_on ? ' on' : '') + '">' + (_on ? 'نسخهٔ فعال' : '—') + '</span></span>'; }).join('') +
         (S.ver !== 'k' && !lk ? '<label>کپی از نسخهٔ <select id="svCopyFrom">' + VORD.filter(function (v) { return v !== S.ver; }).map(function (v) { return '<option value="' + v + '">' + E(VERS[v]) + '</option>'; }).join('') + '</select></label><button class="btn" onclick="SV12.copyVer()">کپی نسخه</button>' : '') + '</div>';
     }
     html += '<div class="mb-frow"><label>تاریخ <input type="text" value="' + E(d.date || '') + '" onchange="SV12.dF(\'date\',this)"' + dis + '></label>' +
