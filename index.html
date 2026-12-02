@@ -4062,6 +4062,8 @@ table.mb-grid .op-in{min-width:150px}
     return '<div class="head"><div><h1>' + E(title) + '</h1><p>' + E(sub || '') + (proj ? ' — پروژه: ' + E(proj) : '') + (con ? ' | پیمان: ' + E(con) : '') + '</p></div></div>';
   }
   var G = {}; window.MB10 = G;
+  /* ADDITION 40 — پرسش بلی/خیرِ مشترک برای SV12 (انتقال): همان دیالوگِ ورودِ مستقیمِ متره. */
+  G.askYesNo = askYesNo;
 
   /* ================= متره (ریزمتره) ================= */
   function secName(id) { var d = D(); if (!d || !id) return ''; var s = d.sections.find(function (x) { return x.id === id; }); return s ? s.name : ''; }
@@ -4710,8 +4712,13 @@ table.mb-grid .op-in{min-width:150px}
   }
   var _sT = null;
   G.sQ = function (v) { MB.starQ = v; clearTimeout(_sT); _sT = setTimeout(starPage, 350); };
-  function starForm(s, presetCode) {
-    var d = D(); if (!d) return;
+  /* ADDITION 40 — starForm با onDone اختیاری: برای «انتقال از صورت‌جلسه احجام»؛ بعد از ثبت،
+     به‌جای رفتن به صفحهٔ ستاره‌دار، onDone(star) صدا می‌شود تا انتقال ادامه پیدا کند؛
+     انصراف/Esc یعنی onDone(null). بدون onDone رفتار قبلی حفظ می‌شود. */
+  function starForm(s, presetCode, onDone) {
+    var d = D(); if (!d) { if (typeof onDone === 'function') { try { onDone(null); } catch (e) {} } return; }
+    var _sfDone = false, _sfRes = null, _sfHas = false;
+    function _sfCb(v) { if (_sfDone) return; _sfDone = true; if (typeof onDone === 'function') { try { onDone(v); } catch (e) {} } }
     var _preCode = s ? s.code : (presetCode || MB.pendingStarCode || ''); MB.pendingStarCode = '';
     var dlg = document.createElement('dialog'); dlg.className = 'mb-d'; document.body.appendChild(dlg);
     dlg.innerHTML = '<h3 style="margin:.1rem 0 .5rem">' + (s ? 'ویرایش ستاره‌دار' : 'افزودن ستاره‌دار') + '</h3>' +
@@ -4725,18 +4732,24 @@ table.mb-grid .op-in{min-width:150px}
       '<div class="mb-frow"><label>شرح *<input type="text" id="sfDesc" value="' + E(s ? s.desc : '') + '"></label></div>' +
       '<div class="mb-tools" style="justify-content:flex-end"><button class="btn" id="sfX">انصراف</button><button class="btn primary" id="sfOk">ثبت</button></div>';
     if (s && s.kk) dlg.querySelector('#sfKk').value = s.kk;
-    dlg.addEventListener('close', function () { dlg.remove(); });
+    dlg.addEventListener('close', function () { dlg.remove(); _sfCb(_sfHas ? _sfRes : null); });
     dlg.querySelector('#sfX').onclick = function () { dlg.close(); };
     dlg.querySelector('#sfOk').onclick = function () {
       var code = dlg.querySelector('#sfCode').value.trim(), desc = dlg.querySelector('#sfDesc').value.trim();
       if (!code || !desc) { T('شماره ردیف و شرح لازم است.', 1); return; }
       var o = { code: code, desc: desc, kk: dlg.querySelector('#sfKk').value, raste: dlg.querySelector('#sfRaste').value, reshte: dlg.querySelector('#sfReshte').value, fasl: +dlg.querySelector('#sfFasl').value, unit: dlg.querySelector('#sfUnit').value, price: num(dlg.querySelector('#sfPrice').value) };
       if (s) { Object.keys(o).forEach(function (k) { s[k] = o[k]; }); } else { o.id = nid('star'); d.stars.push(o); }
-      SV(); dlg.close(); starPage(); T('ردیف ستاره‌دار ثبت شد.');
+      SV(); _sfRes = s || o; _sfHas = true;
+      /* ADDITION 41: ستاره‌دارِ تازه‌تعریف/ویرایش‌شده — اسنپِ ردیف‌های ازپیش‌واردشده با همین کد در صورت‌وضعیت‌ها به‌روز شود تا ریالش صفر نماند (فصل ۹۹). */
+      try { if (typeof window !== 'undefined' && window.SV12 && typeof window.SV12.snapRefreshFor === 'function') window.SV12.snapRefreshFor(code); } catch (e) {}
+      dlg.close();
+      if (!onDone) { starPage(); T('ردیف ستاره‌دار ثبت شد.'); }
     };
     dlg.showModal();
   }
   G.sAdd = function () { starForm(null); };
+  /* ADDITION 40 — افزودن ستاره‌دار با کدِ ازپیش‌پرشده و ادامه (callback)؛ از SV12 (انتقال) صدا می‌شود. */
+  G.sAddCb = function (presetCode, onDone) { starForm(null, presetCode, onDone); };
   G.sEdit = function (id) { var d = D(); if (!d) return; starForm(d.stars.find(function (x) { return x.id === id; })); };
   G.sDel = function (id) { var d = D(); if (!d) return; d.stars = d.stars.filter(function (x) { return x.id !== id; }); SV(); starPage(); };
   G.sPick = function (id) { var d = D(); if (!d) return; var s = d.stars.find(function (x) { return x.id === id; }); if (!s) return; MB.pendingCode = s.code; G.go('mb:metre'); };
@@ -5288,7 +5301,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   function pkDefaultDest(sn) { return null; }
   function chapCalc(d, refD) {
     var snap = d.snap || {}, info = {};
-    function inf(code) { if (!info[code]) { var f = snap[code] || {}; var bk = f.bank || 'abn'; info[code] = { f: f, bk: bk, ch: bk === 'lump' ? '' : chOf(bk, code), lump: f.bank === 'lump', fj: null, secs: {} }; } return info[code]; }
+    function inf(code) { if (!info[code]) { var f = snap[code] || {}; /* ADDITION 41b: قیمتِ صفر/خالیِ اسنپ (آیتمِ واردشده پیش از تعریف ستاره‌دار) از ستاره‌دار/بانک خوانده می‌شود تا تعدیل هم مثل چاپ درست باشد؛ قیمتِ دستی دست نمی‌خورد. */ if (!(num(f.price) > 0)) { try { var rf = (typeof resolveCode === 'function') ? resolveCode(code) : null; if (rf && num(rf.price) > 0) f = { bank: rf.bank, code: code, desc: rf.desc || f.desc || '', unit: rf.unit || f.unit || '', price: rf.price }; } catch (e) {} } var bk = f.bank || 'abn'; info[code] = { f: f, bk: bk, ch: bk === 'lump' ? '' : chOf(bk, code), lump: f.bank === 'lump', fj: null, secs: {} }; } return info[code]; }
     var pkC = 1; try { pkC = pkCoefOf(B()); } catch (e) { pkC = 1; }
     function facK(code) { var ii = inf(code); try { return svCoefOf(code, ii.fj || 'ف', svIsStar(code), ii.secs, ii.bk, false).factor; } catch (e) { return 1; } }
     function facP(code) { var ii = inf(code); try { return svCoefOf(code, ii.fj || 'ف', svIsStar(code), ii.secs, ii.bk, true).factor; } catch (e) { return 1; } }
@@ -6335,6 +6348,30 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     if (!ch) { if (String(el && el.value || '').trim() === '') delete b.pkChLinks[key]; else { T('فصل مرتبط باید عددی بین ۱ تا ۹۹ باشد (۴۱ نه).'); adjPage(); return; } } else b.pkChLinks[key] = ch; SV(); adjPage(); };
   G.pkChLinkDel = function (key) { var b = B(); if (!b || !b.pkChLinks) return; delete b.pkChLinks[key]; SV(); adjPage(); };
   G.snapF = function (code, el) { var d = curDoc(); if (!d || locked(d)) return; var vd = VD(d); vd.snap = vd.snap || {}; if (!vd.snap[code]) vd.snap[code] = { bank: 'abn', code: code, desc: '', unit: '', price: 0 }; vd.snap[code].price = num(el.value); SV(); refreshSums(d); docPage(); };
+  /* ADDITION 41 (ادامه): وقتی ستاره‌دار تعریف/ویرایش می‌شود، اسنپِ ردیف‌های ازپیش‌واردشده با همان کد در همهٔ صورت‌وضعیت‌های همین قرارداد (هر سه نسخه) به‌روز می‌شود — فقط قیمتِ صفر/خالی پر می‌شود؛ قیمتِ دستی (snapF) دست نمی‌خورد. از starForm در df-fix10 از طریق window.SV12 صدا می‌شود. */
+  G.snapRefreshFor = function (code) {
+    code = String(code || '').trim(); if (!code) return 0;
+    var f = null; try { f = resolveCode(code); } catch (e) { f = null; }
+    if (!f || !(num(f.price) > 0)) return 0;
+    var b = null; try { b = B(); } catch (e) { b = null; }
+    if (!b || !b.docs) return 0;
+    var n = 0;
+    b.docs.forEach(function (d) {
+      if (!d) return;
+      var vds = [d];
+      if (d.v) { if (d.v.p) vds.push(d.v.p); if (d.v.c) vds.push(d.v.c); }
+      vds.forEach(function (vd) {
+        if (!vd || !vd.rows) return;
+        var has = vd.rows.some(function (r) { return r.code && String(r.code).trim() === code; });
+        if (!has) return;
+        vd.snap = vd.snap || {};
+        var sn = vd.snap[code];
+        if (!sn || !(num(sn.price) > 0)) { vd.snap[code] = { bank: f.bank, code: code, desc: f.desc, unit: f.unit, price: f.price }; n++; }
+      });
+    });
+    if (n) { try { SV(); } catch (e) {} }
+    return n;
+  };
   G.lumpCum = function (id, el) { var b = B(), d = curDoc(); if (!b || !d || locked(d)) return; var vd = VD(d); var r = vd.rows.find(function (x) { return x.id === id; }); if (!r) return;
     var v = Math.min(100, Math.max(0, num(el.value))); r.cum = v / 100; r.count = r6((r.cum - (r.prevc || 0)) * 100); lumpPrice(d, P()); d.updated = Date.now(); SV(); docPage(); };
   G.lumpResync = function () { var b = B(), d = curDoc(); if (!b || !d || locked(d)) return; lumpSync(d, P(), b.docs); SV(); docPage(); T('سند با ساختار شکست همگام شد.'); };
@@ -6411,32 +6448,84 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     dlg.querySelector('#xfX').onclick = function () { dlg.close(); };
     dlg.querySelector('#xfOk').onclick = function () {
       var src = findDoc(b, dlg.querySelector('#xfSrc').value); if (!src) return;
-      var vd = VD(d), n = 0;
-      if (mode() === 'sum') {
+      var vd = VD(d), _mode = mode();
+      /* ADDITION 40 — انتقال با ستاره‌دارِ درجا: آیتمِ ناموجود در فهرست‌بها همان‌جا تعریف می‌شود
+         و انتقال ادامه پیدا می‌کند؛ ردِ تعریف یعنی رد شدنِ همان آیتم، نه توقفِ انتقال. */
+      var sel = [];
+      if (_mode === 'sum') {
         var groups = {}; sumGroups(src).forEach(function (g) { groups[g.code] = g; });
         dlg.querySelectorAll('[data-code]:checked').forEach(function (cb) {
           var g = groups[cb.dataset.code]; if (!g || g.allX) return;
-          var tot = 0; g.rows.forEach(function (r) { if (!r.xfer) tot += partial(r); });
-          var nr = { id: nid('svr'), code: g.code, sub: 'نقل از صورت جلسه شماره ' + (src.no || ''), floor: '', axis: '', note: '', from: { doc: src.id, docNo: src.no, sum: 1 }, count: r6(tot), len: null, wid: null, hgt: null, wgt: null };
-          vd.rows.push(nr);
-          if (g.code && !vd.snap[g.code] && src.snap && src.snap[g.code]) vd.snap[g.code] = JSON.parse(JSON.stringify(src.snap[g.code]));
-          g.rows.forEach(function (r) { if (!r.xfer) r.xfer = { to: d.id, no: d.no, at: Date.now() }; });
-          n++;
+          sel.push({ code: g.code, group: g });
         });
-        if (n) { src.xlog = src.xlog || []; src.xlog.push({ at: Date.now(), to: d.id, toNo: d.no, count: n, sum: 1 }); src.updated = Date.now(); d.updated = Date.now(); SV(); }
-        dlg.close(); docPage(); T(n ? fmtQ(n) + ' آیتم به‌صورت خلاصه منتقل شد.' : 'آیتمی انتخاب نشده بود.', n ? 0 : 1);
       } else {
         dlg.querySelectorAll('[data-rid]:checked').forEach(function (cb) {
           var r = (src.rows || []).find(function (x) { return x.id === cb.dataset.rid; }); if (!r || r.xfer) return;
-          var nr = { id: nid('svr'), code: r.code || '', sub: r.sub || '', floor: r.floor || '', axis: r.axis || '', note: r.note || '', from: { doc: src.id, docNo: src.no, rowId: r.id } };
-          NUMK.forEach(function (k) { nr[k] = r[k] != null ? r[k] : null; });
-          vd.rows.push(nr);
-          if (r.code && !vd.snap[r.code] && src.snap && src.snap[r.code]) vd.snap[r.code] = JSON.parse(JSON.stringify(src.snap[r.code]));
-          r.xfer = { to: d.id, no: d.no, at: Date.now() }; n++;
+          sel.push({ code: r.code || '', row: r });
         });
-        if (n) { src.xlog = src.xlog || []; src.xlog.push({ at: Date.now(), to: d.id, toNo: d.no, count: n }); src.updated = Date.now(); d.updated = Date.now(); SV(); }
-        dlg.close(); docPage(); T(n ? fmtQ(n) + ' ردیف منتقل شد.' : 'ردیفی انتخاب نشده بود.', n ? 0 : 1);
       }
+      if (!sel.length) { dlg.close(); docPage(); T('آیتمی انتخاب نشده بود.', 1); return; }
+      function xfKnown(code) { code = String(code || '').trim(); if (!code) return true; return !!((vd.snap || {})[code]) || !!((src.snap || {})[code]) || !!resolveCode(code); }
+      function snapFor(code) {
+        if (!code) return;
+        if (!vd.snap[code] && src.snap && src.snap[code]) vd.snap[code] = JSON.parse(JSON.stringify(src.snap[code]));
+        if (!vd.snap[code]) { var f = resolveCode(code); if (f) vd.snap[code] = { bank: f.bank, code: code, desc: f.desc, unit: f.unit, price: f.price }; }
+      }
+      function finishTransfer(skipped) {
+        var n = 0, skippedSet = {};
+        (skipped || []).forEach(function (c) { skippedSet[String(c)] = true; });
+        if (_mode === 'sum') {
+          sel.forEach(function (it) {
+            var g = it.group; if (!g || skippedSet[g.code]) return;
+            var tot = 0; g.rows.forEach(function (r) { if (!r.xfer) tot += partial(r); });
+            var nr = { id: nid('svr'), code: g.code, sub: 'نقل از صورت جلسه شماره ' + (src.no || ''), floor: '', axis: '', note: '', from: { doc: src.id, docNo: src.no, sum: 1 }, count: r6(tot), len: null, wid: null, hgt: null, wgt: null };
+            vd.rows.push(nr);
+            snapFor(g.code);
+            g.rows.forEach(function (r) { if (!r.xfer) r.xfer = { to: d.id, no: d.no, at: Date.now() }; });
+            n++;
+          });
+          if (n) { src.xlog = src.xlog || []; src.xlog.push({ at: Date.now(), to: d.id, toNo: d.no, count: n, sum: 1 }); src.updated = Date.now(); d.updated = Date.now(); SV(); }
+        } else {
+          sel.forEach(function (it) {
+            var r = it.row; if (!r || skippedSet[r.code || '']) return;
+            var nr = { id: nid('svr'), code: r.code || '', sub: r.sub || '', floor: r.floor || '', axis: r.axis || '', note: r.note || '', from: { doc: src.id, docNo: src.no, rowId: r.id } };
+            NUMK.forEach(function (k) { nr[k] = r[k] != null ? r[k] : null; });
+            vd.rows.push(nr);
+            snapFor(r.code);
+            r.xfer = { to: d.id, no: d.no, at: Date.now() }; n++;
+          });
+          if (n) { src.xlog = src.xlog || []; src.xlog.push({ at: Date.now(), to: d.id, toNo: d.no, count: n }); src.updated = Date.now(); d.updated = Date.now(); SV(); }
+        }
+        dlg.close(); docPage();
+        var msg = '';
+        if (n) msg = fmtQ(n) + (_mode === 'sum' ? ' آیتم به‌صورت خلاصه منتقل شد.' : ' ردیف منتقل شد.');
+        if ((skipped || []).length) {
+          msg += (msg ? ' ' : '') + fmtQ(skipped.length) + ' آیتم (' + skipped.join('، ') + ') در فهرست‌بها نبود و تعریف نشد — منتقل نشد.';
+          T(msg, n ? 0 : 1);
+        } else if (n) T(msg, 0);
+        else T(_mode === 'sum' ? 'آیتمی انتخاب نشده بود.' : 'ردیفی انتخاب نشده بود.', 1);
+      }
+      var missingCodes = [];
+      sel.forEach(function (it) { var c = String(it.code || '').trim(); if (c && !xfKnown(c) && missingCodes.indexOf(c) < 0) missingCodes.push(c); });
+      if (!missingCodes.length) { finishTransfer([]); return; }
+      var ask = (typeof window !== 'undefined' && window.MB10 && typeof window.MB10.askYesNo === 'function') ? window.MB10.askYesNo : null;
+      function askMissing() {
+        var txt = missingCodes.length + ' آیتم در فهرست‌بها نیست (' + missingCodes.join('، ') + '). آیا به‌عنوان ستاره‌دار تعریف شوند؟';
+        if (ask) return ask('آیتم در فهرست‌بها نیست', txt);
+        return Promise.resolve(confirm(txt));
+      }
+      askMissing().then(function (ok) {
+        if (!ok) { finishTransfer(missingCodes.slice()); return; }
+        var skipped = [], i = 0;
+        function next() {
+          if (i >= missingCodes.length) { finishTransfer(skipped); return; }
+          var code = missingCodes[i++];
+          var api = (typeof window !== 'undefined' && window.MB10) ? window.MB10 : null;
+          if (!api || typeof api.sAddCb !== 'function') { skipped.push(code); next(); return; }
+          api.sAddCb(code, function (star) { if (!star) skipped.push(code); next(); });
+        }
+        next();
+      });
     };
     drawRows(); dlg.showModal();
   };
@@ -7048,6 +7137,23 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb;
     return String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0;
   }
+  /* ADDITION 41 (مریم ۱۳:۰۸–۱۳:۰۹ — «وقتی اول آیتم وارد میشود و بعد ستاره دار تعریف میشه یک باگی داره که ریالش رو صفر وارد میکنه»): اسنپِ (vd.snap[code]) یک ردیف فقط وقتی ساخته می‌شود که هنوز وجود نداشته باشد؛ اگر آیتم پیش از تعریفِ ستاره‌دار وارد شده باشد، اسنپش قیمت ندارد (۰) و تعریفِ بعدیِ ستاره آن را به‌روز نمی‌کرد — پس svAgg قیمت را ۰ می‌خواند و خلاصه فصول فصل را رد می‌کرد (فصل ۹۹ تجهیز کارگاه، مبلغ درست ۲۹٬۵۰۰٬۰۰۰٬۰۰۰ ریال). این تابع اسنپ را با قیمتِ جاری (ستاره‌دار یا بانک) تکمیل می‌کند — فقط وقتی قیمتِ اسنپ صفر/خالی است؛ قیمتِ دستیِ مریم (snapF) هرگز بازنویسی نمی‌شود. این تابع عمداً داخل ناحیهٔ sv* (بعد از repSection) تعریف شده و به resolveCode وابسته نیست تا استخراجِ مستقلِ ناحیهٔ چاپ در آزمون‌ها سالم بماند؛ در برنامهٔ واقعی اول resolveCode صدا می‌شود و اگر نبود همان جست‌وجوی بانک‌-سپس‌ستاره درجا انجام می‌شود. */
+  function svSnapRes(vd, code) {
+    var snap = (vd && vd.snap) || {};
+    var sn = snap[code] || {};
+    if (num(sn.price) > 0) return sn;
+    var f = null;
+    try { if (typeof resolveCode === 'function') f = resolveCode(code); } catch (e) { f = null; }
+    if (!f) {
+      try {
+        var keys = Object.keys(BANKKEY);
+        for (var i = 0; i < keys.length && !f; i++) { var arr = (typeof db !== 'undefined' && db.mod && db.mod[BANKKEY[keys[i]]]) || []; for (var j = 0; j < arr.length; j++) if (String(arr[j].code).trim() === code) { f = { bank: keys[i], code: code, desc: arr[j].desc || '', unit: arr[j].unit || '', price: num(arr[j].price) }; break; } }
+        if (!f) { var mb = svMb(); if (mb && mb.stars) { var st = mb.stars.find(function (x) { return String(x.code).trim() === code; }); if (st) f = { bank: 'abn', code: code, desc: st.desc || '', unit: st.unit || '', price: num(st.price) }; } }
+      } catch (e2) { f = null; }
+    }
+    if (f && num(f.price) > 0) return { bank: f.bank, code: code, desc: f.desc || sn.desc || '', unit: f.unit || sn.unit || '', price: f.price };
+    return sn;
+  }
   function svAgg(vd, refVd) {
     var snap = vd.snap || {};
     var byCode = {}, order = [];
@@ -7056,7 +7162,8 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       var code = String(r.code).trim();
       var sn = snap[code] || {};
       var it = byCode[code];
-      if (!it) { it = byCode[code] = { code: code, qty: 0, qtyPk: 0, price: num(sn.price) || 0, desc: sn.desc || '', unit: sn.unit || '', bank: sn.bank || 'abn', star: svIsStar(code), fj: '', secs: {} }; order.push(code); }
+      /* ADDITION 41: قیمتِ صفر/خالیِ اسنپ (آیتمِ واردشده پیش از تعریف ستاره‌دار) از resolveCode خوانده می‌شود؛ فقط یک‌بار برای هر کد. */
+      if (!it) { sn = svSnapRes(vd, code); it = byCode[code] = { code: code, qty: 0, qtyPk: 0, price: num(sn.price) || 0, desc: sn.desc || '', unit: sn.unit || '', bank: sn.bank || 'abn', star: svIsStar(code), fj: '', secs: {} }; order.push(code); }
       var q = partial(r); if (!q) return;
       if (r.pk) it.qtyPk = r6((it.qtyPk || 0) + q); else it.qty = r6((it.qty || 0) + q);
       if (r.sec) it.secs[r.sec] = 1;
@@ -7477,8 +7584,8 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     var rowsP21 = (vdP21 && vdP21.rows) || [], rowsC21 = (vdC21 && vdC21.rows) || [], rowsK21 = (d.rows || []);
     function rowsFor21(rows, code, pk) { return (rows || []).filter(function (r) { return r.code && String(r.code).trim() === String(code).trim() && !!r.pk === !!pk; }); }
     function qtyChain21(qP, qC, qK) { return svChain([{ v: qP, html: fmtQ(qP), col: SV_PARTY_COL.p }, { v: qC, html: fmtQ(qC), col: SV_PARTY_COL.c }, { v: qK, html: fmtQ(qK), col: SV_PARTY_COL.k }]); }
-    function rowHtml(itemNo, subNo, r, qCh, runCh) {
-      var sn = (dd.snap || {})[r.code] || {};
+    function rowHtml(itemNo, subNo, r, qCh, runCh, snIn) {
+      var sn = snIn || svSnapRes(dd, r.code);
       var loc = [r.sub, r.floor, r.axis].filter(Boolean).join(' · ');
       return '<tr>' + td(fmtQ(itemNo) + '-' + fmtQ(subNo), 1) + td(E(r.code)) + td(E(svRizType(r.code)), 1) + td(E(sn.desc || '')) + td(E(loc)) +
         td(r.count == null ? '' : fmtQ(r.count), 1) + td(r.len == null ? '' : fmtQ(r.len), 1) + td(r.wid == null ? '' : fmtQ(r.wid), 1) + td(r.hgt == null ? '' : fmtQ(r.hgt), 1) + td(r.wgt == null ? '' : fmtQ(r.wgt), 1) +
@@ -7486,7 +7593,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
         '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + runCh + '</td>' + td(E(r.note || r.remark || '')) + '</tr>';
     }
     codeOrder.forEach(function (code) {
-      var sn = (dd.snap || {})[code] || {};
+      var sn = svSnapRes(dd, code); /* ADDITION 41: قیمتِ صفر/خالیِ اسنپ از ستاره‌دار/بانک خوانده می‌شود (ریز متره هم ریالِ درست را نشان می‌دهد). */
       var bk = sn.bank || 'abn', ch = chOf(bk, code), fkey = bk + '|' + ch;
       if (fkey !== curFasl) {
         var isFirstF = (curFasl === null);
@@ -7501,7 +7608,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
         kRows.forEach(function (r, i) {
           var qP = gP[i] ? partial(gP[i]) : 0, qC = gC[i] ? partial(gC[i]) : 0, qK = gK[i] ? partial(gK[i]) : 0;
           runP = r6(runP + qP); runC = r6(runC + qC); runK = r6(runK + qK);
-          units.push({ html: rowHtml(itemNo, i + 1, r, qtyChain21(qP, qC, qK), qtyChain21(runP, runC, runK)), amt: Math.round(partial(r) * (sn.price || 0)) });
+          units.push({ html: rowHtml(itemNo, i + 1, r, qtyChain21(qP, qC, qK), qtyChain21(runP, runC, runK), sn), amt: Math.round(partial(r) * (sn.price || 0)) });
         });
       }
       var pkRows = coded.filter(function (r) { return r.code === code && r.pk; });
@@ -7513,7 +7620,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
         pkRows.forEach(function (r, i) {
           var qP = hP[i] ? partial(hP[i]) : 0, qC = hC[i] ? partial(hC[i]) : 0, qK = hK[i] ? partial(hK[i]) : 0;
           runP2 = r6(runP2 + qP); runC2 = r6(runC2 + qC); runK2 = r6(runK2 + qK);
-          units.push({ html: rowHtml(itemNo, i + 1, r, qtyChain21(qP, qC, qK), qtyChain21(runP2, runC2, runK2)), amt: Math.round(partial(r) * (sn.price || 0)) });
+          units.push({ html: rowHtml(itemNo, i + 1, r, qtyChain21(qP, qC, qK), qtyChain21(runP2, runC2, runK2), sn), amt: Math.round(partial(r) * (sn.price || 0)) });
         });
       }
     });
