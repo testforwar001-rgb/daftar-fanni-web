@@ -5692,10 +5692,13 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     list.forEach(function (d) { var gk = d.type + '|' + (d.partyId || ''); if (!groups[gk]) { groups[gk] = []; ord.push(gk); } groups[gk].push(d); });
     var tables = ord.map(function (gk) {
       var arr = groups[gk].slice().sort(function (a, b2) { return (a.seq || 0) - (b2.seq || 0); }), cum = 0;
-      var rows = arr.map(function (d) { var n = docNet(d); cum += n.net;
+      var rows = arr.map(function (d) { var n = docNet(d); var net31 = n.net, cum31 = null;
+        /* ADDITION 31 (مریم ۰۹:۲۲ — «داخل صورت وضعیت درست شد» ولی «اینجا تغییر نکرده»): فهرست اسناد مبلغ خالص/تجمعی را از docNet/cumNet می‌آورد — خام، بدون ضرایب صورت وضعیت — و از دفترچه‌ها (svCalc) کمتر نشان می‌داد. حالا فقط نمایش این دو ستون برای صورت‌وضعیت کارفرمای فهرست‌بهایی از svCalc می‌آید (خالص = payable همان سند، تجمعی = svCalc.cum) تا عین دفترچه‌ها باشد. docNet/pkSplit/cumNet دست‌نخورده می‌مانند — تعدیل (chapCalc/adjCalc) عمداً از همین عدد خام می‌خواند («تعدیل هم از همین عدد می خونه»). سند پیش‌نویسِ خالی payable صفر دارد و تجمعی‌اش برابر تجمعیِ سند تأییدشدهٔ قبلی می‌ماند. */
+        if (d.type === 'emp' && !isLump(P())) { try { var _c31 = svCalc(d); if (_c31 && _c31.k) { net31 = _c31.k.payable; cum31 = _c31.cum; } } catch (e) {} }
+        if (cum31 == null) { cum += net31; cum31 = cum; } else { cum = cum31; }
         return '<tr><td>' + E(TYPES[d.type]) + '</td><td class="sv-num">' + E(d.no) + '</td><td>' + E(d.date || '') + '</td><td>' + E(d.subject || '') + '</td><td>' + E(d.party || '') + '</td>' +
           '<td><span class="sv-chip" style="background:' + (SC[d.status] || '#888') + '">' + E(d.status) + '</span></td>' +
-          '<td class="sv-num">' + fmtM(n.net) + '</td><td class="sv-num">' + fmtM(cum) + '</td>' +
+          '<td class="sv-num">' + fmtM(net31) + '</td><td class="sv-num">' + fmtM(cum31) + '</td>' +
           '<td><button class="btn" onclick="SV12.openDoc(\'' + d.id + '\')">باز کردن</button> ' + (locked(d) ? '' : '<button class="btn danger" onclick="SV12.delDoc(\'' + d.id + '\')">حذف</button>') + '</td></tr>'; }).join('');
       return '<h4 style="margin:.8rem 0 .3rem">' + E(TYPES[arr[0].type]) + (arr[0].party ? ' — ' + E(arr[0].party) : '') + '</h4>' +
         '<div class="sv-gridwrap"><table class="mb-grid" style="min-width:0"><thead><tr><th>نوع</th><th>شماره</th><th>تاریخ</th><th>موضوع</th><th>پیمانکار جزء</th><th>وضعیت</th><th>مبلغ خالص (ریال)</th><th>تجمعی (ریال)</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
