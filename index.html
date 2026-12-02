@@ -3814,6 +3814,15 @@ table.mb-grid .res{font-weight:700;color:#7a5b12;white-space:nowrap}
 .mb-scope-wide .mb-scope label{break-inside:avoid}
 @media(max-width:900px){.mb-scope-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mb-scope-wide{grid-column:span 2}}
 @media(max-width:560px){.mb-scope-grid{grid-template-columns:1fr}.mb-scope-wide{grid-column:auto}.mb-scope-wide .mb-scope{column-count:1}}
+/* final99: scope layout — رسته/رشته/بخش in one row, فصل list full width, single column, own scroll */
+.mb-scope-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))!important}
+.mb-scope-grid>div{min-width:0}
+.mb-scope-grid .mb-scope-wide{grid-column:1/-1!important;order:5}
+.mb-scope-grid .mb-scope-wide .mb-scope{column-count:1!important;max-height:260px!important;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.mb-scope-grid .mb-scope{max-height:200px;overflow-y:auto}
+.mb-scope-grid .mb-scope input[type=checkbox]{width:auto!important;min-width:0;flex:0 0 auto;margin:0}
+.mb-scope-grid .mb-scope-row>span{word-break:normal;overflow-wrap:break-word;min-width:0}
+.mb-scope-grid .muted{overflow-wrap:anywhere}
 .mb-kpi{display:flex;gap:.6rem;flex-wrap:wrap;margin:.5rem 0}
 .mb-kpi .k{border:1px solid #e7dcc8;background:#fdfaf3;border-radius:10px;padding:.45rem .7rem;font-size:.83rem}
 .mb-kpi .k b{display:block;font-size:1rem;color:#5b430d}
