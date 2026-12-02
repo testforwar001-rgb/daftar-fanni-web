@@ -5582,6 +5582,9 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     }
     R.total = 0; R.byBank = {}; R.miss = 0; R.prov = 0;
     R.groups.forEach(function (g) { g.sumAdj = g.rows.reduce(function (s, w) { return s + (w.adj || 0); }, 0); g.bad = g.rows.some(function (w) { return w.amt && w.adj == null; }); if (g.bad) R.miss++; R.total += g.sumAdj; R.byBank[g.bank] = (R.byBank[g.bank] || 0) + g.sumAdj; g.rows.forEach(function (w) { if (w.prov && g.diff !== 0) R.prov++; }); });
+    /* ADDITION 47 — کسورات دفترچه مبالغ (مریم ۱۴:۰۹): کسورات per-فصل نیستند، پس جمع‌های فصلی (cur/prev/diff/تعدیل) دست نمی‌خورند؛ فقط جمع کل تعدیل با خالص کسوراتِ آخرین سندِ منتخب (هر صورت‌وضعیت تجمعی است) تعدیل می‌شود. R.kosNet خالص است (اضافه − کسر)؛ نمایش در adjDetailHTML/adjPrint/adjSummaryPage. */
+    R.kosNet = 0;
+    try { var _lastSel47 = sel[sel.length - 1]; R.kosNet = svKosooratNet(_lastSel47); } catch (e) { R.kosNet = 0; }
     R.ok = !!R.sp && R.groups.length > 0 && R.miss === 0; return R;
   }
   function adjAll(p, docs) { var A = getAdj(p), run = 0; return A.list.map(function (it) { var r = adjCalc(p, it, docs); r.prevCum = typeof it.prev === 'number' ? it.prev : run; r.cum = r.prevCum + r.total; run = r.cum; return r; }); }
@@ -5996,6 +5999,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       '<label>موضوع <input type="text" value="' + E(d.subject || '') + '" onchange="SV12.dF(\'subject\',this)"' + dis + '></label>' +
       '<label>شماره <input type="text" value="' + E(d.no || '') + '" onchange="SV12.dF(\'no\',this)"' + dis + '></label></div>';
     html += '<div class="mb-info"><span>صورت‌وضعیت قبلی: <b>' + (prev ? 'شماره ' + E(prev.no) + ' — خالص ' + fmtM(prevNet30) + ' ریال' : '—') + '</b></span><span>تجمعی تا این سند: <b>' + fmtM(cum) + ' ریال</b></span><span id="svTotals">' + totalsHTML(d) + '</span></div>';
+    if (d.type === 'emp' && !lk) html += kosooratHTML(d, dis, lk);
     if (d.type === 'emp' && isLump(p)) html += lumpGridHTML(d, p, vd, dis, lk);
     else html += rowsGridHTML(d, vd, dis);
     html += snapTableHTML(d, vd, dis);
@@ -6174,6 +6178,22 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     }).join('');
     return '<h4 style="margin:.7rem 0 .3rem">روکش مالی — اضافات و کسورات</h4><div class="sv-gridwrap"><table class="mb-grid" style="min-width:0"><thead><tr><th>عنوان</th><th>درصد</th><th>مبلغ ثابت (ریال)</th><th>مبنا</th><th>مبلغ (ریال)</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       (lk ? '' : '<div class="mb-tools"><button class="btn" onclick="SV12.cAdd()">＋ خط جدید</button></div>');
+  }
+  /* ADDITION 47 (مریم ۱۴:۰۹ — «میشه داخل صورت وضعیت یک قسمت باز کرد با عنوان کسورات دفترچه مبالغ ... اونجا هر شرح و مبلغی تعریف بشه»): کارت «کسورات دفترچه مبالغ» روی صفحهٔ صورت وضعیت (emp، قفل‌نشده — همان شرط دکمهٔ SV36)؛ فهرست ردیف‌ها (شرح، نوع، مبلغ، حذف) + فرم افزودن (شرح، مبلغ، نوع) + خالص کسورات. ردیف‌ها در d.kosoorat می‌نشینند و با SV() ذخیره می‌شوند (با پشتیبان می‌روند). */
+  function kosooratHTML(d, dis, lk) {
+    var list = svKosooratList(d), net = svKosooratNet(d);
+    var rows = list.map(function (e, i) {
+      return '<tr><td>' + E(e.desc || '') + '</td><td>' + (e.kind === 'deduct' ? 'کسر' : 'اضافه') + '</td><td class="res">' + fmtM(num(e.amt) || 0) + '</td><td>' + (lk ? '' : '<button class="mb-del" onclick="SV12.kosDel(' + i + ')">✕</button>') + '</td></tr>';
+    }).join('');
+    var h = '<div id="svKosSec"><h4 style="margin:.9rem 0 .3rem">کسورات دفترچه مبالغ</h4>';
+    if (list.length) h += '<div class="sv-gridwrap"><table class="mb-grid" style="min-width:0"><thead><tr><th>شرح</th><th>نوع</th><th>مبلغ (ریال)</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div style="font-size:.9rem;margin-top:.3rem">خالص کسورات: <b>' + (net >= 0 ? '+' : '−') + fmtM(Math.abs(net)) + ' ریال</b></div>';
+    else h += '<p class="muted" style="font-size:.85rem">موردی ثبت نشده است — جریمه، پول قبوض و مانند آن را اینجا اضافه کنید تا در مبلغ نهایی صورت وضعیت لحاظ شود.</p>';
+    if (!lk) h += '<div class="mb-frow"><label>شرح <input type="text" id="kosDesc" placeholder="مثل جریمه یا پول قبوض"' + dis + '></label>' +
+      '<label>مبلغ (ریال) <input type="text" class="num" id="kosAmt" placeholder="ریال"' + dis + '></label>' +
+      '<label>نوع <select id="kosKind"' + dis + '><option value="deduct">کسر</option><option value="add">اضافه</option></select></label>' +
+      '<div style="align-self:end"><button class="btn" onclick="SV12.kosAdd()">＋ افزودن</button></div></div>';
+    return h + '</div>';
   }
   function whHTML(d, dis, lk) {
     var rows = (d.whDed || []).map(function (y) {
@@ -6404,6 +6424,25 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     docPage();
     T(n > 0 ? (n + ' مورد از مرجع به‌روز شد.') : 'موردی برای به‌روزرسانی نبود.');
     return n;
+  };
+  /* ADDITION 47 — هندلرهای «کسورات دفترچه مبالغ»: افزودن (شرح + مبلغ + نوع) و حذف ردیف؛ شرح خالی یا مبلغ ≤ ۰ رد می‌شود؛ بعد از هر تغییر SV() + docPage(). */
+  G.kosAdd = function () {
+    var d = curDoc(); if (!d || d.type !== 'emp' || locked(d)) return;
+    var descEl = document.getElementById('kosDesc'), amtEl = document.getElementById('kosAmt'), kindEl = document.getElementById('kosKind');
+    if (!descEl || !amtEl || !kindEl) return;
+    var desc = String(descEl.value || '').trim(), amt = Math.round(num(amtEl.value) || 0), kind = kindEl.value === 'add' ? 'add' : 'deduct';
+    if (!desc) { T('شرح کسورات را بنویسید.', 1); return; }
+    if (!(amt > 0)) { T('مبلغ کسورات باید بیشتر از صفر باشد.', 1); return; }
+    d.kosoorat = Array.isArray(d.kosoorat) ? d.kosoorat : [];
+    d.kosoorat.push({ desc: desc, amt: amt, kind: kind });
+    d.updated = Date.now(); SV(); docPage();
+    T('کسورات ثبت شد.');
+  };
+  G.kosDel = function (i) {
+    var d = curDoc(); if (!d || d.type !== 'emp' || locked(d)) return;
+    if (!Array.isArray(d.kosoorat) || i < 0 || i >= d.kosoorat.length) return;
+    d.kosoorat.splice(i, 1);
+    d.updated = Date.now(); SV(); docPage();
   };
   G.lumpCum = function (id, el) { var b = B(), d = curDoc(); if (!b || !d || locked(d)) return; var vd = VD(d); var r = vd.rows.find(function (x) { return x.id === id; }); if (!r) return;
     var v = Math.min(100, Math.max(0, num(el.value))); r.cum = v / 100; r.count = r6((r.cum - (r.prevc || 0)) * 100); lumpPrice(d, P()); d.updated = Date.now(); SV(); docPage(); };
@@ -6865,6 +6904,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       refNavHTML('entry');
   }
   function adjDetailHTML(p, A, r) {
+    var kosNet47d = (r && r.kosNet) || 0;
     var rows = r.groups.map(function (g) {
       var head = '<tr class="adj-grp"><td colspan="8"><b>' + E(BN[g.bank] || g.bank) + (g.ch === '*' ? ' — شاخص رشته‌ای' : ' — فصل ' + E(g.ch)) + '</b>' + (g.manual ? ' (مبلغ تجمعی دستی)' : '') + (g.bad ? ' <span style="color:#c8463c">⚠ شاخص ناقص</span>' : '') + ' — فعلی: ' + fmtM(g.cur) + ' | قبلی: ' + fmtM(g.prev) + ' | مابه‌التفاوت: ' + fmtM(g.diff) + ' | جمع تعدیل فصل: <b>' + fmtM(g.sumAdj) + '</b></td></tr>';
       var qrows = g.rows.map(function (w) {
@@ -6875,7 +6915,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       return head + qrows;
     }).join('');
     return '<h4 style="margin:.8rem 0 .3rem">جزئیات تعدیل شماره ' + E(r.it.no || '') + ' (' + E(r.it.type || 'موقت') + ') — وضعیت: ' + E(adjStatus(r)) + '</h4>' +
-      '<div class="mb-info"><span>دورهٔ کارکرد: <b>' + E(r.from || '—') + ' تا ' + E(r.to || '—') + '</b></span><span>جمع تعدیل دوره: <b>' + fmtM(r.total) + '</b> ریال</span><span>تجمعی تا این سند: <b>' + fmtM(r.cum) + '</b> ریال</span></div>' +
+      '<div class="mb-info"><span>دورهٔ کارکرد: <b>' + E(r.from || '—') + ' تا ' + E(r.to || '—') + '</b></span><span>جمع تعدیل دوره: <b>' + fmtM(r.total) + '</b> ریال</span>' + (kosNet47d ? '<span>کسورات دفترچه مبالغ: <b>' + (kosNet47d > 0 ? '+' : '−') + fmtM(Math.abs(kosNet47d)) + '</b> ریال</span><span>جمع نهایی تعدیل دوره: <b>' + fmtM(r.total + kosNet47d) + '</b> ریال</span>' : '') + '<span>تجمعی تا این سند: <b>' + fmtM(r.cum + kosNet47d) + '</b> ریال</span></div>' +
       adjIdxPanelHTML(A, r) +
       '<div class="sv-gridwrap"><table class="mb-grid adj-det" style="min-width:0"><thead><tr><th>دورهٔ کارکرد</th><th>شاخص به‌کاررفته</th><th>نسبت مدت</th><th>کارکرد دوره (ریال)</th><th>شاخص مبنا B</th><th>شاخص دوره A</th><th>ضریب تعدیل</th><th>مبلغ تعدیل (ریال)</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<div class="mb-frow"><label>جمع تعدیل تا صورت‌وضعیت قبلی (دستی؛ خالی = خودکار) <input type="text" value="' + (typeof r.it.prev === 'number' ? E(String(r.it.prev)) : '') + '" onchange="SV12.adjPrev(\'' + r.it.id + '\',this)"></label></div>';
@@ -7290,6 +7330,11 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       '<table style="width:100%;border-collapse:collapse;font-size:.9rem">' + rows.map(function (rw) { return '<tr><td style="border:1px solid #bbb;padding:.35rem;font-weight:700;width:32%">' + E(rw[0]) + '</td><td style="border:1px solid #bbb;padding:.35rem">' + E(rw[1]) + '</td></tr>'; }).join('') + '</table>';
     return repSection(p, d, 'صورت وضعیت شماره ' + (d.no || ''), sub, inner, { sv: 1, noHeader: 1 });
   }
+  /* ADDITION 47 (مریم ۱۴:۰۷–۱۴:۱۱ — «کسورات دفترچه مبالغ»): هر صورت‌وضعیت کسورات خودش را دارد (d.kosoorat: [{desc, amt, kind:'add'|'deduct'}]، در سند ذخیره می‌شود و با پشتیبان می‌رود)؛ خالص = اضافه‌ها − کسورات. مبلغ‌ها ریالِ خام‌اند (ضریب نمی‌خورند) و در هر دو حالت با/بدون ضرایب همان‌طور اضافه می‌شوند. مبنای عدد نهایی همان سند است (با ضرایب: k.payable؛ بدون ضرایب: rawK+rawP+coefRows — همان عبارتی که سربرگ صورت وضعیت و فهرست برای «تجمعی تا این سند» به‌کار می‌برند، ADDITION 32)؛ عدد نهایی = مبنا + خالص کسورات، و همین عدد در دفترچه‌ها، روکش و تعدیل می‌آید. توجه: svCalc.cum جمعِ جاریِ payableهاست (نه payable همان سند) — پس مبنا از calc.k می‌آید، نه از calc.cum. */
+  function svKosooratList(d) { var a = (d && d.kosoorat) || []; if (!Array.isArray(a)) return []; return a.filter(function (e) { return e && String(e.desc || '').trim() && num(e.amt) > 0; }); }
+  function svKosooratNet(d) { var n = 0; svKosooratList(d).forEach(function (e) { var a = Math.round(num(e.amt) || 0); n += (e.kind === 'deduct' ? -a : a); }); return n; }
+  function svKosooratBase(calc) { var k = (calc && calc.k) || {}; return svWithCoefs() ? (k.payable || 0) : (((k.rawK || 0) + (k.rawP || 0) + (k.coefRows || 0))); }
+  function svKosooratFinal(d, calc) { return svKosooratBase(calc) + svKosooratNet(d); }
   function svDaftarcheSec(p, d, sub, calc) {
     var banksOrder = ['abn', 'mech', 'elec'];
     var rowsHtml = '';
@@ -7360,36 +7405,60 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     /* ADDITION 20 (مریم ۱۶:۵۶–۱۶:۵۷): در حالت «بدون ضرایب» دو ردیف اضافه می‌شود — «جمع بدون ضرایب» (مبلغ کارکرد تا این تاریخ بدون ضرایب، cumRaw) و «جمع با ضرایب» (cum) — فقط در دو برگهٔ آخر (روکش و مبالغ دفترچه‌ها). در حالت «با ضرایب» این ردیف‌ها نمی‌آیند. (ADDITION 25: ستون‌های دستهٔ این دو ردیف هم پر می‌شوند — تفکیک تجمعیِ cumFeh/cumStar/cumPk از svCalc — تا هر جمع زیر ستون خودش بیفتد.) */
     /* ADDITION 25 (مریم ۰۸:۳۱ — «جمع زیر خودش بیوفته»): در این دو ردیف هم هر دسته زیر ستون خودش می‌نشیند — فهرست بها / ستاره‌دار / مصالح پایکار تجمعی (cumFeh/cumStar/cumPk از svCalc)؛ فاکتوری خالی می‌ماند (داده‌ای ندارد، مثل مرجع). دستهٔ صفر خالی نشان داده می‌شود (مثل svAmtCell). جمع ستون همان cumRaw/cum می‌ماند (عددها عوض نمی‌شوند). */
     if (!withC) {
+      /* ADDITION 47 (همراه با اصلاح ADDITION 32 در دفترچه‌ها): ردیف‌های اضافهٔ «جمع بدون ضرایب»/«جمع با ضرایب» مبلغِ همین سند را نشان می‌دهند (نه جمعِ جاریِ همهٔ سندها) — تفکیک دسته‌ها از نسخهٔ کارفرما (calc.k) با همان گردکردنِ dafBankCats؛ جمع ستون همان مبنای همین سند است (خام: rawK+rawP+coefRows؛ با ضرایب: k.payable). */
+      var ownCats47 = { feh: { raw: 0, cof: 0 }, star: { raw: 0, cof: 0 }, pk: { raw: 0, cof: 0 } };
+      banksOrder.forEach(function (bk) { var cb = dafBankCats(calc.k, bk); ownCats47.feh.raw += cb.feh.raw; ownCats47.feh.cof += cb.feh.cof; ownCats47.star.raw += cb.star.raw; ownCats47.star.cof += cb.star.cof; ownCats47.pk.raw += cb.pk.raw; ownCats47.pk.cof += cb.pk.cof; });
+      var ownRaw47 = ((calc.k.rawK || 0) + (calc.k.rawP || 0) + (calc.k.coefRows || 0));
       sumRows += '<tr>' + td('جمع بدون ضرایب') +
-        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + (calc.cumFehR ? fmtM(calc.cumFehR) : '') + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + (calc.cumStarR ? fmtM(calc.cumStarR) : '') + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + (ownCats47.feh.raw ? fmtM(ownCats47.feh.raw) : '') + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + (ownCats47.star.raw ? fmtM(ownCats47.star.raw) : '') + '</td>' +
         '<td style="border:1px solid #bbb;padding:.28rem;text-align:center"></td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + (calc.cumPkR ? fmtM(calc.cumPkR) : '') + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + fmtM(calc.cumRaw || 0) + '</td></tr>';
+        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + (ownCats47.pk.raw ? fmtM(ownCats47.pk.raw) : '') + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + fmtM(ownRaw47) + '</td></tr>';
       sumRows += '<tr>' + td('جمع با ضرایب') +
-        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + (calc.cumFehC ? fmtM(calc.cumFehC) : '') + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + (calc.cumStarC ? fmtM(calc.cumStarC) : '') + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + (ownCats47.feh.cof ? fmtM(ownCats47.feh.cof) : '') + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + (ownCats47.star.cof ? fmtM(ownCats47.star.cof) : '') + '</td>' +
         '<td style="border:1px solid #bbb;padding:.28rem;text-align:center"></td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + (calc.cumPkC ? fmtM(calc.cumPkC) : '') + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + fmtM(calc.cum) + '</td></tr>';
+        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + (ownCats47.pk.cof ? fmtM(ownCats47.pk.cof) : '') + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + fmtM(calc.k.payable || 0) + '</td></tr>';
     }
     var tbl = tblHtml(['نام دفترچه', 'فهرست بها', 'ستاره‌دار', 'فاکتوری', 'مصالح پایکار', 'مبلغ دفترچه'], sumRows);
-    /* ADDITION 42: مبلغ تجهیز (فصل ۹۹ «تجهیز و برچیدن کارگاه») زیر جدول — همان مبلغ جمع فصلِ فصل ۹۹ در خلاصه فصول (calc.k؛ با/بدون ضرایب مثل خلاصه فصول). اطلاع‌رسانی است؛ «مبلغ کارکرد تا این تاریخ» (calc.cum تجمعی) دوباره محاسبه نمی‌شود. اگر فصل ۹۹ نیست، خط‌های تجهیز نمی‌آیند. */
-    var tajhiz = 0;
-    try {
+    /* ADDITION 42: مبلغ تجهیز (فصل ۹۹ «تجهیز و برچیدن کارگاه») زیر جدول — همان مبلغ جمع فصلِ فصل ۹۹ در خلاصه فصول (با/بدون ضرایب مثل خلاصه فصول). اطلاع‌رسانی است؛ «مبلغ کارکرد تا این تاریخ» دوباره محاسبه نمی‌شود. اگر فصل ۹۹ نیست، خط‌های تجهیز نمی‌آیند. */
+    /* ADDITION 46 (مریم ۱۴:۰۷ — «این قسمت اضافه میشود تجهیز کارگاه هم باید عدد پیمانکار با مشاور و کارفرما اضافه بشه»): خط تجهیز هم مثل ردیف‌های رشته زنجیرهٔ سه‌طرفه نشان می‌دهد — مبلغ فصل ۹۹ از هر سه نسخه (calc.p/c/k؛ همان جست‌وجوی فصل ۹۹: بانک abn اول، بعد هر بانک) خوانده و با svChain زنجیر می‌شود. اگر هر سه نسخه ۰ باشند، خط‌های تجهیز نمی‌آیند. «جمع کل تجهیز به حروف» از مقدار نهایی (کارفرما) می‌آید. */
+    var taj99 = {};
+    parts45.forEach(function (vk) {
       var ch99 = null;
-      (calc.k.chaps || []).forEach(function (c) { if (String(c.ch) === '99' && c.bank === 'abn') ch99 = c; });
-      if (!ch99) (calc.k.chaps || []).forEach(function (c) { if (String(c.ch) === '99') ch99 = c; });
-      if (ch99) tajhiz = withC ? ((ch99.coefK || 0) + (ch99.coefP || 0)) : ((ch99.rawK || 0) + (ch99.rawP || 0));
-    } catch (e) { tajhiz = 0; }
+      try {
+        var chs = ((calc[vk] || {}).chaps || []);
+        chs.forEach(function (c) { if (String(c.ch) === '99' && c.bank === 'abn') ch99 = c; });
+        if (!ch99) chs.forEach(function (c) { if (String(c.ch) === '99') ch99 = c; });
+      } catch (e) { ch99 = null; }
+      taj99[vk] = ch99 ? { raw: ((ch99.rawK || 0) + (ch99.rawP || 0)), cof: ((ch99.coefK || 0) + (ch99.coefP || 0)) } : { raw: 0, cof: 0 };
+    });
+    var tajAny = (taj99.p.raw || taj99.p.cof || taj99.c.raw || taj99.c.cof || taj99.k.raw || taj99.k.cof) ? true : false;
+    var tajhiz = withC ? taj99.k.cof : taj99.k.raw;
     var tajHtml = '';
-    if (tajhiz) {
-      tajHtml = '<div style="margin-top:.6rem;font-size:.95rem;font-weight:700">اضافه می شود مبلغ تجهیز: ' + fmtM(tajhiz) + ' ریال</div>';
+    if (tajAny) {
+      tajHtml = '<div style="margin-top:.6rem;font-size:.95rem;font-weight:700">اضافه می شود مبلغ تجهیز: ' + svChain(parts45.map(function (vk) { return { v: taj99[vk].raw, html: svAmtCell(taj99[vk].raw, taj99[vk].cof), col: SV_PARTY_COL[vk] }; })) + ' ریال</div>';
       try { if (typeof toWords === 'function') tajHtml += '<div style="margin-top:.3rem;font-size:.9rem">جمع کل تجهیز به حروف: ' + E(toWords(tajhiz)) + ' ریال</div>'; } catch (e) {}
     }
+    /* ADDITION 47 — اصلاح ADDITION 32 در دفترچه‌ها (مریم ۱۴:۰۹ — «عدد نهایی صورت وضعیت ... در تعدیل و روکش ها»): «مبلغ کارکرد تا این تاریخ» مبلغِ همین سند است، نه جمعِ جاریِ همهٔ سندها (svCalc.cum جمعِ payableهاست و برای صورت ۲ عدد ۱۵۹٫۲۴B می‌داد در حالی که درست ۱۲۶٫۶۹B است — مرجع صورت ۳ هم ۴۰٬۲۷۶٬۰۰۰٬۷۲۵ را نشان می‌دهد، نه جمعِ جاری را). مبنا = با ضرایب: k.payable؛ بدون ضرایب: rawK+rawP+coefRows (همان عبارتی که سربرگ و فهرست به‌کار می‌برند). «جمع کل کارکرد به حروف» هم از همین مبنا می‌آید. */
+    var base47 = svKosooratBase(calc);
     var words = '';
-    try { if (typeof toWords === 'function') words = '<div style="margin-top:.5rem;font-size:.9rem">جمع کل کارکرد به حروف: ' + E(toWords(withC ? calc.cum : (calc.cumRaw || 0))) + ' ریال</div>'; } catch (e) {}
-    var inner = tbl + tajHtml + '<div style="margin-top:.6rem;font-size:.95rem;font-weight:700">مبلغ کارکرد تا این تاریخ: ' + (withC ? fmtM(calc.cum) + ' ریال' : fmtM(calc.cumRaw || 0) + ' ریال<div style="font-size:.85em;font-weight:400">با ضرایب: ' + fmtM(calc.cum) + ' ریال</div>') + '</div>' + words;
+    try { if (typeof toWords === 'function') words = '<div style="margin-top:.5rem;font-size:.9rem">جمع کل کارکرد به حروف: ' + E(toWords(base47)) + ' ریال</div>'; } catch (e) {}
+    var inner = tbl + tajHtml + '<div style="margin-top:.6rem;font-size:.95rem;font-weight:700">مبلغ کارکرد تا این تاریخ: ' + (withC ? fmtM(base47) + ' ریال' : fmtM(base47) + ' ریال<div style="font-size:.85em;font-weight:400">با ضرایب: ' + fmtM(calc.k.payable || 0) + ' ریال</div>') + '</div>' + words;
+    /* ADDITION 47 — کسورات دفترچه مبالغ (مریم ۱۴:۰۷–۱۴:۱۱): در آخرِ همین برگه، بعد از «مبلغ کارکرد تا این تاریخ» و «جمع کل کارکرد به حروف» — ردیف‌های کسورات (شرح + مبلغ با + برای اضافه و − برای کسر)، بعد «مبلغ نهایی صورت وضعیت» (مبنا + خالص کسورات) و «مبلغ نهایی صورت وضعیت به حروف». اگر کسوراتی نیست، این قسمت کاملاً نمی‌آید. */
+    var kosList47 = svKosooratList(d), kosNet47 = svKosooratNet(d);
+    if (kosList47.length) {
+      var kosHtml47 = '<div style="margin-top:.8rem;font-size:.95rem;font-weight:700">کسورات دفترچه مبالغ</div>';
+      kosList47.forEach(function (e) {
+        kosHtml47 += '<div style="margin-top:.25rem;font-size:.9rem">' + E(e.desc || '') + ': ' + (e.kind === 'deduct' ? '−' : '+') + fmtM(num(e.amt) || 0) + ' ریال</div>';
+      });
+      var final47 = base47 + kosNet47;
+      kosHtml47 += '<div style="margin-top:.5rem;font-size:.95rem;font-weight:700">مبلغ نهایی صورت وضعیت: ' + fmtM(final47) + ' ریال</div>';
+      try { if (typeof toWords === 'function') kosHtml47 += '<div style="margin-top:.3rem;font-size:.9rem">مبلغ نهایی صورت وضعیت به حروف: ' + E(toWords(final47)) + ' ریال</div>'; } catch (e) {}
+      inner += kosHtml47;
+    }
     /* ADDITION 44 (مریم ۱۳:۵۰–۱۳:۵۱ — مرجع Screenshot_2026-12-02_131234.png، «مثل این»): عنوان مرجع «مبالغ با احتساب ضرایب ریال» است — «ریال» (و «با احتساب ضرایب») را دارد؛ عنوان برنامه فقط «مبالغ دفترچه‌ها» بود. عنوان حالا پویا است (حالت با/بدون ضرایب): با ضرایب «مبالغ دفترچه‌ها با احتساب ضرایب ریال»، بدون ضرایب «مبالغ دفترچه‌ها بدون احتساب ضرایب ریال». جدول، خط‌های تجهیز/کارکرد و خط‌های به حروف دست‌نخورده‌اند (آن‌ها «ریال» را دارند). */
     return repSection(p, d, withC ? 'مبالغ دفترچه‌ها با احتساب ضرایب ریال' : 'مبالغ دفترچه‌ها بدون احتساب ضرایب ریال', sub, inner, { sv: 1 });
   }
@@ -7714,6 +7783,8 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     var vd = svVerData(d, ver) || d;
     var withC = svWithCoefs();
     var payR = a.rawK + a.rawP + (a.coefRows || 0);
+    /* ADDITION 47 — کسورات دفترچه مبالغ (مریم ۱۴:۰۹ — «عدد نهایی صورت وضعیت ... در تعدیل و روکش ها»): خالص کسورات همین سند روی مبلغ قابل پرداخت می‌آید (نه روی تفکیک کارکرد/پایکار/ضرایب)؛ «مبلغ قابل پرداخت» = مبنای همین نسخه + خالص کسورات. اگر کسوراتی نیست، روکش عین قبل است (هیچ خط اضافه‌ای). */
+    var kosNet47r = svKosooratNet(d);
     var rows = '';
     if (!withC) rows += '<tr>' + td('مبلغ ناخالص صورت‌وضعیت') + td(svStack(a.rawK + a.rawP, a.coefK + a.coefP), 1) + '</tr>';
     rows += '<tr>' + td(withC ? 'جمع کارکرد با احتساب ضرایب' : 'جمع کارکرد') + td(withC ? fmtM(a.coefK) : svStack(a.rawK, a.coefK), 1) + '</tr>';
@@ -7723,14 +7794,15 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     var cvs = [];
     try { cvs = coefVals(vd.coef || [], a.rawK + a.rawP); } catch (e) { cvs = []; }
     (vd.coef || []).forEach(function (c, i) { rows += '<tr>' + td(E(c.name || '')) + td(fmtM(cvs[i] || 0), 1) + '</tr>'; });
-    rows += '<tr>' + td('<b>مبلغ قابل پرداخت</b>') + td('<b>' + (withC ? fmtM(a.payable) : svStack(payR, a.payable)) + '</b>', 1) + '</tr>';
+    if (kosNet47r) rows += '<tr>' + td('کسورات دفترچه مبالغ') + td((kosNet47r > 0 ? '+' : '−') + fmtM(Math.abs(kosNet47r)), 1) + '</tr>';
+    rows += '<tr>' + td('<b>مبلغ قابل پرداخت</b>') + td('<b>' + (withC ? fmtM(a.payable + kosNet47r) : svStack(payR + kosNet47r, a.payable + kosNet47r)) + '</b>', 1) + '</tr>';
     /* ADDITION 20 (مریم ۱۶:۵۶–۱۶:۵۷): در حالت «بدون ضرایب» دو ردیف اضافه می‌شود — «جمع بدون ضرایب» (payR خام) و «جمع با ضرایب» (payable) — فقط در دو برگهٔ آخر (روکش و مبالغ دفترچه‌ها). در حالت «با ضرایب» این ردیف‌ها نمی‌آیند. نمایش stacked موجود دست‌نخورده می‌ماند. */
     if (!withC) {
-      rows += '<tr>' + td('جمع بدون ضرایب') + td(fmtM(payR), 1) + '</tr>';
-      rows += '<tr>' + td('جمع با ضرایب') + td(fmtM(a.payable), 1) + '</tr>';
+      rows += '<tr>' + td('جمع بدون ضرایب') + td(fmtM(payR + kosNet47r), 1) + '</tr>';
+      rows += '<tr>' + td('جمع با ضرایب') + td(fmtM(a.payable + kosNet47r), 1) + '</tr>';
     }
     var words = '';
-    try { if (typeof toWords === 'function') words = '<div style="margin-top:.5rem;font-size:.9rem">مبلغ قابل پرداخت به حروف: ' + E(toWords(withC ? a.payable : payR)) + ' ریال</div>'; } catch (e) {}
+    try { if (typeof toWords === 'function') words = '<div style="margin-top:.5rem;font-size:.9rem">مبلغ قابل پرداخت به حروف: ' + E(toWords(withC ? (a.payable + kosNet47r) : (payR + kosNet47r))) + ' ریال</div>'; } catch (e) {}
     return repSection(p, d, 'روکش مالی', sub, tblHtml(['شرح', 'مبلغ (ریال)'], rows) + words, { sv: 1 });
   }
   G.printDoc = function () {
@@ -7901,14 +7973,17 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       '<tr><td class="adjs-no">۳-۲</td><td colspan="3"><b>مدت کارکرد در دوره‌های سه‌ماهه مربوط به صورت‌وضعیت</b></td></tr>' +
       '<tr><td class="adjs-no">۴-۲</td><td colspan="3">مدت کارکرد (کارفرما): <b class="adjs-duration">' + Ls(fmtQ(r.sp ? r.sp.T : 0)) + ' روز</b></td></tr>' +
       periodRows;
+    var kosNet47s = (r && r.kosNet) || 0;
     var summaryRows = BORD.map(function (bk) {
       return '<tr><td>' + E(BN[bk]) + '</td><td class="adjs-amount">' + fmtM(r.byBank[bk] || 0) + '</td></tr>';
     }).join('') +
-      '<tr class="adjs-total"><td>جمع (کارفرما)</td><td class="adjs-amount">' + fmtM(r.total || 0) + '</td></tr>';
+      '<tr class="adjs-total"><td>جمع (کارفرما)</td><td class="adjs-amount">' + fmtM(r.total || 0) + '</td></tr>' +
+      (kosNet47s ? '<tr><td>کسورات دفترچه مبالغ</td><td class="adjs-amount">' + (kosNet47s > 0 ? '+' : '−') + fmtM(Math.abs(kosNet47s)) + '</td></tr>' +
+      '<tr class="adjs-total"><td>جمع نهایی تعدیل</td><td class="adjs-amount">' + fmtM((r.total || 0) + kosNet47s) + '</td></tr>' : '');
     var stateRows =
       '<tr><td>' + 'جمع مبالغ تعدیل لغایت صورت‌وضعیت قبلی شماره ' + E(prev ? (prev.no || '') : '—') + '</td><td class="adjs-amount">' + fmtM(r.prevCum || 0) + '</td></tr>' +
-      '<tr><td>تعدیل مابه‌التفاوت صورت‌وضعیت فعلی و صورت‌وضعیت قبل از آن (نقل از جمع جدول ۳)</td><td class="adjs-amount">' + fmtM(r.total || 0) + '</td></tr>' +
-      '<tr><td>جمع مبالغ تعدیل تا صورت‌وضعیت ' + E(r.it.type || 'موقت') + ' شماره ' + E(r.it.no || '') + ' (حاصل جمع دو ردیف فوق)</td><td class="adjs-amount">' + fmtM(r.cum || 0) + '</td></tr>';
+      '<tr><td>تعدیل مابه‌التفاوت صورت‌وضعیت فعلی و صورت‌وضعیت قبل از آن (نقل از جمع جدول ۳)</td><td class="adjs-amount">' + fmtM((r.total || 0) + kosNet47s) + '</td></tr>' +
+      '<tr><td>جمع مبالغ تعدیل تا صورت‌وضعیت ' + E(r.it.type || 'موقت') + ' شماره ' + E(r.it.no || '') + ' (حاصل جمع دو ردیف فوق)</td><td class="adjs-amount">' + fmtM((r.cum || 0) + kosNet47s) + '</td></tr>';
     return '<section class="page ls an27 adjs" dir="rtl" style="font-family:inherit;padding:7mm;page-break-after:always">' +
       '<style>' + ADJS_CSS + '</style><div class="adjs-wrap">' +
       '<div class="adjs-head"><span>تاریخ: ' + Ls(E(todayJ())) + '<br>صفحه: ۱</span><strong>خلاصه اطلاعات تعدیل صورت‌وضعیت شماره ' + Ls(E(r.it.no || '')) + '</strong><span style="text-align:left">جدول یک</span></div>' +
@@ -7971,8 +8046,13 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       });
       rows += '<tr class="sum"><td colspan="7">جمع تعدیل این دوره (رشته ' + E(BN[bk]) + ')</td><td></td><td colspan="4"></td><td>' + L39(fmtM(r.byBank[bk])) + '</td></tr>';
       if (bi === banks.length - 1) {
-        rows += '<tr class="sum"><td colspan="7">جمع تعدیل این صورت‌وضعیت (همهٔ رشته‌ها)</td><td></td><td colspan="4"></td><td>' + L39(fmtM(r.total)) + '</td></tr>' +
-          '<tr class="sum"><td colspan="7">جمع تعدیل تجمعی تا این سند</td><td></td><td colspan="4"></td><td>' + L39(fmtM(r.cum)) + '</td></tr>';
+        var kosNet47p = (r && r.kosNet) || 0;
+        rows += '<tr class="sum"><td colspan="7">جمع تعدیل این صورت‌وضعیت (همهٔ رشته‌ها)</td><td></td><td colspan="4"></td><td>' + L39(fmtM(r.total)) + '</td></tr>';
+        if (kosNet47p) {
+          rows += '<tr class="sum"><td colspan="7">کسورات دفترچه مبالغ</td><td></td><td colspan="4"></td><td>' + L39((kosNet47p > 0 ? '+' : '−') + fmtM(Math.abs(kosNet47p))) + '</td></tr>' +
+            '<tr class="sum"><td colspan="7">جمع نهایی تعدیل این صورت‌وضعیت</td><td></td><td colspan="4"></td><td>' + L39(fmtM(r.total + kosNet47p)) + '</td></tr>';
+        }
+        rows += '<tr class="sum"><td colspan="7">جمع تعدیل تجمعی تا این سند</td><td></td><td colspan="4"></td><td>' + L39(fmtM(r.cum + kosNet47p)) + '</td></tr>';
       }
       var info = '<div class="adjr-info"><div class="adjr-irow">' +
         '<span><b>مبلغ اولیه پیمان:</b> ' + (p.amount > 0 ? L39(fmtM(p.amount)) : '') + '</span>' +
@@ -8103,10 +8183,9 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       else if (tbRevSel.k) { priceCell += L(tbPrice(priceK), '#090'); qtyCell += L(tbQty(it.qK), '#090'); sumCell += L(tbNum(aK), '#090'); }
       if (!mDiff && !onlyK && tbRevSel.c) sumCell += '<div class="pl" style="color:#c00">✓ (مشاور)</div>';
       if (tbRevSel.k) sumCell += '<div class="pl" style="color:#090">(کارفرما)</div>';
-      var noteTxt = [it.haul3 ? 'حمل — فصل ۲۸' : '', it.link ? 'مصالح از پایکار صورت‌وضعیت شماره ' + it.link : '', it.note || ''].filter(Boolean).join(' — ');
-      /* ADDITION 39 — خط زیر شرح فقط وقتی یادداشتی هست؛ وقتی یادداشت خالی است نه خطی هست نه فضای خالی. */
+      /* ADDITION 48 (مریم ۱۴:۲۳–۱۴:۲۶ — «زیر آیتم خط هست و ستون ملاحظات نشون میده»، «اون خط با توضیح اضافی است»): خطِ زیر شرح با توضیح اضافی (ملاحظات/یادداشت) از جدول تطبیق برداشته شد — سلول شرح فقط شرح را دارد. it.haul3 / it.link / it.note جای دیگری دست‌نخورده‌اند، فقط نمایششان در این جدول حذف شد. */
       return '<tr' + (onlyK ? ' style="color:#090"' : '') + '><td>' + HL(no) + '</td><td>' + (second ? '' : (star ? '*' : '')) + '</td><td><span dir="ltr" style="unicode-bidi:embed">' + E(code) + '</span></td>' +
-        '<td><div>' + descLtr(sn.desc || '') + '</div>' + (noteTxt ? '<div style="border-top:1px solid #999;margin-top:2px;padding-top:2px;font-size:10px">' + E(noteTxt) + '</div>' : '') + '</td>' +
+        '<td><div>' + descLtr(sn.desc || '') + '</div></td>' +
         '<td>' + E(sn.unit || '') + '</td><td>' + priceCell + '</td><td>' + qtyCell + '</td><td>' + sumCell + '</td></tr>';
     }
 
@@ -8136,7 +8215,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
         '<div style="display:flex;justify-content:space-between"><span>نام پیمانکار: ' + E(p.contractor || '') + '</span><span>نام مهندس مشاور : ' + E(p.consultant || '') + '</span><span></span></div></div>';
       var bodyH = groups.filter(function (g) { return g.bank === bank; }).map(groupRows).join('');
       out += '<section class="page" data-tatbigh="1" dir="rtl" style="font-family:inherit;padding:10mm;page-break-after:always">' + (first ? '<style>' + ADJX_CSS + TB_CSS + '</style>' : '') + '<div class="adjx">' +
-        '<table class="tb"><thead><tr class="uni-rep-h"><td colspan="8">' + hdRep + '</td></tr><tr><th>ردیف</th><th>*</th><th>شماره</th><th>شرح کامل / ملاحظات</th><th>واحد</th><th>بهای واحد</th><th>مقدار</th><th>جمع بریال</th></tr></thead><tbody>' + bodyH + '</tbody><tfoot><tr class="uni-rep-f"><td colspan="8">' + sigHtml + '</td></tr></tfoot></table>' +
+        '<table class="tb"><thead><tr class="uni-rep-h"><td colspan="8">' + hdRep + '</td></tr><tr><th>ردیف</th><th>*</th><th>شماره</th><th>شرح کامل</th><th>واحد</th><th>بهای واحد</th><th>مقدار</th><th>جمع بریال</th></tr></thead><tbody>' + bodyH + '</tbody><tfoot><tr class="uni-rep-f"><td colspan="8">' + sigHtml + '</td></tr></tfoot></table>' +
         '</div></section>';
       first = false;
     });
