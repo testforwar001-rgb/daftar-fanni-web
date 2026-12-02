@@ -7294,14 +7294,40 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     var banksOrder = ['abn', 'mech', 'elec'];
     var rowsHtml = '';
     var withC = svWithCoefs();
-    var pkC = (calc.p && calc.p.pkC) || 1;
+    /* ADDITION 45 (مریم ۱۳:۵۱ — «خط اول رو هم اصلاحیه های مشاور و کارفرما رو نمی زاری»؛ مرجع Screenshot_2026-12-02_135300.png): ردیف‌های رشته (ابنیه/مکانیکی/برقی) هم مثل ردیف «جمع با احتساب ضرایب» زنجیرهٔ سه‌طرفه نشان می‌دهند، نه فقط عدد پیمانکار. برای هر رشته و هر دسته، مبلغ در هر سه نسخه (calc.p/c/k) محاسبه و با svChain (رنگ‌های SV_PARTY_COL؛ تیک ✓ فقط برای طرف‌های تیک‌خورده در «تیک بررسی» — ADDITION 21) به هم زنجیر می‌شود؛ نمایش هر طرف با svAmtCell(raw, cof) مثل ردیف جمع. خط اول زنجیره (پیمانکار) دقیقاً همان عدد قبلی است، پس تغییر فقط افزودن اصلاحیه‌های مشاور/کارفرما است. اگر هر سه نسخه برای یک دسته ۰ باشند، سلول خالی می‌ماند (نه «۰»، نه زنجیرهٔ خالی). فاکتوری خالی می‌ماند (داده‌ای ندارد، مثل مرجع). */
+    var parts45 = ['p', 'c', 'k'];
+    function dafBankCats(a, bk) {
+      var feh = { raw: 0, cof: 0 }, star = { raw: 0, cof: 0 }, pk = { raw: 0, cof: 0 };
+      var agg = a || { order: [], byCode: {} }, pkC = (a && a.pkC) || 1;
+      (agg.order || []).forEach(function (code) {
+        var it = agg.byCode[code]; if (!it || it.bank !== bk) return;
+        var amtR = Math.round(it.qty * it.price), amtC = Math.round(it.qty * it.price * (it.factorK || 1));
+        if (it.star) { star.raw += amtR; star.cof += amtC; } else { feh.raw += amtR; feh.cof += amtC; }
+        pk.raw += Math.round(it.qtyPk * it.price);
+        pk.cof += Math.round(it.qtyPk * it.price * (it.factorP || 1) * pkC);
+      });
+      return { feh: feh, star: star, pk: pk, tot: { raw: feh.raw + star.raw + pk.raw, cof: feh.cof + star.cof + pk.cof } };
+    }
+    var catsBankByParty = {};
+    parts45.forEach(function (vk) {
+      catsBankByParty[vk] = {};
+      banksOrder.forEach(function (bk) { catsBankByParty[vk][bk] = dafBankCats(calc[vk], bk); });
+    });
+    function chainBank(bk, cat) {
+      var prs = parts45.map(function (vk) { return catsBankByParty[vk][bk][cat]; });
+      var any = false;
+      prs.forEach(function (pr) { if ((pr.raw || 0) || (pr.cof || 0)) any = true; });
+      if (!any) return '';
+      return svChain(prs.map(function (pr, i) { return { v: pr.raw, html: svAmtCell(pr.raw, pr.cof), col: SV_PARTY_COL[parts45[i]] }; }));
+    }
     banksOrder.forEach(function (bk) {
-      var agg = calc.p;
-      var feh = 0, star = 0, pk = 0, fehC = 0, starC = 0, pkC2 = 0;
-      agg.order.forEach(function (code) { var it = agg.byCode[code]; if (it.bank !== bk) return; var amtR = Math.round(it.qty * it.price), amtC = Math.round(it.qty * it.price * (it.factorK || 1)); if (it.star) { star += amtR; starC += amtC; } else { feh += amtR; fehC += amtC; } pk += Math.round(it.qtyPk * it.price); pkC2 += Math.round(it.qtyPk * it.price * (it.factorP || 1) * pkC); });
       /* ADDITION 42 (مریم ۱۳:۱۱–۱۳:۱۵ — مرجع Screenshot_2026-12-02_131234.png): هر سه رشته همیشه ردیف دارند، حتی خالی (مکانیکی/برقی در مرجع خالی‌اند)؛ ردیف خالی دیگر حذف نمی‌شود. نام رشته کامل است (تاسیسات مکانیکی / تاسیسات برقی)، مثل مرجع. */
-      var tot = feh + star + pk, totC = fehC + starC + pkC2;
-      rowsHtml += '<tr>' + td(E((typeof SV_RESHTE_FULL !== 'undefined' && SV_RESHTE_FULL[bk]) || BANKS[bk] || bk)) + td(svAmtCell(feh, fehC), 1) + td(svAmtCell(star, starC), 1) + td('', 1) + td(svAmtCell(pk, pkC2), 1) + td('<b>' + svAmtCell(tot, totC) + '</b>', 1) + '</tr>';
+      rowsHtml += '<tr>' + td(E((typeof SV_RESHTE_FULL !== 'undefined' && SV_RESHTE_FULL[bk]) || BANKS[bk] || bk)) +
+        td(chainBank(bk, 'feh'), 1) +
+        td(chainBank(bk, 'star'), 1) +
+        td('', 1) +
+        td(chainBank(bk, 'pk'), 1) +
+        td('<b>' + chainBank(bk, 'tot') + '</b>', 1) + '</tr>';
     });
     /* ADDITION 42: یک جدول واحد — ردیف «جمع با احتساب ضرایب» در همان جدول زیر رشته‌ها می‌آید (مرجع)، نه جدول دوم جدا. دو جدول باعث تکرار ستون‌ها (ستاره‌دار، فهرست بها و...) و گمراهی بود («این فرم موجود خیلی گمراه کننده است»). مرجع 001.pdf ص ۱: ردیف «جمع با احتساب ضرایب» کارکرد را به فهرست بها / ستاره‌دار تفکیک می‌کند (همان ستون‌های جدول)؛ ترتیب ADDITION 18 می‌ماند: فهرست بها و ستاره‌دار (کارکرد) پیش از مصالح پایکار، جمع آخر است. فاکتوری در مرجع هم خالی است و در برنامه داده‌ای ندارد — خالی می‌ماند و داده‌ای ساخته نمی‌شود. */
     var sumRows = rowsHtml;
@@ -7364,7 +7390,8 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     var words = '';
     try { if (typeof toWords === 'function') words = '<div style="margin-top:.5rem;font-size:.9rem">جمع کل کارکرد به حروف: ' + E(toWords(withC ? calc.cum : (calc.cumRaw || 0))) + ' ریال</div>'; } catch (e) {}
     var inner = tbl + tajHtml + '<div style="margin-top:.6rem;font-size:.95rem;font-weight:700">مبلغ کارکرد تا این تاریخ: ' + (withC ? fmtM(calc.cum) + ' ریال' : fmtM(calc.cumRaw || 0) + ' ریال<div style="font-size:.85em;font-weight:400">با ضرایب: ' + fmtM(calc.cum) + ' ریال</div>') + '</div>' + words;
-    return repSection(p, d, 'مبالغ دفترچه‌ها', sub, inner, { sv: 1 });
+    /* ADDITION 44 (مریم ۱۳:۵۰–۱۳:۵۱ — مرجع Screenshot_2026-12-02_131234.png، «مثل این»): عنوان مرجع «مبالغ با احتساب ضرایب ریال» است — «ریال» (و «با احتساب ضرایب») را دارد؛ عنوان برنامه فقط «مبالغ دفترچه‌ها» بود. عنوان حالا پویا است (حالت با/بدون ضرایب): با ضرایب «مبالغ دفترچه‌ها با احتساب ضرایب ریال»، بدون ضرایب «مبالغ دفترچه‌ها بدون احتساب ضرایب ریال». جدول، خط‌های تجهیز/کارکرد و خط‌های به حروف دست‌نخورده‌اند (آن‌ها «ریال» را دارند). */
+    return repSection(p, d, withC ? 'مبالغ دفترچه‌ها با احتساب ضرایب ریال' : 'مبالغ دفترچه‌ها بدون احتساب ضرایب ریال', sub, inner, { sv: 1 });
   }
   function svBargeSec(p, d, sub, calc) {
     var html = '';
