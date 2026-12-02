@@ -5247,13 +5247,10 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   }
   function chOf(bank, code) { var s = String(code); if (bank === 'abn' && s.length < 8) return s.slice(0, 2); return s.slice(2, 4); }
   /* chapCalc: مبالغ فصل‌ها (کارکرد) + مبالغ پایکارِ مسیریافته به فصل مرتبط + پایکارِ حل‌نشده.
-     قرارداد مبلغی عین docChap سابق است: مبلغ خام ردیف × (خالص سند ÷ جمع خام همهٔ ردیف‌ها) —
-     یعنی ضرایب روکش مالی سند به‌تناسب روی فصل‌ها پخش می‌شود. مبلغ خام همهٔ ردیف‌ها (کارکرد و پایکار) در مخرج ضریب (tot) می‌ماند
-     تا با جابه‌جایی پرچم یک ردیف، مبلغ بقیهٔ فصل‌ها ذره‌ای تغییر نکند و برگشت پرچم دقیقاً برگشت‌پذیر باشد.
-     مسیر پایکار در تعدیل (قاعدهٔ کاربر ۱۵:۰۲): فصل ۴۱ گروه ندارد؛ ردیف پرچم‌دار یا ردیفِ فصل ۴۱ (پایکار بالذات)
-     به «فصل مرتبط» (r.pkCh؛ پیش‌فرض: فصل خود ردیف) می‌رود و با شاخص همان فصل تعدیل می‌شود.
-     ردیف فصل ۴۱ بدون pkCh حل‌نشده (pkUn) می‌ماند و تا تعیین فصل مرتبط در هیچ گروهی نمی‌آید.
-     ضریب پایکار (pkCoef) عمداً این‌جا وارد نمی‌شود — آن فقط مالیِ صورت‌وضعیت است، نه تعدیل. */
+     ADDITION 34 (مریم ۱۰:۰۴-۱۰:۰۶ — «جمع فصول تعدیل با فصول صورت وضعیت باید یکی باشه»، «ضرایب پیمان در تعدیل باید محاسبه بشن»):
+     مبالغ فصل‌ها از این پس با ضرایب صورت وضعیت حساب می‌شوند — ضریب هر کد از svCoefOf (همان ضریبی که در چاپ صورت وضعیت به کار می‌رود) و ضریب پایکار برای ردیف‌های پایکار — پس جمع فصل‌های تعدیل برابر جمع فصل‌های صورت وضعیت (payable همان سند و همان نسخه) می‌شود.
+     مسیریابی عین قبل است و عوض نشده: پایکار (ردیف pk یا فصل ۴۱) به فصل مرتبط (r.pkCh، وگرنه pkDefaultDest برای ۴۱) می‌رود؛ فصل ۴۱ در تعدیل گروه ندارد و پایکارِ بدون فصل مرتبط در pkUn می‌ماند تا در تعدیل نیاید؛ ردیف کارکردِ متصل به پایکارِ قبلی (pkFrom) جداگانه ردیابی می‌شود؛ ردیف مترمکعب‌کیلومتر به فصل ۲۸ می‌رود.
+     کسورات خود سند (vd.coef) مثل قبل به‌تناسب روی فصل‌ها پخش می‌شود تا جمع دقیقاً برابر payable شود؛ برای دادهٔ مریم صفر است. */
   /* فصل مؤثر در تعدیل: قاعدهٔ بخشنامه (بند ۷ بخشنامه شاخص نیمه اول ۱۳۹۹، تکرار در بند ۵ بخشنامه ۵۱۵۲۴۰) — ملاک «واحد» ردیف است:
      هر ردیف پایه با واحد «مترمکعب‌کیلومتر» در فصلی غیر از فصل حمل، در تعدیل با شاخص فصل حمل (۲۸) همان رشته حساب می‌شود
      (در ابنیه: ۰۳۰۷۰۳ تا ۰۳۰۷۰۵ مترمکعب‌کیلومترند و به ۲۸ می‌روند؛ ۰۳۰۷۰۱/۰۳۰۷۰۲ مترمکعب‌اند و در فصل ۳ می‌مانند) */
@@ -5261,11 +5258,16 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   /* پیش‌فرض فصل مرتبط برای ردیف‌های فصل ۴۱ (تبصرهٔ ۱ بند ۲-۱-۳ دستورالعمل ۱۰۱/۱۷۳۰۷۳): سیمان، شن و ماسهٔ پایکار
      با شاخص فصل «بتن درجا» (۰۸ ابنیه) تعدیل می‌شوند — فقط پیش‌پرکن است؛ pkCh کاربر همیشه مقدم است */
   function pkDefaultDest(sn) { return /سیمان|شن|ماسه/.test((sn && sn.desc) || '') ? '08' : null; }
-  function chapCalc(d) {
+  function chapCalc(d, refD) {
     var snap = d.snap || {}, info = {};
-    function inf(code) { if (!info[code]) { var f = snap[code] || {}; var bk = f.bank || 'abn'; info[code] = { f: f, bk: bk, ch: bk === 'lump' ? '' : chOf(bk, code), lump: f.bank === 'lump' }; } return info[code]; }
+    function inf(code) { if (!info[code]) { var f = snap[code] || {}; var bk = f.bank || 'abn'; info[code] = { f: f, bk: bk, ch: bk === 'lump' ? '' : chOf(bk, code), lump: f.bank === 'lump', fj: null, secs: {} }; } return info[code]; }
+    var pkC = 1; try { pkC = pkCoefOf(B()); } catch (e) { pkC = 1; }
+    function facK(code) { var ii = inf(code); try { return svCoefOf(code, ii.fj || 'ف', svIsStar(code), ii.secs, ii.bk, false).factor; } catch (e) { return 1; } }
+    function facP(code) { var ii = inf(code); try { return svCoefOf(code, ii.fj || 'ف', svIsStar(code), ii.secs, ii.bk, true).factor; } catch (e) { return 1; } }
     var mq = {}, pq = {}, uq = {}, lq = {};
     (d.rows || []).forEach(function (r) { if (!r.code) return; var ii = inf(r.code); if (ii.lump) return; var q = partial(r); if (!q) return;
+      if (r.fj && !ii.fj) ii.fj = r.fj;
+      if (r.sec) ii.secs[r.sec] = 1;
       if (r.pk || ii.ch === '41') { var dest = r.pkCh ? String(r.pkCh) : (ii.ch === '41' ? pkDefaultDest(ii.f) : effCh(ii, r.code));
         if (dest && dest !== '41') { var pk2 = ii.bk + '|' + dest + '|' + r.code; pq[pk2] = r6((pq[pk2] || 0) + q); }
         else { var uk = ii.bk + '|' + r.code; uq[uk] = r6((uq[uk] || 0) + q); } }
@@ -5273,12 +5275,39 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
         /* قاعدهٔ «ثابت» (بخشنامه ۱۰۱/۱۷۳۰۷۳): ردیف کارکردِ متصل به پایکارِ صورت‌وضعیت قبلی (r.pkFrom) —
            مبلغش زیرمجموعهٔ out می‌ماند، ولی جداگانه هم ردیابی می‌شود تا adjCalc آن را به دورهٔ سند مبدأ نسبت دهد */
         if (r.pkFrom) { var lk2 = ii.bk + '|' + effCh(ii, r.code) + '|' + r.pkFrom + '|' + r.code; lq[lk2] = r6((lq[lk2] || 0) + q); } } });
-    var tot = 0, by = {}, pkR = {}, pkU = {}, lkR = {}, h3R = {}, h3S = {};
-    for (var c in mq) { var i1 = inf(c), amt = Math.round(mq[c] * (i1.f.price || 0)); tot += amt; var ec = effCh(i1, c), k = i1.bk + '|' + ec; by[k] = (by[k] || 0) + amt; if (ec !== i1.ch) { h3R[k] = (h3R[k] || 0) + amt; var ks = i1.bk + '|' + i1.ch; h3S[ks] = (h3S[ks] || 0) + amt; } }
-    for (var c2 in pq) { var p2 = c2.split('|'), i2 = inf(p2[2]), amt2 = Math.round(pq[c2] * (i2.f.price || 0)); tot += amt2; var k3 = p2[0] + '|' + p2[1]; pkR[k3] = (pkR[k3] || 0) + amt2; }
-    for (var c3 in uq) { var p3 = c3.split('|'), i3 = inf(p3[1]), amt3 = Math.round(uq[c3] * (i3.f.price || 0)); tot += amt3; pkU[p3[0]] = (pkU[p3[0]] || 0) + amt3; }
-    for (var c4 in lq) { var p4 = c4.split('|'), i4 = inf(p4[3]), amt4 = Math.round(lq[c4] * (i4.f.price || 0)); var k6 = p4[0] + '|' + p4[1] + '|' + p4[2]; lkR[k6] = (lkR[k6] || 0) + amt4; }
-    var n = docNet(d), mult = tot ? n.net / tot : 1, out = {}, pko = {}, pku = {}, lko = {}, h3o = {};
+    /* ADDITION 34 — تفکیک پایکارِ نسخه (عین منطق چاپ صورت وضعیت): اگر نسخه برای یک کد ردیف پایکار
+       ندارد ولی نسخهٔ مرجع (کارفرما) دارد (پیمانکار کارکرد+پایکار را در یک ردیف می‌نویسد)، سهم پایکارِ
+       مرجع از کارکرد نسخه کم و به پایکار می‌رود — وگرنه جمع فصل‌های تعدیل برای آن نسخه با چاپ نمی‌خواند.
+       برای نسخهٔ کارفرما refD همان d است و این بلوک اجرا نمی‌شود. ردیف‌های link (pkFrom) هم به‌اندازهٔ
+       سهم جدا شده کم می‌شوند (سهم جدا شده پایکار است، نه کارکرد). */
+    if (refD && refD !== d) {
+      var refPk = {};
+      (refD.rows || []).forEach(function (r) { if (!r.code || !r.pk) return; var q = partial(r); if (!q) return; var c0 = String(r.code).trim(); refPk[c0] = r6((refPk[c0] || 0) + q); });
+      Object.keys(refPk).forEach(function (code) {
+        var hasPk = false, kk;
+        for (kk in pq) { if (kk.split('|')[2] === code) { hasPk = true; break; } }
+        if (!hasPk) for (kk in uq) { if (kk.split('|')[1] === code) { hasPk = true; break; } }
+        if (hasPk) return;
+        var mq0 = mq[code] || 0; if (!mq0) return;
+        var pk0 = Math.min(refPk[code], mq0); if (pk0 <= 0) return;
+        mq[code] = r6(mq0 - pk0);
+        var rem = pk0;
+        Object.keys(lq).forEach(function (lk) { if (rem <= 0) return; var pp = lk.split('|'); if (pp[3] !== code) return; var cut = Math.min(lq[lk], rem); lq[lk] = r6(lq[lk] - cut); rem = r6(rem - cut); if (lq[lk] <= 0) delete lq[lk]; });
+        var ii = inf(code), dest = null, rr = null, ri;
+        for (ri = 0; ri < (refD.rows || []).length; ri++) { var r0 = refD.rows[ri]; if (String(r0.code).trim() === code && r0.pk) { rr = r0; break; } }
+        if (rr && rr.pkCh) dest = String(rr.pkCh);
+        else dest = (ii.ch === '41') ? pkDefaultDest(ii.f) : effCh(ii, code);
+        if (dest && dest !== '41') { var pk2 = ii.bk + '|' + dest + '|' + code; pq[pk2] = r6((pq[pk2] || 0) + pk0); }
+        else { var uk = ii.bk + '|' + code; uq[uk] = r6((uq[uk] || 0) + pk0); }
+      });
+    }
+    var tot = 0, totC = 0, by = {}, pkR = {}, pkU = {}, lkR = {}, h3R = {}, h3S = {};
+    for (var c in mq) { var i1 = inf(c), amt = Math.round(mq[c] * (i1.f.price || 0)), amtC = Math.round(mq[c] * (i1.f.price || 0) * facK(c)); tot += amt; totC += amtC; var ec = effCh(i1, c), k = i1.bk + '|' + ec; by[k] = (by[k] || 0) + amtC; if (ec !== i1.ch) { h3R[k] = (h3R[k] || 0) + amtC; var ks = i1.bk + '|' + i1.ch; h3S[ks] = (h3S[ks] || 0) + amtC; } }
+    for (var c2 in pq) { var p2 = c2.split('|'), i2 = inf(p2[2]), amt2 = Math.round(pq[c2] * (i2.f.price || 0)), amtC2 = Math.round(pq[c2] * (i2.f.price || 0) * facP(p2[2]) * pkC); tot += amt2; totC += amtC2; var k3 = p2[0] + '|' + p2[1]; pkR[k3] = (pkR[k3] || 0) + amtC2; }
+    for (var c3 in uq) { var p3 = c3.split('|'), i3 = inf(p3[1]), amt3 = Math.round(uq[c3] * (i3.f.price || 0)), amtC3 = Math.round(uq[c3] * (i3.f.price || 0) * facP(p3[1]) * pkC); tot += amt3; totC += amtC3; pkU[p3[0]] = (pkU[p3[0]] || 0) + amtC3; }
+    for (var c4 in lq) { var p4 = c4.split('|'), i4 = inf(p4[3]), amtC4 = Math.round(lq[c4] * (i4.f.price || 0) * facK(p4[3])); var k6 = p4[0] + '|' + p4[1] + '|' + p4[2]; lkR[k6] = (lkR[k6] || 0) + amtC4; }
+    var coefRows = 0; try { coefRows = coefVals(d.coef || [], tot).reduce(function (a, v) { return a + (v || 0); }, 0); } catch (e) { coefRows = 0; }
+    var mult = totC ? (totC + coefRows) / totC : 1, out = {}, pko = {}, pku = {}, lko = {}, h3o = {};
     for (var k4 in by) out[k4] = Math.round(by[k4] * mult);
     for (var k5 in pkR) pko[k5] = Math.round(pkR[k5] * mult);
     for (var b6 in pkU) pku[b6] = Math.round(pkU[b6] * mult);
@@ -5287,12 +5316,12 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     var h3so = {}; for (var k9 in h3S) h3so[k9] = Math.round(h3S[k9] * mult);
     return { out: out, pk: pko, pkUn: pku, link: lko, haul3: h3o, haul3Src: h3so };
   }
-  function docChap(d) { return chapCalc(d).out; }
-  function docChapPk(d) { return chapCalc(d).pk; }
-  function docChapPkUn(d) { return chapCalc(d).pkUn; }
-  function docChapLink(d) { return chapCalc(d).link; }
-  function docChapHaul3(d) { return chapCalc(d).haul3; }
-  function docChapHaul3Src(d) { return chapCalc(d).haul3Src; }
+  function docChap(d, refD) { return chapCalc(d, refD).out; }
+  function docChapPk(d, refD) { return chapCalc(d, refD).pk; }
+  function docChapPkUn(d, refD) { return chapCalc(d, refD).pkUn; }
+  function docChapLink(d, refD) { return chapCalc(d, refD).link; }
+  function docChapHaul3(d, refD) { return chapCalc(d, refD).haul3; }
+  function docChapHaul3Src(d, refD) { return chapCalc(d, refD).haul3Src; }
   /* ضریب پایکار پیمان (روی سطل sv کنار ضرایب پروژه؛ پیش‌فرض ۱ = بدون اثر) */
   function pkCoefOf(bb) { var v = bb ? bb.pkCoef : null; if (v == null || v === '') return 1; var n = num(v); return (isFinite(n) && n >= 0) ? n : 1; }
   /* تفکیک مالی سند به کارکرد/پایکار: سهم هر بخش از خالص (با ضرایب روکش، به‌تناسب مبلغ خام)؛
@@ -5391,8 +5420,8 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     if (!sel.length) { R.err = 'هیچ صورت‌وضعیتی انتخاب نشده است'; return R; }
     var first = sel[0], last = sel[sel.length - 1], prevDocs = docs.filter(function (d) { return (d.seq || 0) < (first.seq || 0); }); R.prevDoc = prevDocs[prevDocs.length - 1] || null;
     var diffM = {}, prvM = {}, man = it.man || {};
-    sel.forEach(function (d) { var c = docChap(vOf(d, ver)); for (var k in c) diffM[k] = (diffM[k] || 0) + c[k]; });
-    prevDocs.forEach(function (d) { var c = docChap(vOf(d, pver)); for (var k in c) prvM[k] = (prvM[k] || 0) + c[k]; });
+    sel.forEach(function (d) { var c = docChap(vOf(d, ver), vOf(d, 'k')); for (var k in c) diffM[k] = (diffM[k] || 0) + c[k]; });
+    prevDocs.forEach(function (d) { var c = docChap(vOf(d, pver), vOf(d, 'k')); for (var k in c) prvM[k] = (prvM[k] || 0) + c[k]; });
     /* سرجمع + رشته‌ای: docChap ردیف‌های سرجمع را رد می‌کند؛ پس کل مبلغ با شاخص رشتهٔ مشخص‌شده در یک گروه «*» می‌آید.
        docNet هر سند سرجمع مبلغ همان دورهٔ خودش است (lumpSync: count=(cum−prevc)×۱۰۰)؛ پس مثل فصل‌ها: diff=جمع اسناد انتخابی، prev=جمع اسناد قبلی، cur=prev+diff */
     if (isLump(p) && A.mode === 'reshte' && A.reshte) { var lk = A.reshte + '|*';
@@ -5407,18 +5436,18 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
        سهم پایکار هر گروه (pkAmt دوره / pkPrev دوره‌های قبل) برای گزارش «تطبیق مصالح پایکار» روی گروه نگه داشته می‌شود. */
     var pkDiffM = {}, pkPrvM = {};
     if (!isLump(p)) {
-      sel.forEach(function (d) { var c = docChapPk(vOf(d, ver)); for (var k in c) { diffM[k] = (diffM[k] || 0) + c[k]; pkDiffM[k] = (pkDiffM[k] || 0) + c[k]; } });
-      prevDocs.forEach(function (d) { var c = docChapPk(vOf(d, pver)); for (var k in c) { prvM[k] = (prvM[k] || 0) + c[k]; pkPrvM[k] = (pkPrvM[k] || 0) + c[k]; } });
+      sel.forEach(function (d) { var c = docChapPk(vOf(d, ver), vOf(d, 'k')); for (var k in c) { diffM[k] = (diffM[k] || 0) + c[k]; pkDiffM[k] = (pkDiffM[k] || 0) + c[k]; } });
+      prevDocs.forEach(function (d) { var c = docChapPk(vOf(d, pver), vOf(d, 'k')); for (var k in c) { prvM[k] = (prvM[k] || 0) + c[k]; pkPrvM[k] = (pkPrvM[k] || 0) + c[k]; } });
     }
     /* قاعدهٔ «ثابت» (بخشنامه ۱۰۱/۱۷۳۰۷۳ مورخ ۱۳۸۲/۰۹/۱۵): ردیف کارکردی که مصالحش قبلاً پایکارِ صورت‌وضعیت دیگری ثبت شده
        (r.pkFrom)، با شاخص‌های دورهٔ همان صورت‌وضعیت مبدأ تعدیل می‌شود، نه دورهٔ خودش — تغییر شاخص‌های بعدی اثری ندارد.
        مبالغ این ردیف‌ها (docChapLink، زیرمجموعهٔ diffM) اینجا جدا نگه داشته می‌شوند تا در حلقهٔ گروه‌ها دوره‌شان عوض شود. */
     var linkDiff = {};
-    if (!isLump(p)) { sel.forEach(function (d) { var c = docChapLink(vOf(d, ver)); for (var k in c) { var pp = k.split('|'), gk = pp[0] + '|' + pp[1]; (linkDiff[gk] = linkDiff[gk] || []).push({ from: pp[2], amt: c[k] }); } }); }
+    if (!isLump(p)) { sel.forEach(function (d) { var c = docChapLink(vOf(d, ver), vOf(d, 'k')); for (var k in c) { var pp = k.split('|'), gk = pp[0] + '|' + pp[1]; (linkDiff[gk] = linkDiff[gk] || []).push({ from: pp[2], amt: c[k] }); } }); }
     /* سهم «بخش حمل» (ردیف‌های مترمکعب‌کیلومتر) داخل هر گروه مقصد و به‌تفکیک فصل مبدأ — برای نمایش «بخش حمل / سایر» در گزارش‌ها */
     var haul3Diff = {}, haul3SrcM = {};
-    if (!isLump(p)) { sel.forEach(function (d) { var c = docChapHaul3(vOf(d, ver)); for (var k in c) haul3Diff[k] = (haul3Diff[k] || 0) + c[k];
-      var c2 = docChapHaul3Src(vOf(d, ver)); for (var k2 in c2) haul3SrcM[k2] = (haul3SrcM[k2] || 0) + c2[k2]; }); }
+    if (!isLump(p)) { sel.forEach(function (d) { var c = docChapHaul3(vOf(d, ver), vOf(d, 'k')); for (var k in c) haul3Diff[k] = (haul3Diff[k] || 0) + c[k];
+      var c2 = docChapHaul3Src(vOf(d, ver), vOf(d, 'k')); for (var k2 in c2) haul3SrcM[k2] = (haul3SrcM[k2] || 0) + c2[k2]; }); }
     R.haul3Src = haul3SrcM;
     var keys = Array.from(new Set(Object.keys(diffM).concat(Object.keys(prvM), Object.keys(man)))).sort(function (a, b) { var pa = a.split('|'), pb = b.split('|'); return BORD.indexOf(pa[0]) - BORD.indexOf(pb[0]) || Number(pa[1]) - Number(pb[1]); });
     keys.forEach(function (key) {
