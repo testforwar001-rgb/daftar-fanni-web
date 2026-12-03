@@ -7923,6 +7923,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       return '<tr><td colspan="' + (fml ? 7 : 8) + '" style="border:1px solid #bbb;padding:.28rem;font-weight:700;text-align:right">جمع فصل بریال: ' + cofChain + '</td>' + fmlCell + '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + rawChain + '</td></tr>';
     }
     /* ADDITION 24 (مریم ۰۸:۲۸ — «جای امضا ها در برگه مالی اصلاح نشده»): در حالت «جداگانه» (sep) برگه مالی به یک بخش برای هر بلوکِ فصل تقسیم می‌شود — هر بلوک (کارکرد یا مصالح پایکار) یک صفحه است و امضایش با همان سازوکارِ موجودِ fixDom + anchorSigs (مثل chunkهای ریز متره) به پایین برگ می‌رود. علت: امضای tfootِ یک جدولِ چندصفحه‌ای در کروم درست زیر محتوای هر صفحه می‌نشیند و به پایین برگ نمی‌رسد؛ با تقسیم به بخش‌های تک‌صفحه‌ای، anchorSigs امضا را به فرزند مستقیم بخش بدل می‌کند و margin-top:auto آن را به انتهای برگ می‌برد. در حالت «پشت سر هم» (cont) همان یک جدولِ واحد می‌ماند (فصل‌ها روی یک صفحه جاری‌اند و یک امضای tfootِ تکراری لازم است). */
+    /* ADDITION 68 (مریم ۱۱:۵۹ — «باید جدابشه»): باند هر فصل « (رشته)» دارد (مثل خلاصه متره/ریز متره) تا فصل‌های هم‌شمارهٔ رشته‌های مختلف در چاپ مشخص باشند؛ سربرگ «فهرست بهای واحد پایه رشته X» فقط در اولین بلوک هر رشته می‌ماند. */
     if (sep) {
       /* هر بلوکِ فصل (کارکرد یا مصالح پایکار) یک بخشِ جدا = یک صفحه؛ در حالت جداگانه هر بلوک روی صفحهٔ خودش است (فصل ۹ / فصل ۱۴ کارکرد / فصل ۱۴ پایکار). سربار رشته فقط در اولین بلوکِ هر رشته می‌آید. */
       var secs24 = '';
@@ -7934,7 +7935,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
           if (chp.rawK) {
             var rowsK24 = '';
             if (firstBlk24) { rowsK24 += '<tr><td colspan="9" style="background:#f3ead2;font-weight:700;padding:.3rem .5rem;text-align:right">فهرست بهای واحد پایه رشته ' + E(SV_RESHTE_FULL[bk] || bk) + '</td></tr>'; firstBlk24 = false; }
-            rowsK24 += '<tr><td colspan="9" style="background:#f3ead2;font-weight:700;padding:.3rem .5rem;text-align:right">' + fmtQ(chp.ch) + ' — ' + E(chp.title) + (chp.starAll ? ' — ستاره‌دار' : '') + '</td></tr>';
+            rowsK24 += '<tr><td colspan="9" style="background:#f3ead2;font-weight:700;padding:.3rem .5rem;text-align:right">' + fmtQ(chp.ch) + ' — ' + E(chp.title) + (chp.starAll ? ' — ستاره‌دار' : '') + ' (' + E(SV_RESHTE_FULL[chp.bank] || chp.bank) + ')' + '</td></tr>';
             rowsK24 += blockRows(chp, false);
             rowsK24 += faslSums(chp, false);
             secs24 += repSection(p, d, 'برگه مالی', sub, tblHtml(['ردیف', '*', 'شماره', 'نوع', 'شرح کامل', 'واحد', 'بهای واحد', 'مقدار', 'مبلغ'], rowsK24), { sv: 1, ls: 1 });
@@ -7942,7 +7943,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
           if (chp.rawP) {
             var rowsP24 = '';
             if (firstBlk24) { rowsP24 += '<tr><td colspan="9" style="background:#f3ead2;font-weight:700;padding:.3rem .5rem;text-align:right">فهرست بهای واحد پایه رشته ' + E(SV_RESHTE_FULL[bk] || bk) + '</td></tr>'; firstBlk24 = false; }
-            rowsP24 += '<tr><td colspan="9" style="background:#f3ead2;font-weight:700;padding:.3rem .5rem;text-align:right">' + fmtQ(chp.ch) + ' — ' + E(chp.title) + ' — مصالح پایکار' + (chp.starAll ? ' — ستاره‌دار' : '') + '</td></tr>';
+            rowsP24 += '<tr><td colspan="9" style="background:#f3ead2;font-weight:700;padding:.3rem .5rem;text-align:right">' + fmtQ(chp.ch) + ' — ' + E(chp.title) + ' — مصالح پایکار' + (chp.starAll ? ' — ستاره‌دار' : '') + ' (' + E(SV_RESHTE_FULL[chp.bank] || chp.bank) + ')' + '</td></tr>';
             rowsP24 += blockRows(chp, true);
             rowsP24 += faslSums(chp, true);
             secs24 += repSection(p, d, 'برگه مالی', sub, tblHtml(['ردیف', '*', 'شماره', 'نوع', 'شرح کامل', 'واحد', 'بهای واحد', 'مقدار', 'مبلغ'], rowsP24), { sv: 1, ls: 1 });
@@ -7964,13 +7965,13 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
         var brk = (sep && !firstChp) ? ' style="page-break-before:always;break-before:page"' : '';
         firstChp = false;
         if (chp.rawK) {
-          allRows += '<tr' + brk + '><td colspan="9" style="background:#f3ead2;font-weight:700;padding:.3rem .5rem;text-align:right">' + fmtQ(chp.ch) + ' — ' + E(chp.title) + (chp.starAll ? ' — ستاره‌دار' : '') + '</td></tr>';
+          allRows += '<tr' + brk + '><td colspan="9" style="background:#f3ead2;font-weight:700;padding:.3rem .5rem;text-align:right">' + fmtQ(chp.ch) + ' — ' + E(chp.title) + (chp.starAll ? ' — ستاره‌دار' : '') + ' (' + E(SV_RESHTE_FULL[chp.bank] || chp.bank) + ')' + '</td></tr>';
           brk = ''; /* مصالح پایکار همان فصل شکستِ جداگانه نمی‌گیرد */
           allRows += blockRows(chp, false);
           allRows += faslSums(chp, false);
         }
         if (chp.rawP) {
-          allRows += '<tr' + brk + '><td colspan="9" style="background:#f3ead2;font-weight:700;padding:.3rem .5rem;text-align:right">' + fmtQ(chp.ch) + ' — ' + E(chp.title) + ' — مصالح پایکار' + (chp.starAll ? ' — ستاره‌دار' : '') + '</td></tr>';
+          allRows += '<tr' + brk + '><td colspan="9" style="background:#f3ead2;font-weight:700;padding:.3rem .5rem;text-align:right">' + fmtQ(chp.ch) + ' — ' + E(chp.title) + ' — مصالح پایکار' + (chp.starAll ? ' — ستاره‌دار' : '') + ' (' + E(SV_RESHTE_FULL[chp.bank] || chp.bank) + ')' + '</td></tr>';
           allRows += blockRows(chp, true);
           allRows += faslSums(chp, true);
         }
@@ -7981,7 +7982,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
   }
 
   function svFosulSec(p, d, sub, calc) {
-    /* خلاصه فصول (مرجع 001.pdf ص ۲ «خلاصه مالی فصول»): هر فصل به فهرست بها / ستاره‌دار / فاکتوری / مصالح پایکار / جمع فصل تفکیک می‌شود + ٪ وزنی و ردیف «جمع با احتساب ضرایب». عددها از روکش نقل می‌شوند و جمع هر فصل دقیقاً برابر جمعِ فصلِ روکش است (دسته‌ها با همان گردکردنِ هر کد جمع می‌شوند). هر خانهٔ مبلغ زنجیرهٔ سه‌طرفه (ADDITION 13) است — مرجع تک‌نسخه‌ای (پیمانکار) است و برنامه سه نسخه را نشان می‌دهد؛ نمایش با/بدون ضرایب (svAmtCell) در همهٔ خانه‌ها می‌ماند. فاکتوری ستون خودش را دارد و مبلغ ردیف‌های با fj='فا' را می‌گیرد (امروز چنین ردیفی در SV12 نیست — منبع فا را ببینید در svRizType)؛ قیمت جدید هم ستون خودش را دارد (پیش‌تر زیر فهرست بها پنهان بود). ستون رشته ندارد (مانند مرجع که تک‌رشته‌ای است) — شماره و عنوان فصل، فصل را مشخص می‌کنند؛ ردیف سربرگِ رشته اضافه نمی‌شود چون مریم گفت ردیف کم و زیاد نشود. */
+    /* خلاصه فصول (مرجع 001.pdf ص ۲ «خلاصه مالی فصول»): هر فصل به فهرست بها / ستاره‌دار / فاکتوری / مصالح پایکار / جمع فصل تفکیک می‌شود + ٪ وزنی و ردیف «جمع با احتساب ضرایب». عددها از روکش نقل می‌شوند و جمع هر فصل دقیقاً برابر جمعِ فصلِ روکش است (دسته‌ها با همان گردکردنِ هر کد جمع می‌شوند). هر خانهٔ مبلغ زنجیرهٔ سه‌طرفه (ADDITION 13) است — مرجع تک‌نسخه‌ای (پیمانکار) است و برنامه سه نسخه را نشان می‌دهد؛ نمایش با/بدون ضرایب (svAmtCell) در همهٔ خانه‌ها می‌ماند. فاکتوری ستون خودش را دارد و مبلغ ردیف‌های با fj='فا' را می‌گیرد (امروز چنین ردیفی در SV12 نیست — منبع فا را ببینید در svRizType)؛ قیمت جدید هم ستون خودش را دارد (پیش‌تر زیر فهرست بها پنهان بود). ADDITION 68 (مریم ۱۱:۵۹ — «خلاصه فصول همه با هم هستند» + «باید جدابشه»): فصل‌ها رشته‌اول چیده می‌شوند (۱۱ → ۱۲ → ۱۳) و قبل از اولین فصل هر رشته یک ردیف سربرگ «فهرست بهای واحد پایه رشته X» می‌آید (همان سبک برگه مالی) — این دستور جدید، دستور قبلیِ «ردیف کم و زیاد نشود» را لغو می‌کند. */
     var a = calc.k;
     var withC = svWithCoefs();
     var totR = a.rawK + a.rawP, totC = a.coefK + a.coefP;
@@ -8011,12 +8012,15 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       return svChain(prs.map(function (pr, i) { return { v: pr.raw, html: svAmtCell(pr.raw, pr.cof), col: SV_PARTY_COL[['p', 'c', 'k'][i]] }; }));
     }
     var sumCats = {};
-    /* ADDITION 27: خلاصه فصول حتماً بر اساس شمارهٔ فصل چیده می‌شود (عددی صعودی؛ a.chaps ترتیب ورود ردیف‌هاست) */
-    var chapsSorted = a.chaps.slice().sort(function (x, y) { var nx = Number(x.ch), ny = Number(y.ch); if (nx !== ny) return nx - ny; return String(x.bank) < String(y.bank) ? -1 : String(x.bank) > String(y.bank) ? 1 : 0; });
+    /* ADDITION 68 (مریم ۱۱:۵۹ — «باید جدابشه»): خلاصه فصول رشته‌اول چیده می‌شود — اول ابنیه (۱۱)، بعد مکانیک (۱۲)، بعد برق (۱۳)، و شمارهٔ فصل عددی صعودی داخل هر رشته (نیت ADDITION 27 حفظ می‌شود؛ a.chaps از قبل رشته‌اول است، این سورت همان ترتیب را تثبیت می‌کند). */
+    var chapsSorted = a.chaps.slice().sort(function (x, y) { return (SV_BANK_ORD[x.bank] - SV_BANK_ORD[y.bank]) || (Number(x.ch) - Number(y.ch)); });
+    var lastBank68 = null;
     chapsSorted.forEach(function (chp) {
       var amtR = chp.rawK + chp.rawP, amtC = chp.coefK + chp.coefP;
       var amt = withC ? amtC : amtR;
       if (!amt) return;
+      /* ADDITION 68: ردیف سربرگ رشته — قبل از اولین فصلِ هر رشته (فقط فصل‌های نمایشی؛ فصلِ صفر رد می‌شود و سربرگ نمی‌گیرد). */
+      if (chp.bank !== lastBank68) { rowsHtml += '<tr><td colspan="9" style="background:#f3ead2;font-weight:700;padding:.3rem .5rem;text-align:right">فهرست بهای واحد پایه رشته ' + E(SV_RESHTE_FULL[chp.bank] || chp.bank) + '</td></tr>'; lastBank68 = chp.bank; }
       var pc = tot ? (Math.round(amt / tot * 1000) / 10) : 0;
       ['p', 'c', 'k'].forEach(function (vk) {
         var cv = fosulCats(calc[vk], chp);
