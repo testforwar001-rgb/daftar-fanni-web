@@ -13897,7 +13897,7 @@ input,select,textarea{max-width:100%}
     tmp.querySelectorAll('style').forEach(function (s) { s.remove(); });
     return tmp.innerHTML;
   }
-  var PRINT_CSS = 'body{margin:0;background:#fff}section.page.t5p{box-sizing:border-box!important;height:286mm!important;page:t5}section.page:last-of-type{page-break-after:auto!important;break-after:auto!important}.df47-rot{width:200mm;height:287mm;position:relative;overflow:hidden;page-break-after:always;break-after:page;margin:0 auto}.df47-rotin{position:absolute;left:0;top:0;width:287mm;height:200mm;transform-origin:top left;transform:translateY(287mm) rotate(-90deg)}.df47-rotin>section.page{page:auto!important;width:287mm!important;height:200mm!important;min-height:200mm!important;margin:0!important;box-shadow:none!important}section.page[data-sv] thead{display:table-header-group}section.page[data-sv] tfoot{display:table-footer-group}section.page[data-sv] tr.uni-rep-h>td,section.page[data-sv] tr.uni-rep-f>td{border:0!important;padding:0!important;background:none!important;overflow:visible!important}section.page[data-sv] tr.uni-rep-f .df46-sig{width:100%;margin-top:4mm}section.page[data-sv] tr.uni-rep-f .df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}section.page[data-sv] tr.uni-rep-f>td{padding-bottom:8mm!important}section.page[data-sv].df46-flex>.df46-sig{width:100%;padding-bottom:8mm}section.page[data-sv].df46-flex>.df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}@page{size:A4 portrait;margin:5mm}@page ls{size:A4 landscape;margin:5mm}section.page.ls{page:ls}@page t5{size:A4 portrait;margin:0}';
+  var PRINT_CSS = 'body{margin:0;background:#fff}section.page.t5p{box-sizing:border-box!important;height:286mm!important;page:t5}section.page:last-of-type{page-break-after:auto!important;break-after:auto!important}.df47-rot{width:200mm;height:287mm;position:relative;overflow:hidden;page-break-after:always;break-after:page;margin:0 auto}.df47-rotin{position:absolute;left:0;top:0;width:287mm;height:200mm;transform-origin:top left;transform:translateY(287mm) rotate(-90deg)}.df47-rotin>section.page{page:auto!important;width:287mm!important;height:200mm!important;min-height:200mm!important;margin:0!important;box-shadow:none!important}section.page[data-sv] thead{display:table-header-group}section.page[data-sv] tfoot{display:table-footer-group}section.page[data-sv] tr.uni-rep-h>td,section.page[data-sv] tr.uni-rep-f>td{border:0!important;padding:0!important;background:none!important;overflow:visible!important}section.page[data-sv] tr.uni-rep-f .df46-sig{width:100%;margin-top:4mm}section.page[data-sv] tr.uni-rep-f .df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}section.page[data-sv] tr.uni-rep-f>td{padding-bottom:8mm!important}section.page[data-sv].df46-flex>.df46-sig{width:100%;padding-bottom:8mm}section.page[data-sv].df46-flex>.df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}@page{size:A4 portrait;margin:5mm}@page ls{size:A4 landscape;margin:5mm}section.page.ls{page:ls}@page t5{size:A4 portrait;margin:0}.dffx-f{position:fixed;left:5mm;right:5mm;bottom:0;display:flex;justify-content:space-between;gap:4mm;margin:0;border-top:1px solid #000;padding:0 1mm;font-family:\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif;font-size:10px;font-weight:700;line-height:1.15;color:#000;z-index:5}.dffx-f span{flex:1;min-width:0;text-align:center;white-space:nowrap}';
   /* Rotation and bottom-anchoring must be decided at the sheet's REAL print
      width: measured in the phone-width preview, a wide landscape sheet looks
      far taller than it is, so it was left unrotated and Android squeezed it
@@ -13968,6 +13968,27 @@ input,select,textarea{max-width:100%}
     res.flexS.forEach(function (i) { if (sh[i]) sh[i].classList.add('df46-flex'); });
     return doc.body.innerHTML;
   }
+  /* ADDITION 69 (مریم ۱۲:۰۴ — «برگه اول فوتر نداره» + «برگ دوم امضا زیر جدول میاد»): فوتر ثابت پایینِ هر برگ در سند چاپ.
+     علت: anchorSigs در عرض پیش‌نمایش (۱۳۰۰–۱۹۰۰px) بخش را «یک‌صفحه‌ای» می‌داند و امضا را از tfoot بیرون می‌کشد؛ openPrint با عرض دقیق چاپ (۱۰۸۵/۷۵۶) می‌بیند بخش ۲ صفحه است و نه df46-flex می‌دهد نه zoom — امضا یک div معمولی در انتهای بخش می‌شود و فقط یک بار در برگ آخر، زیر جدول، می‌آید؛ برگ ۱ هیچ فوتری ندارد. و حتی وقتی امضا در tfoot می‌ماند، کروم آن را زیر آخرین ردیف هر صفحه می‌نشاند، نه پایین برگ (محدودیت مستند ADDITION 23/24).
+     راه‌حل: در کروم، عنصر position:fixed در سند چاپ در هر صفحه تکرار می‌شود و با bottom:0 پایینِ هر برگ می‌نشیند. کلاس .dffx-f از قبل در CSS ‏df46‏ تعریف شده بود ولی هیچ عنصری آن را نمی‌گرفت — قاعده‌اش به PRINT_CSS اضافه شد (قاعدهٔ کپی‌شدهٔ برنامه ۱۱px است و با padding ‏۱mm‏ ≈۶٫۲mm می‌شود؛ قاعدهٔ PRINT_CSS ‏۱۰px‏ است و برنده است).
+     اندازه: فونت ۱۰ پیکسل است، نه ۱۲٫۵ — امضای چاپ تا امروز هم در PRINT_CSS ‏۱۰ پیکسل است (قاعدهٔ tfoot)؛ با ۱۰ پیکسل ارتفاع فوتر ≈۴٫۲mm است و کاملاً در حاشیهٔ ۵mm پایین برگ جا می‌شود، پس @page بزرگ نمی‌شود. بزرگ‌کردن حاشیهٔ پایین @page به ۱۴mm هندسهٔ چاپ را می‌شکند: .df47-rot با ارتفاع ۲۸۷mm در ناحیهٔ محتوای ۲۷۸mm می‌شکند (فرم‌های افقی نصف می‌شوند) و min-height ‏۲۸۲/۱۹۵mm بخش‌های df46-flex بخشِ دقیقاً یک‌صفحه‌ای را به برگ دومِ خالی می‌اندازد. */
+  function df69PrintFooter(html) {
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    if (!doc.querySelector('section.page[data-sv]')) return html;
+    var first = doc.querySelector('.df46-sig');
+    if (!first) return html;
+    var f = doc.createElement('div');
+    f.className = 'dffx-f';
+    f.innerHTML = first.innerHTML;
+    doc.body.appendChild(f);
+    doc.querySelectorAll('section.page[data-sv] .df46-sig').forEach(function (sg) { sg.remove(); });
+    doc.querySelectorAll('section.page[data-sv] tr.uni-rep-f').forEach(function (tr) {
+      var tf = tr.parentNode;
+      tr.remove();
+      if (tf && tf.tagName === 'TFOOT' && !tf.querySelector('tr') && tf.parentNode) tf.parentNode.removeChild(tf);
+    });
+    return doc.body.innerHTML;
+  }
   function openPrint(pvm) {
     var f = pvm.querySelector('iframe');
     if (!f || !f.contentDocument) { return false; }
@@ -13983,7 +14004,7 @@ input,select,textarea{max-width:100%}
     if (!w) return false;
     measure(raw, styles, function (res) {
       var html = '<!DOCTYPE html><html dir="rtl" lang="fa"><head><meta charset="utf-8"><title>چاپ گزارش</title>' + styles +
-        '<style>' + PRINT_CSS + '</style></head><body>' + applyMeasure(raw, res) +
+        '<style>' + PRINT_CSS + '</style></head><body>' + df69PrintFooter(applyMeasure(raw, res)) +
         '<scr' + 'ipt>window.onload=function(){setTimeout(function(){window.print()},400)}<\/scr' + 'ipt></body></html>';
       try { w.document.open(); w.document.write(html); w.document.close(); } catch (e) {}
     });
@@ -14008,7 +14029,7 @@ input,select,textarea{max-width:100%}
     document.body.appendChild(pf);
     measure(raw, styles, function (res) {
       var html = '<!DOCTYPE html><html dir="rtl" lang="fa"><head><meta charset="utf-8"><title>چاپ گزارش</title>' + styles +
-        '<style>' + PRINT_CSS + '</style></head><body>' + applyMeasure(raw, res) + '</body></html>';
+        '<style>' + PRINT_CSS + '</style></head><body>' + df69PrintFooter(applyMeasure(raw, res)) + '</body></html>';
       try {
         var pd = pf.contentDocument;
         pd.open(); pd.write(html); pd.close();
