@@ -4034,7 +4034,8 @@ table.mb-grid .op-in{min-width:150px}
   }
   function nid(p) { try { return uid(p || 'mb'); } catch (e) { return (p || 'mb') + Date.now().toString(36) + Math.floor(Math.random() * 1e5); } }
   function num(v) { try { return pn(v); } catch (e) { var n = parseFloat(String(v == null ? '' : v).replace(/[۰-۹]/g, function (c) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(c); }).replace(/,/g, '')); return isFinite(n) ? n : 0; } }
-  function fmtQ(n) { return (Number(n) || 0).toLocaleString('fa-IR', { maximumFractionDigits: 4 }); }
+  function fmtQ(n) { return (Number(n) || 0).toLocaleString('fa-IR', { maximumFractionDigits: 2 }); }
+  /* ADDITION 58 (مریم ۰۹:۳۱ — مقدار/حاصل جمع حداکثر ۲ رقم اعشار): fmtQ از ۴ به ۲ رقم؛ فقط نمایش است، محاسبات با دقت کامل می‌مانند. مقدار ضریب/شاخص (coefPage، svCoefFormula، kTxt، kk، حمل) با قالب درون‌خطی ۴ رقم می‌ماند تا ۱٫۰۳۴۹/۰٫۳۵۲ کامل دیده شوند. */
   function fmtM(n) { try { return faR(n); } catch (e) { return Math.round(Number(n) || 0).toLocaleString('fa-IR'); } }
   function E(s) { try { return esc(s == null ? '' : s); } catch (e) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); } }
   function T(msg, err) { try { toast(msg, err); } catch (e) {} }
@@ -4296,7 +4297,7 @@ table.mb-grid .op-in{min-width:150px}
     var selR = selMetreRow();
     var rowTr = function (r, i) {
       var missing = meterMissing(r), res = evalRow(r);
-      return '<tr data-rid="' + r.id + '"' + (r.id === MB.selId ? ' class="sel"' : '') + ' onclick="MB10.mSelRow(\'' + r.id + '\')">' +
+      return '<tr data-rid="' + r.id + '"' + (r.id === MB.selId ? ' class="sel"' : '') + ' onclick="MB10.mSelRow(\'' + r.id + '\', event)">' +
         '<td><input type="checkbox" class="mb-sel" data-id="' + r.id + '"' + (MB.sel && MB.sel[r.id] ? ' checked' : '') + ' onchange="MB10.mTogSel(\'' + r.id + '\',this)"></td>' +
         '<td>' + (i + 1) + '</td>' +
         '<td><input type="text" class="code-in" value="' + E(r.code) + '" onchange="MB10.mF(\'' + r.id + '\',\'code\',this)"></td>' +
@@ -4558,7 +4559,7 @@ table.mb-grid .op-in{min-width:150px}
     var gB = 0, gP = 0;
     var rowTrE = function (r, i) {
       var n = estNums(r); gB += n.totB; gP += n.totP;
-      return '<tr data-key="' + E(r.key) + '"' + (r.key === MB.estSel ? ' class="sel"' : '') + ' onclick="MB10.eSelRow(\'' + E(r.key) + '\')"><td>' + (i + 1) + '</td><td><b>' + E(r.code) + '</b>' + ' ' + mbTypeMark(r.code, r.fj) + '</td><td>' + E(r.fj) + '</td><td>' + E(r.desc) + '</td><td>' + E(r.unit) + '</td>' +
+      return '<tr data-key="' + E(r.key) + '"' + (r.key === MB.estSel ? ' class="sel"' : '') + ' onclick="MB10.eSelRow(\'' + E(r.key) + '\', event)"><td>' + (i + 1) + '</td><td><b>' + E(r.code) + '</b>' + ' ' + mbTypeMark(r.code, r.fj) + '</td><td>' + E(r.fj) + '</td><td>' + E(r.desc) + '</td><td>' + E(r.unit) + '</td>' +
         '<td><a class="mb-lnk" title="مشاهده در متره" onclick="MB10.eToMetre(\'' + E(r.code) + '\')">🔗</a></td>' +
         '<td class="res">' + fmtQ(r.qty) + '</td>' +
         '<td><input type="text" class="num" style="min-width:84px" value="' + (priceOf(r.key).b != null ? priceOf(r.key).b : '') + '" placeholder="' + fmtM(listPrice(r.code)) + '" onchange="MB10.eF(\'' + r.key + '\',\'b\',this)"></td>' +
@@ -4822,7 +4823,7 @@ table.mb-grid .op-in{min-width:150px}
     var showAll = MB.coefShowAll !== false;
     var list = d.coefs.filter(function (x) { if (MB.coefAppliedOnly && !x.applied) return false; if (!showAll && num(x.val) === 1 && !(x.scope && ((x.scope.fasl || []).length || (x.scope.reshte || []).length || (x.scope.sec || []).length))) return false; if (MB.coefQ && (x.title || '').indexOf(MB.coefQ) < 0) return false; return true; });
     var listHtml = list.map(function (x, i) {
-      return '<tr ' + (c && x.id === c.id ? 'class="sel"' : '') + ' style="cursor:pointer" onclick="MB10.cSel(\'' + x.id + '\')"><td>' + (i + 1) + '</td><td>' + E(x.title) + '</td><td>' + fmtQ(num(x.val)) + '</td><td>' + E(x.type) + '</td></tr>';
+      return '<tr ' + (c && x.id === c.id ? 'class="sel"' : '') + ' style="cursor:pointer" onclick="MB10.cSel(\'' + x.id + '\')"><td>' + (i + 1) + '</td><td>' + E(x.title) + '</td><td>' + (Number(num(x.val)) || 0).toLocaleString('fa-IR', { maximumFractionDigits: 4 }) + '</td><td>' + E(x.type) + '</td></tr>';
     }).join('');
     function chk(arr, v) { return (arr || []).indexOf(v) >= 0 ? 'checked' : ''; }
     var ed = '';
@@ -5214,7 +5215,63 @@ table.mb-grid .op-in{min-width:150px}
     mAddByCode(code, false, op ? op.value : '', fj ? fj.value : 'ف');
     MB.focusOp = true; metrePage();
   };
-  G.mSelRow = function (id) {
+  /* ADDITION 59 — پاپ‌آپ مشخصات آیتم (مریم ۰۹:۴۱ «همون پاپ آپ کن بهتره»): کلیک روی سلول نمایشی ردیف (نه ورودی/دکمه/لینک) مشخصات آیتم را در دیالوگ نشان می‌دهد؛ جعبهٔ چسبان SV47 سر جایش می‌ماند. */
+  function itemDlg(title, bodyHTML) {
+    var old = document.getElementById('mbItemDlg'); if (old) old.remove();
+    var d = document.createElement('dialog'); d.id = 'mbItemDlg'; d.className = 'mb-d'; d.style.cssText = 'width:min(520px,94vw)';
+    d.innerHTML = '<h3 style="margin:.1rem 0 .5rem">' + E(title) + '</h3><div style="font-size:.92rem;line-height:2">' + bodyHTML + '</div><div class="mb-tools" style="justify-content:flex-end"><button class="btn primary" id="mbItemDlgClose">بستن</button></div>';
+    document.body.appendChild(d);
+    d.addEventListener('close', function () { d.remove(); });
+    d.querySelector('#mbItemDlgClose').onclick = function () { d.close(); };
+    d.onclick = function (ev) { if (ev.target === d) d.close(); };
+    d.showModal();
+  }
+  function itemDlgRow(label, valueHTML) { return '<div style="display:flex;gap:.5rem;border-bottom:1px dashed var(--border,#e5e0d5);padding:.15rem 0"><b style="min-width:110px;flex:none">' + E(label) + '</b><span>' + (valueHTML == null || valueHTML === '' ? '—' : valueHTML) + '</span></div>'; }
+  function itemDlgFasl(code) {
+    var f = faslOf(code); if (!f) return '—';
+    var nm = mbFaslNameFor(mbCodeBank(code), f);
+    return 'فصل ' + fmtQ(f) + (nm ? ' — ' + E(nm) : '');
+  }
+  function mItemDlgHTML(r) {
+    var it = resolveItem(r.code);
+    var d = D(); var secName = '';
+    if (d && r.sec) { var s = (d.sections || []).find(function (x) { return x.id === r.sec; }); if (s) secName = s.name; }
+    var mode = METER_MODES[String(r.formulaType || 'custom')] || METER_MODES.custom;
+    var rows = '';
+    rows += itemDlgRow('کد', '<b>' + E(r.code) + '</b>' + ' ' + mbTypeMark(r.code, r.fj));
+    rows += itemDlgRow('شرح عملیات', E(r.op || '—'));
+    if (it && it.desc) rows += itemDlgRow('شرح آیتم', E(it.desc));
+    rows += itemDlgRow('ف/ج (نوع)', E(r.fj || 'ف') + ' — ' + E(mbTypeOf(r.code, r.fj)));
+    rows += itemDlgRow('رشته', E(reshteOf(r.code) || '—'));
+    rows += itemDlgRow('فصل', itemDlgFasl(r.code));
+    rows += itemDlgRow('واحد', E((it ? it.unit : '') || r.unit || '—'));
+    rows += itemDlgRow('مقدار', fmtQ(evalRow(r)));
+    rows += itemDlgRow('فرمول', E(modeExpr(r)) + ' = ' + E(modeValues(r)));
+    rows += itemDlgRow('نوع متره', E(mode.label));
+    rows += itemDlgRow('بخش', E(secName || '—'));
+    rows += itemDlgRow('ملاحظات', E(r.note || '—'));
+    return rows;
+  }
+  function eItemDlgHTML(r) {
+    var n = estNums(r);
+    var rows = '';
+    rows += itemDlgRow('کد', '<b>' + E(r.code) + '</b>' + ' ' + mbTypeMark(r.code, r.fj));
+    rows += itemDlgRow('شرح', E(r.desc || '—'));
+    rows += itemDlgRow('ف/ج (نوع)', E(r.fj || 'ف') + ' — ' + E(mbTypeOf(r.code, r.fj)));
+    rows += itemDlgRow('رشته', E(reshteOf(r.code) || '—'));
+    rows += itemDlgRow('فصل', itemDlgFasl(r.code));
+    rows += itemDlgRow('واحد', E(r.unit || '—'));
+    rows += itemDlgRow('مقدار', fmtQ(r.qty));
+    rows += itemDlgRow('بهای واحد برآورد', fmtM(n.b));
+    rows += itemDlgRow('بهای واحد پیشنهاد', fmtM(n.p));
+    rows += itemDlgRow('ضریب برآورد', fmtQ(n.coefB));
+    rows += itemDlgRow('ضریب پیشنهاد', fmtQ(n.coefP));
+    rows += itemDlgRow('حاصل برآورد', fmtM(n.totB));
+    rows += itemDlgRow('حاصل پیشنهاد', fmtM(n.totP));
+    rows += itemDlgRow('٪ اضافه یا تخفیف', fmtQ(Math.round(n.pct * 100) / 100) + '٪');
+    return rows;
+  }
+  G.mSelRow = function (id, ev) {
     MB.selId = id;
     document.querySelectorAll('#mbGridBody tr').forEach(function (tr) { tr.classList.toggle('sel', tr.dataset.rid === id); });
     var r = selMetreRow(); if (!r) return;
@@ -5223,6 +5280,8 @@ table.mb-grid .op-in{min-width:150px}
     var fsl = document.getElementById('mbInfoFasl'); if (fsl) { var f = faslOf(r.code); fsl.textContent = f ? 'فصل ' + fmtQ(f) + (FASL_NAMES[f] ? ' — ' + FASL_NAMES[f] : '') : '—'; }
     var e1 = document.getElementById('mbStEst'); if (e1) e1.textContent = fmtQ(aggQtyFor(r.code, r.fj, '', false));
     var e2 = document.getElementById('mbStSec'); if (e2) e2.textContent = fmtQ(aggQtyFor(r.code, r.fj, r.sec, true));
+    /* ADDITION 59: کلیک روی سلول نمایشی → پاپ‌آپ مشخصات؛ کلیک روی ورودی/دکمه/لینک فقط انتخاب می‌کند. */
+    if (ev && ev.target && ev.target.closest && !ev.target.closest('input,select,textarea,button,a')) itemDlg('مشخصات ردیف متره — ' + r.code, mItemDlgHTML(r));
   };
   /* ADDITION 49: انتخاب داده‌محور ردیف‌های مترهٔ برآورد (MB.sel) — شمارنده و تیک سرستون از مجموعهٔ انتخاب می‌خوانند، نه از DOM. */
   function syncMbSelBoxes() { MB.sel = MB.sel || {}; document.querySelectorAll('.mb-sel').forEach(function (c) { c.checked = !!MB.sel[c.dataset.id]; }); }
@@ -5236,11 +5295,13 @@ table.mb-grid .op-in{min-width:150px}
   G.mRecalc = function () { metrePage(); T('حاصل‌ها دوباره محاسبه شدند.'); };
   G.mSave = function () { SV(); T('ثبت شد.'); };
   G.mCancel = function () { metrePage(); };
-  G.eSelRow = function (key) {
+  G.eSelRow = function (key, ev) {
     MB.estSel = key;
     document.querySelectorAll('#estGridBody tr').forEach(function (tr) { tr.classList.toggle('sel', tr.dataset.key === key); });
     var rows = aggEst(); var r = rows.find(function (x) { return x.key === key; });
     var dbx = document.getElementById('estDescBox'); if (dbx && r) dbx.innerHTML = estDescHTML(r);
+    /* ADDITION 59: کلیک روی سلول نمایشی → پاپ‌آپ مشخصات؛ کلیک روی ورودی/دکمه/لینک فقط انتخاب می‌کند. */
+    if (r && ev && ev.target && ev.target.closest && !ev.target.closest('input,select,textarea,button,a')) itemDlg('مشخصات آیتم — ' + r.code, eItemDlgHTML(r));
   };
   G.eFacSel = function () { if (MB.estSel) G.openFac(MB.estSel); else T('اول یک ردیف را انتخاب کنید.', 1); };
   G.eCancel = function () { estPage(); };
@@ -5374,7 +5435,8 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   /* ---------- ابزار پایه (هم‌سبک df-fix10) ---------- */
   function nid(p) { try { return uid(p || 'sv'); } catch (e) { return (p || 'sv') + Date.now().toString(36) + Math.floor(Math.random() * 1e5); } }
   function num(v) { try { return pn(v); } catch (e) { var n = parseFloat(String(v == null ? '' : v).replace(/[۰-۹]/g, function (c) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(c); }).replace(/,/g, '')); return isFinite(n) ? n : 0; } }
-  function fmtQ(n) { return (Number(n) || 0).toLocaleString('fa-IR', { maximumFractionDigits: 4 }); }
+  function fmtQ(n) { return (Number(n) || 0).toLocaleString('fa-IR', { maximumFractionDigits: 2 }); }
+  /* ADDITION 58 (مریم ۰۹:۳۱ — مقدار/حاصل جمع حداکثر ۲ رقم اعشار): fmtQ از ۴ به ۲ رقم؛ فقط نمایش است، محاسبات با دقت کامل می‌مانند. مقدار ضریب/شاخص (coefPage، svCoefFormula، kTxt، kk، حمل) با قالب درون‌خطی ۴ رقم می‌ماند تا ۱٫۰۳۴۹/۰٫۳۵۲ کامل دیده شوند. */
   function fmtM(n) { try { return faR(n); } catch (e) { return Math.round(Number(n) || 0).toLocaleString('fa-IR'); } }
   function E(s) { try { return esc(s == null ? '' : s); } catch (e) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); } }
   function T(msg, err) { try { toast(msg, err); } catch (e) {} }
@@ -5809,7 +5871,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     return r2;
   }
   function adjStatus(r) { return r.err ? r.err : !r.sp ? 'تاریخ دوره ناقص یا نادرست' : !r.groups.length ? 'ردیف قابل تعدیل ندارد' : r.miss ? 'شاخص ناقص (' + fmtQ(r.miss) + ' فصل)' : r.prov ? 'موقت: برای ' + fmtQ(r.prov) + ' مورد از آخرین شاخص موجود استفاده شد' : 'کامل'; }
-  function kTxt(k, A) { return k == null ? '—' : fmtQ(Number(k.toFixed(A.kdec == null ? 3 : A.kdec))); }
+  function kTxt(k, A) { return k == null ? '—' : (Number(k.toFixed(A.kdec == null ? 3 : A.kdec)) || 0).toLocaleString('fa-IR', { maximumFractionDigits: 4 }); }
 
   /* ---------- سرجمع: ساختار شکست و قیمت (عین صورت‌یار) ---------- */
   function isLump(p) { return !!p && p.kind === 'lump'; }
@@ -6950,7 +7012,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     var c = svCoefCur();
     function chk(arr, v) { return (arr || []).indexOf(v) >= 0 ? 'checked' : ''; }
     var listHtml = list.map(function (x, i) {
-      return '<tr ' + (c && x.id === c.id ? 'class="sel"' : '') + ' style="cursor:pointer" onclick="SV12.svCoefSel(\'' + x.id + '\')"><td>' + (i + 1) + '</td><td>' + E(x.title) + '</td><td>' + fmtQ(num(x.val)) + '</td><td>' + E(x.type) + '</td></tr>';
+      return '<tr ' + (c && x.id === c.id ? 'class="sel"' : '') + ' style="cursor:pointer" onclick="SV12.svCoefSel(\'' + x.id + '\')"><td>' + (i + 1) + '</td><td>' + E(x.title) + '</td><td>' + (Number(num(x.val)) || 0).toLocaleString('fa-IR', { maximumFractionDigits: 4 }) + '</td><td>' + E(x.type) + '</td></tr>';
     }).join('');
     var ed = '';
     if (c) {
@@ -7421,7 +7483,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     var factor = 1; list.forEach(function (c) { factor *= (num(c.val) || 1); });
     return { factor: factor, list: list };
   }
-  function svCoefFormula(list) { if (!list || !list.length) return ''; var eff = list.filter(function (c) { return num(c.val) !== 1; }); if (!eff.length) return ''; return '(' + eff.map(function (c) { return fmtQ(num(c.val) || 0); }).join('×') + ')'; }
+  function svCoefFormula(list) { if (!list || !list.length) return ''; var eff = list.filter(function (c) { return num(c.val) !== 1; }); if (!eff.length) return ''; return '(' + eff.map(function (c) { return (Number(num(c.val) || 0) || 0).toLocaleString('fa-IR', { maximumFractionDigits: 4 }); }).join('×') + ')'; }
   /* ---------- ضرایب صورت وضعیت: نقل از لیست دیگر (برآورد یا صورت وضعیت پیمان دیگر) ---------- */
   /* کپی عمیق با شناسه‌های تازه؛ bp/appliedِ برآورد حذف می‌شوند؛ بعد از نقل دو فهرست مستقل‌اند */
   function svCoefCloneList(list) {
@@ -8363,7 +8425,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
             '<td>' + (w.amt == null ? '—' : L39(fmtM(w.amt))) + '</td>' +
             '<td>' + (w.B == null ? '—' : L39(fmtQ(w.B))) + '</td>' +
             '<td>' + (w.A == null ? '—' : L39(fmtQ(w.A)) + (w.prov ? ' <small>(موقت)</small>' : '')) + '</td>' +
-            '<td>' + (w.kk == null ? '—' : L39(fmtQ(w.kk))) + '</td>' +
+            '<td>' + (w.kk == null ? '—' : L39((Number(w.kk) || 0).toLocaleString('fa-IR', { maximumFractionDigits: 4 }))) + '</td>' +
             '<td class="arsh">' + arshTxt + '</td>' +
             '<td>' + (w.adj == null ? '—' : L39(fmtM(w.adj))) + '</td></tr>';
         });
@@ -8850,7 +8912,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       if (r.auto) codeCell = '<b>' + E(r.code) + '</b><div class="muted" style="font-size:.74rem">باند فاصله — انتخاب خودکار' + (r.price != null ? ' | بهای واحد: ' + fmtM(r.price) + ' ریال' : ' | بدون قیمت') + '</div>';
       else { var opts = '<option value="">— انتخاب آیتم فصل ۲۸ —</option>' + L28.map(function (x) { return '<option value="' + E(x.code) + '"' + (r.code === x.code ? ' selected' : '') + '>' + E(x.code) + ' — ' + E(x.desc || '') + ' (' + fmtM(x.price) + ' ریال)</option>'; }).join('');
         codeCell = '<select class="hm-sel28" data-mat="' + E(r.mat) + '" onchange="SV12.hamlSet28(this)">' + opts + '</select><div class="muted" style="font-size:.74rem">' + (r.code ? (r.price != null ? 'بهای واحد: ' + fmtM(r.price) + ' ریال' : 'بدون قیمت') : 'آیتم فصل ۲۸ انتخاب نشده است') + '</div>'; }
-      return '<tr' + (r.pk ? ' class="sv-pkrow"' : '') + '><td>' + cb + '</td><td><b>' + E(r.mat) + '</b>' + (r.pk ? ' <span class="sv-pkchip">پایکار</span>' : '') + '</td><td class="res">' + fmtQ(r.total) + ' ' + E(r.unit) + '</td><td class="res">' + fmtQ(r.km) + '</td><td class="res">' + fmtQ(r.excess) + '</td><td class="res">' + fmtQ(r.coef) + '</td><td class="res">' + fmtQ(r.tkm) + '</td>' +
+      return '<tr' + (r.pk ? ' class="sv-pkrow"' : '') + '><td>' + cb + '</td><td><b>' + E(r.mat) + '</b>' + (r.pk ? ' <span class="sv-pkchip">پایکار</span>' : '') + '</td><td class="res">' + fmtQ(r.total) + ' ' + E(r.unit) + '</td><td class="res">' + fmtQ(r.km) + '</td><td class="res">' + fmtQ(r.excess) + '</td><td class="res">' + (Number(r.coef) || 0).toLocaleString('fa-IR', { maximumFractionDigits: 4 }) + '</td><td class="res">' + fmtQ(r.tkm) + '</td>' +
         '<td>' + codeCell + '</td>' +
         '<td class="res">' + (r.code && r.price == null ? 'بدون قیمت' : fmtM(r.amt)) + '</td></tr>';
     }).join('');
