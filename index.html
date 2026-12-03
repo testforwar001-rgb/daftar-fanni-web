@@ -7644,6 +7644,8 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
   function svKosooratNet(d) { var n = 0; svKosooratList(d).forEach(function (e) { var a = Math.round(num(e.amt) || 0); n += (e.kind === 'deduct' ? -a : a); }); return n; }
   function svKosooratBase(calc) { var k = (calc && calc.k) || {}; return svWithCoefs() ? (k.payable || 0) : (((k.rawK || 0) + (k.rawP || 0) + (k.coefRows || 0))); }
   function svKosooratFinal(d, calc) { return svKosooratBase(calc) + svKosooratNet(d); }
+  /* ADDITION 61 (مریم ۱۰:۰۳–۱۰:۱۲ — «زیر اعداد هم باید به حروف بنویسی» + «سمت چپ هم بره»): علت‌یابی — toWords فقط در IIFE ‏df-fix27‏ تعریف شده و سراسری نیست (فقط window.AN27.toWords آن را دارد)؛ ارجاعِ خالیِ toWords در df-fix12 همیشه undefined بود و نگهبانِ typeof هر چهار خط «به حروف» را بی‌صدا حذف می‌کرد — اسکرین‌شات صورت ۴ دقیقاً همین را نشان می‌دهد. تست‌ها این را نمی‌گرفتند چون toWords را stub می‌کنند. svToWords اول toWordsِ تزریق‌شده/سراسری و بعد AN27.toWords را می‌گیرد؛ خط‌های «به حروف» با text-align:justify تمام‌عرض می‌شوند تا متن بلند تا لبهٔ چپ صفحه برسد. */
+  function svToWords(n) { try { var f = null; if (typeof toWords === 'function') f = toWords; else if (typeof window !== 'undefined' && window.AN27 && typeof window.AN27.toWords === 'function') f = window.AN27.toWords; if (!f) return ''; return f(n); } catch (e) { return ''; } }
   function svDaftarcheSec(p, d, sub, calc) {
     var banksOrder = ['abn', 'mech', 'elec'];
     var rowsHtml = '';
@@ -7763,12 +7765,12 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     var tajHtml = '';
     if (tajAny) {
       tajHtml = '<div style="margin-top:.6rem;font-size:.95rem;font-weight:700">اضافه می شود مبلغ تجهیز: ' + svChain(parts45.map(function (vk) { return { v: taj99[vk].raw, html: svAmtCell(taj99[vk].raw, taj99[vk].cof), col: SV_PARTY_COL[vk] }; })) + ' ریال</div>';
-      try { if (typeof toWords === 'function') tajHtml += '<div style="margin-top:.3rem;font-size:.9rem">جمع کل تجهیز به حروف: ' + E(toWords(tajhiz)) + ' ریال</div>'; } catch (e) {}
+      try { var _w61taj = svToWords(tajhiz); if (_w61taj) tajHtml += '<div style="margin-top:.3rem;font-size:.9rem;text-align:justify;text-align-last:justify">جمع کل تجهیز به حروف: ' + E(_w61taj) + ' ریال</div>'; } catch (e) {}
     }
     /* ADDITION 47 — اصلاح ADDITION 32 در دفترچه‌ها (مریم ۱۴:۰۹ — «عدد نهایی صورت وضعیت ... در تعدیل و روکش ها»): «مبلغ کارکرد تا این تاریخ» مبلغِ همین سند است، نه جمعِ جاریِ همهٔ سندها (svCalc.cum جمعِ payableهاست و برای صورت ۲ عدد ۱۵۹٫۲۴B می‌داد در حالی که درست ۱۲۶٫۶۹B است — مرجع صورت ۳ هم ۴۰٬۲۷۶٬۰۰۰٬۷۲۵ را نشان می‌دهد، نه جمعِ جاری را). مبنا = با ضرایب: k.payable؛ بدون ضرایب: rawK+rawP+coefRows (همان عبارتی که سربرگ و فهرست به‌کار می‌برند). «جمع کل کارکرد به حروف» هم از همین مبنا می‌آید. */
     var base47 = svKosooratBase(calc);
     var words = '';
-    try { if (typeof toWords === 'function') words = '<div style="margin-top:.5rem;font-size:.9rem">جمع کل کارکرد به حروف: ' + E(toWords(base47)) + ' ریال</div>'; } catch (e) {}
+    try { var _w61kark = svToWords(base47); if (_w61kark) words = '<div style="margin-top:.5rem;font-size:.9rem;text-align:justify;text-align-last:justify">جمع کل کارکرد به حروف: ' + E(_w61kark) + ' ریال</div>'; } catch (e) {}
     var inner = tbl + tajHtml + '<div style="margin-top:.6rem;font-size:.95rem;font-weight:700">مبلغ کارکرد تا این تاریخ: ' + (withC ? fmtM(base47) + ' ریال' : fmtM(base47) + ' ریال<div style="font-size:.85em;font-weight:400">با ضرایب: ' + fmtM(calc.k.payable || 0) + ' ریال</div>') + '</div>' + words;
     /* ADDITION 47 — کسورات دفترچه مبالغ (مریم ۱۴:۰۷–۱۴:۱۱): در آخرِ همین برگه، بعد از «مبلغ کارکرد تا این تاریخ» و «جمع کل کارکرد به حروف» — ردیف‌های کسورات (شرح + مبلغ با + برای اضافه و − برای کسر)، بعد «مبلغ نهایی صورت وضعیت» (مبنا + خالص کسورات) و «مبلغ نهایی صورت وضعیت به حروف». اگر کسوراتی نیست، این قسمت کاملاً نمی‌آید. */
     var kosList47 = svKosooratList(d), kosNet47 = svKosooratNet(d);
@@ -7779,7 +7781,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       });
       var final47 = base47 + kosNet47;
       kosHtml47 += '<div style="margin-top:.5rem;font-size:.95rem;font-weight:700">مبلغ نهایی صورت وضعیت: ' + fmtM(final47) + ' ریال</div>';
-      try { if (typeof toWords === 'function') kosHtml47 += '<div style="margin-top:.3rem;font-size:.9rem">مبلغ نهایی صورت وضعیت به حروف: ' + E(toWords(final47)) + ' ریال</div>'; } catch (e) {}
+      try { var _w61fin = svToWords(final47); if (_w61fin) kosHtml47 += '<div style="margin-top:.3rem;font-size:.9rem;text-align:justify;text-align-last:justify">مبلغ نهایی صورت وضعیت به حروف: ' + E(_w61fin) + ' ریال</div>'; } catch (e) {}
       inner += kosHtml47;
     }
     /* ADDITION 44 (مریم ۱۳:۵۰–۱۳:۵۱ — مرجع Screenshot_2026-12-02_131234.png، «مثل این»): عنوان مرجع «مبالغ با احتساب ضرایب ریال» است — «ریال» (و «با احتساب ضرایب») را دارد؛ عنوان برنامه فقط «مبالغ دفترچه‌ها» بود. عنوان حالا پویا است (حالت با/بدون ضرایب): با ضرایب «مبالغ دفترچه‌ها با احتساب ضرایب ریال»، بدون ضرایب «مبالغ دفترچه‌ها بدون احتساب ضرایب ریال». جدول، خط‌های تجهیز/کارکرد و خط‌های به حروف دست‌نخورده‌اند (آن‌ها «ریال» را دارند). */
@@ -8000,54 +8002,70 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
         Object.keys(aK.byCode).forEach(function (c) { var m = cumMapK[c] || (cumMapK[c] = { qty: 0, qtyPk: 0 }); m.qty = r6(m.qty + (aK.byCode[c].qty || 0)); m.qtyPk = r6(m.qtyPk + (aK.byCode[c].qtyPk || 0)); });
       });
     } catch (e) {}
-    var units = [], n = 0;
-    var sep = svFaslSep(), curFasl = null; /* چاپ فصل‌ها: جداگانه → صفحهٔ تازه برای هر فصل (با شکست تکه) */
+    /* ADDITION 60 (مریم ۱۰:۰۳–۱۰:۰۷ — «در خلاصه متره، برگه مالی جداگانه باشه با فهرستی و ....» + «همین شکل خلاصه متره»؛ مرجع اسکرین‌شات برگه مالی: فصل ۹ دو بلوک جدا — فهرستی (ردیف ۱۳، ۱۴) بعد «۹- کارهای فولادی سنگین - ستاره دار» (ردیف ۱۱، ۱۲) — شمارهٔ ردیف با آیتم می‌رود): هر فصل به بلوک‌های جدا بر پایهٔ نوع تقسیم می‌شود (فهرستی → ستاره‌دار → قیمت جدید → فاکتوری)؛ هر بلوک باند فصلِ خودش را دارد (فهرستی بدون پسوند؛ بقیه « — ستاره‌دار» / « — قیمت جدید» / « — فاکتوری»، مثل برگه مالی) و زیرمجموع «جمع <نوع>» همان فصل را می‌گیرد (جمع جزئی و کلی همان نوع، کارکرد + پایکار، زنجیرهٔ سه‌طرفه). زیرمجموع‌های سراسریِ ADDITION 50 حذف شدند. خلاصه متره همچنان فقط مقدار است (ADDITION 12) — هیچ ستون مبلغ/ریال اضافه نمی‌شود. */
+    var TYPES60 = ['فهرستی', 'ستاره‌دار', 'قیمت جدید', 'فاکتوری'];
+    /* شمارهٔ ردیف با آیتم می‌رود: پیش‌محاسبه از calc.k.order (همان ترتیبی که n پیش‌تر می‌شمرد) — گروه‌بندیِ دوباره شماره‌ها را عوض نمی‌کند. */
+    var rowNo60 = {}, n60 = 0;
+    calc.k.order.forEach(function (code) {
+      var itK = calc.k.byCode[code], itC = calc.c.byCode[code], itP = calc.p.byCode[code];
+      if (!itK && !itP && !itC) return;
+      n60++;
+      rowNo60[code] = n60;
+    });
+    /* گروه‌بندی کدها بر پایهٔ فصل (بانک|فصل، به ترتیب calc.k.order) و در هر فصل بر پایهٔ نوع. */
+    var faslGroups60 = {}, faslOrder60 = [];
     calc.k.order.forEach(function (code) {
       var itK = calc.k.byCode[code], itC = calc.c.byCode[code], itP = calc.p.byCode[code];
       if (!itK && !itP && !itC) return;
       var it = itK || itC || itP;
-      var fj50 = (itK && itK.fj) || (itC && itC.fj) || (itP && itP.fj) || ''; /* ADDITION 50: fj ادغام‌شدهٔ سه نسخه (کارفرما، بعد مشاور، بعد پیمانکار) برای نوع/علامت */
       var bk = it.bank || 'abn', ch = chOf(bk, code), fkey = bk + '|' + ch;
-      if (fkey !== curFasl) {
-        var isFirstF = (curFasl === null);
-        curFasl = fkey;
-        units.push({ html: '<tr><td colspan="10" style="background:#f3ead2;font-weight:700">' + fmtQ(ch) + ' — ' + E(svFaslTitle(bk, ch)) + ' (' + E(SV_RESHTE_FULL[bk] || bk) + ')</td></tr>', amt: 0, band: true, breakBefore: sep && !isFirstF });
-      }
-      n++;
-      var cP = cumMapP[code] || { qty: 0, qtyPk: 0 }, cC = cumMapC[code] || { qty: 0, qtyPk: 0 }, cK = cumMapK[code] || { qty: 0, qtyPk: 0 };
-      var qP = itP ? itP.qty : 0, qC = itC ? itC.qty : 0, qK = itK ? itK.qty : 0;
-      units.push({ html: '<tr>' + td(fmtQ(n), 1) + td(E(SV_RESHTE_FULL[it.bank] || it.bank)) + td(E(it.desc || '')) + td(E(code)) + td(E(svRizMark(code, fj50)), 1) + td('از ریزمتره ' + fmtQ(n), 1) + td(svFaD6(1), 1) +
-        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + svChain([{ v: qP, html: fmtQ(qP), col: SV_PARTY_COL.p }, { v: qC, html: fmtQ(qC), col: SV_PARTY_COL.c }, { v: qK, html: fmtQ(qK), col: SV_PARTY_COL.k }]) + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + svChain([{ v: cP.qty, html: fmtQ(cP.qty), col: SV_PARTY_COL.p }, { v: cC.qty, html: fmtQ(cC.qty), col: SV_PARTY_COL.c }, { v: cK.qty, html: fmtQ(cK.qty), col: SV_PARTY_COL.k }]) + '</td>' + td(E(it.unit || '')) + '</tr>', amt: Math.round((itK ? itK.qty : 0) * (it.price || 0)) });
-      var pkP = itP ? itP.qtyPk : 0, pkC = itC ? itC.qtyPk : 0, pkK = itK ? itK.qtyPk : 0;
-      if (pkP || pkC || pkK) {
-        units.push({ html: '<tr>' + td('', 1) + td(E(SV_RESHTE_FULL[it.bank] || it.bank)) + td(E((it.desc || '') + ' (مصالح پایکار)')) + td(E(code)) + td(E(svRizMark(code, fj50)), 1) + td('از ریزمتره ' + fmtQ(n), 1) + td(svFaD6(1), 1) +
-          '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + svChain([{ v: pkP, html: fmtQ(pkP), col: SV_PARTY_COL.p }, { v: pkC, html: fmtQ(pkC), col: SV_PARTY_COL.c }, { v: pkK, html: fmtQ(pkK), col: SV_PARTY_COL.k }]) + '</td>' +
-          '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + svChain([{ v: cP.qtyPk, html: fmtQ(cP.qtyPk), col: SV_PARTY_COL.p }, { v: cC.qtyPk, html: fmtQ(cC.qtyPk), col: SV_PARTY_COL.c }, { v: cK.qtyPk, html: fmtQ(cK.qtyPk), col: SV_PARTY_COL.k }]) + '</td>' + td(E(it.unit || '')) + '</tr>', amt: Math.round(pkK * (it.price || 0)) });
-      }
+      var g = faslGroups60[fkey];
+      if (!g) { g = faslGroups60[fkey] = { bk: bk, ch: ch, byType: {} }; faslOrder60.push(fkey); }
+      var fj60 = (itK && itK.fj) || (itC && itC.fj) || (itP && itP.fj) || ''; /* ADDITION 50: fj ادغام‌شدهٔ سه نسخه (کارفرما، بعد مشاور، بعد پیمانکار) برای نوع/علامت */
+      var t60 = svRizType(code, fj60);
+      (g.byType[t60] || (g.byType[t60] = [])).push(code);
     });
-    /* ADDITION 50 (مریم ۱۵:۱۶ — «خلاصه متره باید آیتم ها جداگانه جمع بشن»؛ ۱۵:۱۹ — «قیمت جدید را با ج»، «فاکتوری را با فا»): زیرمجموع هر نوع (فهرستی/ستاره‌دار/قیمت جدید/فاکتوری) در آخر جدول — جمع ستون‌های جزئی و کلی همان نوع (کارکرد + پایکار؛ مقدارها عین ردیف‌های آیتم، زنجیرهٔ سه‌طرفه). فقط نوع‌های دارای مقدار می‌آیند. ردیف جمع کل در خلاصه متره از پیش نیست (فقط ردیف آیتم + باند فصل)، پس زیرمجموع‌ها آخرین ردیف‌های جدول‌اند و جمع کل اضافه نمی‌شود. */
-    var kholSub50 = {};
-    ['فهرستی', 'ستاره‌دار', 'قیمت جدید', 'فاکتوری'].forEach(function (t) { kholSub50[t] = { jP: 0, jC: 0, jK: 0, kP: 0, kC: 0, kK: 0 }; });
-    calc.k.order.forEach(function (code) {
-      var itK50 = calc.k.byCode[code], itC50 = calc.c.byCode[code], itP50 = calc.p.byCode[code];
-      if (!itK50 && !itP50 && !itC50) return;
-      var fj50b = (itK50 && itK50.fj) || (itC50 && itC50.fj) || (itP50 && itP50.fj) || '';
-      var s50 = kholSub50[svRizType(code, fj50b)];
-      var cP50 = cumMapP[code] || { qty: 0, qtyPk: 0 }, cC50 = cumMapC[code] || { qty: 0, qtyPk: 0 }, cK50 = cumMapK[code] || { qty: 0, qtyPk: 0 };
-      s50.jP += ((itP50 ? itP50.qty : 0) + (itP50 ? itP50.qtyPk : 0));
-      s50.jC += ((itC50 ? itC50.qty : 0) + (itC50 ? itC50.qtyPk : 0));
-      s50.jK += ((itK50 ? itK50.qty : 0) + (itK50 ? itK50.qtyPk : 0));
-      s50.kP += ((cP50.qty || 0) + (cP50.qtyPk || 0));
-      s50.kC += ((cC50.qty || 0) + (cC50.qtyPk || 0));
-      s50.kK += ((cK50.qty || 0) + (cK50.qtyPk || 0));
-    });
-    ['فهرستی', 'ستاره‌دار', 'قیمت جدید', 'فاکتوری'].forEach(function (t) {
-      var s50 = kholSub50[t];
-      if (!s50.jP && !s50.jC && !s50.jK && !s50.kP && !s50.kC && !s50.kK) return;
-      units.push({ html: '<tr>' + td('', 1) + td('', 1) + '<td style="border:1px solid #bbb;padding:.28rem;font-weight:700;background:#f3ead2">جمع ' + t + '</td>' + td('', 1) + td('', 1) + td('', 1) + td('', 1) +
-        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + svChain([{ v: s50.jP, html: fmtQ(s50.jP), col: SV_PARTY_COL.p }, { v: s50.jC, html: fmtQ(s50.jC), col: SV_PARTY_COL.c }, { v: s50.jK, html: fmtQ(s50.jK), col: SV_PARTY_COL.k }]) + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + svChain([{ v: s50.kP, html: fmtQ(s50.kP), col: SV_PARTY_COL.p }, { v: s50.kC, html: fmtQ(s50.kC), col: SV_PARTY_COL.c }, { v: s50.kK, html: fmtQ(s50.kK), col: SV_PARTY_COL.k }]) + '</td>' + td('', 1) + '</tr>', amt: 0 });
+    var units = [];
+    var sep = svFaslSep(); /* چاپ فصل‌ها: جداگانه → صفحهٔ تازه برای هر فصل (با شکست تکه) — شکست فقط با عوض‌شدن فصل، نه با عوض‌شدن نوع در همان فصل */
+    var firstFasl60 = true;
+    faslOrder60.forEach(function (fkey) {
+      var g = faslGroups60[fkey];
+      var firstBand60 = true;
+      TYPES60.forEach(function (t) {
+        var codes = g.byType[t];
+        if (!codes || !codes.length) return;
+        var suffix60 = (t === 'فهرستی') ? '' : ' — ' + t;
+        units.push({ html: '<tr><td colspan="10" style="background:#f3ead2;font-weight:700">' + fmtQ(g.ch) + ' — ' + E(svFaslTitle(g.bk, g.ch)) + suffix60 + ' (' + E(SV_RESHTE_FULL[g.bk] || g.bk) + ')</td></tr>', amt: 0, band: true, breakBefore: firstBand60 ? (sep && !firstFasl60) : false });
+        firstBand60 = false;
+        var s60 = { jP: 0, jC: 0, jK: 0, kP: 0, kC: 0, kK: 0 };
+        codes.forEach(function (code) {
+          var itK = calc.k.byCode[code], itC = calc.c.byCode[code], itP = calc.p.byCode[code];
+          var it = itK || itC || itP;
+          var fj60 = (itK && itK.fj) || (itC && itC.fj) || (itP && itP.fj) || '';
+          var rn60 = rowNo60[code];
+          var cP = cumMapP[code] || { qty: 0, qtyPk: 0 }, cC = cumMapC[code] || { qty: 0, qtyPk: 0 }, cK = cumMapK[code] || { qty: 0, qtyPk: 0 };
+          var qP = itP ? itP.qty : 0, qC = itC ? itC.qty : 0, qK = itK ? itK.qty : 0;
+          units.push({ html: '<tr>' + td(fmtQ(rn60), 1) + td(E(SV_RESHTE_FULL[it.bank] || it.bank)) + td(E(it.desc || '')) + td(E(code)) + td(E(svRizMark(code, fj60)), 1) + td('از ریزمتره ' + fmtQ(rn60), 1) + td(svFaD6(1), 1) +
+            '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + svChain([{ v: qP, html: fmtQ(qP), col: SV_PARTY_COL.p }, { v: qC, html: fmtQ(qC), col: SV_PARTY_COL.c }, { v: qK, html: fmtQ(qK), col: SV_PARTY_COL.k }]) + '</td>' +
+            '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + svChain([{ v: cP.qty, html: fmtQ(cP.qty), col: SV_PARTY_COL.p }, { v: cC.qty, html: fmtQ(cC.qty), col: SV_PARTY_COL.c }, { v: cK.qty, html: fmtQ(cK.qty), col: SV_PARTY_COL.k }]) + '</td>' + td(E(it.unit || '')) + '</tr>', amt: Math.round((itK ? itK.qty : 0) * (it.price || 0)) });
+          var pkP = itP ? itP.qtyPk : 0, pkC = itC ? itC.qtyPk : 0, pkK = itK ? itK.qtyPk : 0;
+          if (pkP || pkC || pkK) {
+            units.push({ html: '<tr>' + td('', 1) + td(E(SV_RESHTE_FULL[it.bank] || it.bank)) + td(E((it.desc || '') + ' (مصالح پایکار)')) + td(E(code)) + td(E(svRizMark(code, fj60)), 1) + td('از ریزمتره ' + fmtQ(rn60), 1) + td(svFaD6(1), 1) +
+              '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + svChain([{ v: pkP, html: fmtQ(pkP), col: SV_PARTY_COL.p }, { v: pkC, html: fmtQ(pkC), col: SV_PARTY_COL.c }, { v: pkK, html: fmtQ(pkK), col: SV_PARTY_COL.k }]) + '</td>' +
+              '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + svChain([{ v: cP.qtyPk, html: fmtQ(cP.qtyPk), col: SV_PARTY_COL.p }, { v: cC.qtyPk, html: fmtQ(cC.qtyPk), col: SV_PARTY_COL.c }, { v: cK.qtyPk, html: fmtQ(cK.qtyPk), col: SV_PARTY_COL.k }]) + '</td>' + td(E(it.unit || '')) + '</tr>', amt: Math.round(pkK * (it.price || 0)) });
+          }
+          s60.jP += (qP + pkP);
+          s60.jC += (qC + pkC);
+          s60.jK += (qK + pkK);
+          s60.kP += ((cP.qty || 0) + (cP.qtyPk || 0));
+          s60.kC += ((cC.qty || 0) + (cC.qtyPk || 0));
+          s60.kK += ((cK.qty || 0) + (cK.qtyPk || 0));
+        });
+        units.push({ html: '<tr>' + td('', 1) + td('', 1) + '<td style="border:1px solid #bbb;padding:.28rem;font-weight:700;background:#f3ead2">جمع ' + t + '</td>' + td('', 1) + td('', 1) + td('', 1) + td('', 1) +
+          '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + svChain([{ v: s60.jP, html: fmtQ(s60.jP), col: SV_PARTY_COL.p }, { v: s60.jC, html: fmtQ(s60.jC), col: SV_PARTY_COL.c }, { v: s60.jK, html: fmtQ(s60.jK), col: SV_PARTY_COL.k }]) + '</td>' +
+          '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + svChain([{ v: s60.kP, html: fmtQ(s60.kP), col: SV_PARTY_COL.p }, { v: s60.kC, html: fmtQ(s60.kC), col: SV_PARTY_COL.c }, { v: s60.kK, html: fmtQ(s60.kK), col: SV_PARTY_COL.k }]) + '</td>' + td('', 1) + '</tr>', amt: 0 });
+      });
+      firstFasl60 = false;
     });
     var cols = ['ردیف', 'رشته', 'شرح مختصر', 'شماره', 'نوع', 'از ریزمتره', 'ضریب', 'جزئی', 'کلی', 'واحد'];
     var chunks = svChunkRows(units, SV_KHOL_PER_PAGE);
@@ -8189,7 +8207,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       rows += '<tr>' + td('جمع با ضرایب') + td(fmtM(a.payable + kosNet47r), 1) + '</tr>';
     }
     var words = '';
-    try { if (typeof toWords === 'function') words = '<div style="margin-top:.5rem;font-size:.9rem">مبلغ قابل پرداخت به حروف: ' + E(toWords(withC ? (a.payable + kosNet47r) : (payR + kosNet47r))) + ' ریال</div>'; } catch (e) {}
+    try { var _w61rook = svToWords(withC ? (a.payable + kosNet47r) : (payR + kosNet47r)); if (_w61rook) words = '<div style="margin-top:.5rem;font-size:.9rem;text-align:justify;text-align-last:justify">مبلغ قابل پرداخت به حروف: ' + E(_w61rook) + ' ریال</div>'; } catch (e) {}
     return repSection(p, d, 'روکش مالی', sub, tblHtml(['شرح', 'مبلغ (ریال)'], rows) + words, { sv: 1 });
   }
   G.printDoc = function () {
