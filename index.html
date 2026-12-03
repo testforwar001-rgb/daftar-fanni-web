@@ -5535,6 +5535,8 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     return { total: t, net: t + x };
   }
   function chOf(bank, code) { var s = String(code); if (bank === 'abn' && s.length < 8) return s.slice(0, 2); return s.slice(2, 4); }
+  /* ADDITION 64 (SV56 + SV57 fold-in — «مکانیک زدم ابنیه خونده آیتم رو»): بانک ردیف از پیشوند کد (11→ابنیه، 12→مکانیک، 13→برق)؛ snap ذخیره‌شده ممکن است نباشد یا «abn» قدیمی باشد، پس پیشوند برای کدهای ۸رقمی اولویت دارد. همان منطق mbCodeBank در MB10 که SV12 نمی‌تواند صدا بزند. */
+  function svBankOf(code) { var s = String(code || '').replace(/\D/g, ''); if (s.length !== 8) return ''; var p = s.slice(0, 2); if (p === '11') return 'abn'; if (p === '12') return 'mech'; if (p === '13') return 'elec'; return ''; }
   /* chapCalc: مبالغ فصل‌ها (کارکرد) + مبالغ پایکارِ مسیریافته به فصل مرتبط + پایکارِ حل‌نشده.
      ADDITION 34 (مریم ۱۰:۰۴-۱۰:۰۶ — «جمع فصول تعدیل با فصول صورت وضعیت باید یکی باشه»، «ضرایب پیمان در تعدیل باید محاسبه بشن»):
      مبالغ فصل‌ها از این پس با ضرایب صورت وضعیت حساب می‌شوند — ضریب هر کد از svCoefOf (همان ضریبی که در چاپ صورت وضعیت به کار می‌رود) و ضریب پایکار برای ردیف‌های پایکار — پس جمع فصل‌های تعدیل برابر جمع فصل‌های صورت وضعیت (payable همان سند و همان نسخه) می‌شود.
@@ -6186,30 +6188,37 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   function grpSave(o) { try { localStorage.setItem(GRP_KEY, JSON.stringify(o)); } catch (e) {} }
   function grpId(k) { return (S.docId || '') + '|' + k; }
   function grpClosed(k) { return !!grpState()[grpId(k)]; }
-  var GRP_CSS = '<style>tr.sv-grp td{background:var(--soft,#eef3fb);font-weight:700;cursor:pointer;user-select:none;border-top:2px solid var(--border,#ccd)}tr.sv-grp .sv-gar{display:inline-block;width:1.1em;transition:transform .15s}tr.sv-grp.shut .sv-gar{transform:rotate(90deg)}tr.sv-grp .sv-gsum{font-weight:400;font-size:.8rem;margin-inline-start:.8rem;opacity:.85}tr.sv-grp-f td{background:var(--surface2,#e3e9f2);border-top:2px solid var(--border,#9db)}h4.sv-sec{cursor:pointer;user-select:none}h4.sv-sec .sv-gar{display:inline-block;width:1.1em;transition:transform .15s}h4.sv-sec.shut .sv-gar{transform:rotate(90deg)}h4.sv-sec .sv-gsum{font-weight:400;font-size:.8rem;margin-inline-start:.8rem;opacity:.85}</style>';
-  function grpHead(kind, key, title, sumTxt, cols, faslKey, extraCls) {
+  var GRP_CSS = '<style>tr.sv-grp td{background:var(--soft,#eef3fb);font-weight:700;cursor:pointer;user-select:none;border-top:2px solid var(--border,#ccd)}tr.sv-grp .sv-gar{display:inline-block;width:1.1em;transition:transform .15s}tr.sv-grp.shut .sv-gar{transform:rotate(90deg)}tr.sv-grp .sv-gsum{font-weight:400;font-size:.8rem;margin-inline-start:.8rem;opacity:.85}tr.sv-grp-f td{background:var(--surface2,#e3e9f2);border-top:2px solid var(--border,#9db)}tr.sv-grp-r td{background:#e3e9f2;border-top:2px solid var(--border,#9db)}h4.sv-sec{cursor:pointer;user-select:none}h4.sv-sec .sv-gar{display:inline-block;width:1.1em;transition:transform .15s}h4.sv-sec.shut .sv-gar{transform:rotate(90deg)}h4.sv-sec .sv-gsum{font-weight:400;font-size:.8rem;margin-inline-start:.8rem;opacity:.85}</style>';
+  function grpHead(kind, key, title, sumTxt, cols, faslKey, extraCls, reshteKey) {
     var shut = grpClosed(kind + key);
     var fShut = faslKey ? grpClosed(faslKey) : false;
-    return '<tr class="sv-grp' + (extraCls ? ' ' + extraCls : '') + (shut ? ' shut' : '') + '" data-gh="' + E(kind + key) + '"' + (faslKey ? ' data-gf="' + E(faslKey) + '"' : '') + (fShut ? ' hidden' : '') + ' onclick="SV12.grpTog(this)"><td colspan="' + cols + '"><span class="sv-gar">▾</span> ' + E(title) + '<span class="sv-gsum">' + sumTxt + '</span></td></tr>';
+    var rShut = reshteKey ? grpClosed(reshteKey) : false;
+    return '<tr class="sv-grp' + (extraCls ? ' ' + extraCls : '') + (shut ? ' shut' : '') + '" data-gh="' + E(kind + key) + '"' + (faslKey ? ' data-gf="' + E(faslKey) + '"' : '') + (reshteKey ? ' data-gr="' + E(reshteKey) + '"' : '') + ((fShut || rShut) ? ' hidden' : '') + ' onclick="SV12.grpTog(this)"><td colspan="' + cols + '"><span class="sv-gar">▾</span> ' + E(title) + '<span class="sv-gsum">' + sumTxt + '</span></td></tr>';
   }
-  function grpTr(html, kind, key, faslKey) {
-    var shut = grpClosed(kind + key) || (faslKey ? grpClosed(faslKey) : false);
-    return html.replace(/<tr/g, '<tr data-g="' + E(kind + key) + '"' + (faslKey ? ' data-gf="' + E(faslKey) + '"' : '') + (shut ? ' hidden' : ''));
+  function grpTr(html, kind, key, faslKey, reshteKey) {
+    var shut = grpClosed(kind + key) || (faslKey ? grpClosed(faslKey) : false) || (reshteKey ? grpClosed(reshteKey) : false);
+    return html.replace(/<tr/g, '<tr data-g="' + E(kind + key) + '"' + (faslKey ? ' data-gf="' + E(faslKey) + '"' : '') + (reshteKey ? ' data-gr="' + E(reshteKey) + '"' : '') + (shut ? ' hidden' : ''));
   }
-  function grpTrFasl(html, faslKey) {
-    var shut = grpClosed(faslKey);
-    return html.replace(/<tr/g, '<tr data-gf="' + E(faslKey) + '"' + (shut ? ' hidden' : ''));
+  function grpTrFasl(html, faslKey, reshteKey) {
+    var shut = grpClosed(faslKey) || (reshteKey ? grpClosed(reshteKey) : false);
+    return html.replace(/<tr/g, '<tr data-gf="' + E(faslKey) + '"' + (reshteKey ? ' data-gr="' + E(reshteKey) + '"' : '') + (shut ? ' hidden' : ''));
   }
   /* بازمحاسبهٔ پنهان/نمایان همهٔ ردیف‌های گروه‌بندی‌شدهٔ یک جدول از روی وضعیت ذخیره‌شده (فصل بسته ⇒ همهٔ ردیف‌های آن فصل پنهان؛ آیتم بسته ⇒ فقط ردیف‌های همان آیتم پنهان) */
+  /* ADDITION 64: سطح سوم کرکره‌ای — رشته (data-gr): ردیف زیر رشتهٔ بسته پنهان می‌شود، علاوه بر فصل/آیتم؛ سربرگ رشته خودش همیشه دیده می‌شود. */
   function grpApplyTable(tb) {
     Array.prototype.forEach.call(tb.querySelectorAll('tr[data-gf]'), function (x) {
       var fShut = grpClosed(x.getAttribute('data-gf'));
-      if (x.hasAttribute('data-gh')) { x.hidden = fShut; return; }
+      var rShut = x.hasAttribute('data-gr') ? grpClosed(x.getAttribute('data-gr')) : false;
+      if (x.hasAttribute('data-gh')) { x.hidden = fShut || rShut; return; }
       var aKey = x.getAttribute('data-g');
-      x.hidden = fShut || (aKey ? grpClosed(aKey) : false);
+      x.hidden = fShut || rShut || (aKey ? grpClosed(aKey) : false);
     });
     Array.prototype.forEach.call(tb.querySelectorAll('tr[data-g]:not([data-gf])'), function (x) {
-      x.hidden = grpClosed(x.getAttribute('data-g'));
+      var rShut = x.hasAttribute('data-gr') ? grpClosed(x.getAttribute('data-gr')) : false;
+      x.hidden = grpClosed(x.getAttribute('data-g')) || rShut;
+    });
+    Array.prototype.forEach.call(tb.querySelectorAll('tr[data-gh][data-gr]:not([data-gf])'), function (x) {
+      x.hidden = grpClosed(x.getAttribute('data-gr'));
     });
   }
   function grpTools(kind) {
@@ -6360,13 +6369,14 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     var kRows = [], pRows = [];
     vd.rows.forEach(function (r) { if (isEmp && r.pk) pRows.push(r); else kRows.push(r); });
     var n = 0, NC = isEmp ? 17 : 16, anyGrp = false;
-    /* ADDITION 26: کرکره‌ای بر اساس فصل و آیتم — فصل‌ها به ترتیب شمارهٔ فصل (عددی)، آیتم‌ها به ترتیب کد در هر فصل؛ هر فصل سربرگ جمع‌شوندهٔ خودش را دارد و آیتم‌های چندردیفی هم سربرگ خودشان را. ردیف‌های تک‌آیتمی و بدون کد زیر سربرگ فصل می‌آیند. */
+    /* ADDITION 26: کرکره‌ای بر اساس فصل و آیتم — سربرگ فصل (تو در تو) + سربرگ آیتم؛ بستن فصل همهٔ ردیف‌های آن فصل (سربرگ آیتم‌ها و ردیف‌ها) را پنهان می‌کند؛ بستن آیتم فقط ردیف‌های همان آیتم را.
+       ADDITION 64 (SV56 — «در صورت وضعیت باید ابنیه مکانیک و الکتریکال جدا باشند» + «منوی کرکره ای هم براشون تعریف کن»): فصل‌ها اول بر اساس رشته (ابنیه، مکانیک، برق — SV_BANK_ORD)، بعد شمارهٔ فصل؛ هر رشته سربرگ جمع‌شوندهٔ خودش (sv-grp-r) با جمع فصل/ردیف/مبلغ دارد و بستن رشته همهٔ فصل‌ها و ردیف‌های آن رشته را پنهان می‌کند. بانک ردیف از پیشوند کد خوانده می‌شود (svBankOf — SV57) تا ردیف بدون snap یا با snap قدیمی «abn» زیر رشتهٔ درست بیاید. چاپ بدون تغییر است (svRizSec از قبل رشته‌اول است). */
     function grouped(list, kind) {
       var byF = {}, fOrd = [];
       list.forEach(function (r) {
         var c = r.code || '';
         if (!c) { if (!byF.__free__) { byF.__free__ = { bank: '', fasl: '', by: {}, order: [], free: [] }; fOrd.push('__free__'); } byF.__free__.free.push(r); return; }
-        var sn = (vd.snap || {})[c] || {}, bk = sn.bank || 'abn', f = chOf(bk, c), fk = bk + '|' + f;
+        var sn = (vd.snap || {})[c] || {}, bk = svBankOf(c) || sn.bank || 'abn', f = chOf(bk, c), fk = bk + '|' + f;
         if (!byF[fk]) { byF[fk] = { bank: bk, fasl: f, by: {}, order: [], free: [] }; fOrd.push(fk); }
         var g = byF[fk];
         if (!g.by[c]) { g.by[c] = []; g.order.push(c); }
@@ -6374,33 +6384,48 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       });
       function numCmp(a, b) { var na = parseFloat(a), nb = parseFloat(b); if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb; return String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0; }
       fOrd.sort(function (a, b) {
+        var oa = SV_BANK_ORD[byF[a].bank], ob = SV_BANK_ORD[byF[b].bank];
+        oa = (oa == null ? 9 : oa); ob = (ob == null ? 9 : ob);
+        if (oa !== ob) return oa - ob;
         var fa = byF[a].fasl, fb = byF[b].fasl;
         if (!fa && fb) return 1; if (fa && !fb) return -1;
         if (fa && fb) { var na = parseInt(fa, 10), nb = parseInt(fb, 10); if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb; }
         if (byF[a].bank !== byF[b].bank) return byF[a].bank < byF[b].bank ? -1 : 1;
         return 0;
       });
-      var out = '';
       fOrd.forEach(function (fk) {
-        var g = byF[fk], fKey = kind + 'F' + fk;
-        var fN = 0, fTq = 0, fTa = 0;
+        var g = byF[fk], fN = 0, fTq = 0, fTa = 0;
         g.order.forEach(function (c) { var sn = (vd.snap || {})[c] || {}; g.by[c].forEach(function (r) { var q = partial(r); fTq += q; fTa += Math.round(q * (sn.price || 0)); fN++; }); });
         g.free.forEach(function (r) { fTq += partial(r); fN++; });
+        g.fN = fN; g.fTq = fTq; g.fTa = fTa;
+      });
+      var out = '';
+      function emitFasl(fk) {
+        var g = byF[fk], fKey = kind + 'F' + fk, rKey = g.bank ? kind + 'R' + g.bank : null;
         var fT = g.fasl ? svFaslTitle(g.bank, g.fasl) : '';
         var fTitle = g.fasl ? ((fT && fT.indexOf('فصل') === 0) ? fT + ' (' + (SV_RESHTE_FULL[g.bank] || g.bank) + ')' : ('فصل ' + fmtQ(g.fasl) + ' — ' + fT + ' (' + (SV_RESHTE_FULL[g.bank] || g.bank) + ')')) : 'بدون کد';
-        out += grpHead(kind, 'F' + fk, fTitle, fmtQ(fN) + ' ردیف · مقدار کل: ' + fmtQ(r6(fTq)) + ' · مبلغ: ' + fmtM(fTa) + ' ریال', NC, null, 'sv-grp-f');
+        out += grpHead(kind, 'F' + fk, fTitle, fmtQ(g.fN) + ' ردیف · مقدار کل: ' + fmtQ(r6(g.fTq)) + ' · مبلغ: ' + fmtM(g.fTa) + ' ریال', NC, null, 'sv-grp-f', rKey);
         anyGrp = true;
         g.order.sort(numCmp);
         g.order.forEach(function (c) {
           var gg = g.by[c];
-          if (gg.length < 2) { out += grpTrFasl(rowHtml(gg[0], ++n), fKey); return; }
+          if (gg.length < 2) { out += grpTrFasl(rowHtml(gg[0], ++n), fKey, rKey); return; }
           var sn = (vd.snap || {})[c] || {}, tq = 0, ta = 0;
           gg.forEach(function (r) { var q = partial(r); tq += q; ta += Math.round(q * (sn.price || 0)); });
-          out += grpHead(kind, c, c + ' — ' + (sn.desc || ''), fmtQ(gg.length) + ' ردیف · مقدار کل: ' + fmtQ(r6(tq)) + ' ' + E(sn.unit || '') + ' · مبلغ: ' + fmtM(ta) + ' ریال', NC, fKey);
-          out += gg.map(function (r) { return grpTr(rowHtml(r, ++n), kind, c, fKey); }).join('');
+          out += grpHead(kind, c, c + ' — ' + (sn.desc || ''), fmtQ(gg.length) + ' ردیف · مقدار کل: ' + fmtQ(r6(tq)) + ' ' + E(sn.unit || '') + ' · مبلغ: ' + fmtM(ta) + ' ریال', NC, fKey, null, rKey);
+          out += gg.map(function (r) { return grpTr(rowHtml(r, ++n), kind, c, fKey, rKey); }).join('');
         });
-        g.free.forEach(function (r) { out += grpTrFasl(rowHtml(r, ++n), fKey); });
+        g.free.forEach(function (r) { out += grpTrFasl(rowHtml(r, ++n), fKey, rKey); });
+      }
+      var banks = [];
+      fOrd.forEach(function (fk) { var b = byF[fk].bank; if (b && banks.indexOf(b) < 0) banks.push(b); });
+      banks.forEach(function (b) {
+        var rF = 0, rN = 0, rTa = 0;
+        fOrd.forEach(function (fk) { var g = byF[fk]; if (g.bank !== b) return; rF++; rN += g.fN; rTa += g.fTa; });
+        out += grpHead(kind, 'R' + b, SV_RESHTE_FULL[b] || b, fmtQ(rF) + ' فصل · ' + fmtQ(rN) + ' ردیف · مبلغ: ' + fmtM(rTa) + ' ریال', NC, null, 'sv-grp-r');
+        fOrd.forEach(function (fk) { if (byF[fk].bank === b) emitFasl(fk); });
       });
+      fOrd.forEach(function (fk) { if (!byF[fk].bank) emitFasl(fk); });
       return out;
     }
     var trs = grouped(kRows, 'm:');
@@ -7644,8 +7669,20 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
   function svKosooratNet(d) { var n = 0; svKosooratList(d).forEach(function (e) { var a = Math.round(num(e.amt) || 0); n += (e.kind === 'deduct' ? -a : a); }); return n; }
   function svKosooratBase(calc) { var k = (calc && calc.k) || {}; return svWithCoefs() ? (k.payable || 0) : (((k.rawK || 0) + (k.rawP || 0) + (k.coefRows || 0))); }
   function svKosooratFinal(d, calc) { return svKosooratBase(calc) + svKosooratNet(d); }
-  /* ADDITION 61 (مریم ۱۰:۰۳–۱۰:۱۲ — «زیر اعداد هم باید به حروف بنویسی» + «سمت چپ هم بره»): علت‌یابی — toWords فقط در IIFE ‏df-fix27‏ تعریف شده و سراسری نیست (فقط window.AN27.toWords آن را دارد)؛ ارجاعِ خالیِ toWords در df-fix12 همیشه undefined بود و نگهبانِ typeof هر چهار خط «به حروف» را بی‌صدا حذف می‌کرد — اسکرین‌شات صورت ۴ دقیقاً همین را نشان می‌دهد. تست‌ها این را نمی‌گرفتند چون toWords را stub می‌کنند. svToWords اول toWordsِ تزریق‌شده/سراسری و بعد AN27.toWords را می‌گیرد؛ خط‌های «به حروف» با text-align:justify تمام‌عرض می‌شوند تا متن بلند تا لبهٔ چپ صفحه برسد. */
+  /* ADDITION 61 (مریم ۱۰:۰۳–۱۰:۱۲ — «زیر اعداد هم باید به حروف بنویسی» + «سمت چپ هم بره»): علت‌یابی — toWords فقط در IIFE ‏df-fix27‏ تعریف شده و سراسری نیست (فقط window.AN27.toWords آن را دارد)؛ ارجاعِ خالیِ toWords در df-fix12 همیشه undefined بود و نگهبانِ typeof هر چهار خط «به حروف» را بی‌صدا حذف می‌کرد — اسکرین‌شات صورت ۴ دقیقاً همین را نشان می‌دهد. تست‌ها این را نمی‌گرفتند چون toWords را stub می‌کنند. svToWords اول toWordsِ تزریق‌شده/سراسری و بعد AN27.toWords را می‌گیرد؛ خط‌های «به حروف» با text-align:justify تمام‌عرض می‌شدند تا متن بلند تا لبهٔ چپ صفحه برسد؛ ADDITION 63 (SV55 — «حروف هم خیلی کشیده است» + «جمع باید بشه»): justify حذف شد، خط‌ها جمع و راست‌چین شدند. */
   function svToWords(n) { try { var f = null; if (typeof toWords === 'function') f = toWords; else if (typeof window !== 'undefined' && window.AN27 && typeof window.AN27.toWords === 'function') f = window.AN27.toWords; if (!f) return ''; return f(n); } catch (e) { return ''; } }
+  /* ADDITION 63 (SV55 — مریم ۱۴۰۳/۰۹/۱۲: «در دفترچه مبالغ ... باید در تجهیز کارگاه در روکش اصلی کم شده باشه که وقتی پایین میزنی اضافه میشود تجهیز کارگاه واقعا تجهیز کارگاه به عدد بالا اضافه بشه» + «الان فقط به صورت ظاهری این موضوع است»): فصل ۹۹ داخل payable است (svAgg هیچ فیلتر فصلی ندارد)، پس خط «اضافه می شود مبلغ تجهیز» تا الان فقط نمایشی بود. جست‌وجوی مشترک فصل ۹۹ روی یک agg (بانک abn اول، بعد هر بانک) — با تفکیک خام/با ضرایب و کارکرد/پایکار، برای دفترچه‌ها و روکش. */
+  function svTaj99Of(agg) {
+    var ch99 = null;
+    try {
+      var chs = ((agg || {}).chaps || []);
+      chs.forEach(function (c) { if (String(c.ch) === '99' && c.bank === 'abn') ch99 = c; });
+      if (!ch99) chs.forEach(function (c) { if (String(c.ch) === '99') ch99 = c; });
+    } catch (e) { ch99 = null; }
+    if (!ch99) return { rawK: 0, rawP: 0, cofK: 0, cofP: 0, raw: 0, cof: 0 };
+    var rk = ch99.rawK || 0, rp = ch99.rawP || 0, ck = ch99.coefK || 0, cp = ch99.coefP || 0;
+    return { rawK: rk, rawP: rp, cofK: ck, cofP: cp, raw: rk + rp, cof: ck + cp };
+  }
   function svDaftarcheSec(p, d, sub, calc) {
     var banksOrder = ['abn', 'mech', 'elec'];
     var rowsHtml = '';
@@ -7748,30 +7785,25 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
         '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + fmtM(calc.k.payable || 0) + '</td></tr>';
     }
     var tbl = tblHtml(['نام دفترچه', 'فهرست بها', 'ستاره‌دار', 'قیمت جدید', 'فاکتوری', 'مصالح پایکار', 'مبلغ دفترچه'], sumRows);
-    /* ADDITION 42: مبلغ تجهیز (فصل ۹۹ «تجهیز و برچیدن کارگاه») زیر جدول — همان مبلغ جمع فصلِ فصل ۹۹ در خلاصه فصول (با/بدون ضرایب مثل خلاصه فصول). اطلاع‌رسانی است؛ «مبلغ کارکرد تا این تاریخ» دوباره محاسبه نمی‌شود. اگر فصل ۹۹ نیست، خط‌های تجهیز نمی‌آیند. */
+    /* ADDITION 42: مبلغ تجهیز (فصل ۹۹ «تجهیز و برچیدن کارگاه») زیر جدول — همان مبلغ جمع فصلِ فصل ۹۹ در خلاصه فصول (با/بدون ضرایب مثل خلاصه فصول). ADDITION 63 (SV55) این را عوض کرد: تجهیز دیگر فقط اطلاع‌رسانی نیست — از «مبلغ کارکرد تا این تاریخ» کم می‌شود و پایینِ آن واقعاً اضافه می‌شود. اگر فصل ۹۹ نیست، خط‌های تجهیز نمی‌آیند. */
     /* ADDITION 46 (مریم ۱۴:۰۷ — «این قسمت اضافه میشود تجهیز کارگاه هم باید عدد پیمانکار با مشاور و کارفرما اضافه بشه»): خط تجهیز هم مثل ردیف‌های رشته زنجیرهٔ سه‌طرفه نشان می‌دهد — مبلغ فصل ۹۹ از هر سه نسخه (calc.p/c/k؛ همان جست‌وجوی فصل ۹۹: بانک abn اول، بعد هر بانک) خوانده و با svChain زنجیر می‌شود. اگر هر سه نسخه ۰ باشند، خط‌های تجهیز نمی‌آیند. «جمع کل تجهیز به حروف» از مقدار نهایی (کارفرما) می‌آید. */
+    /* ADDITION 63 (SV55): جست‌وجوی فصل ۹۹ حالا از svTaj99Of مشترک می‌آید (همان منطق: بانک abn اول، بعد هر بانک)، با تفکیک خام/با ضرایب و کارکرد/پایکار — روکش هم از همان تابع استفاده می‌کند. */
     var taj99 = {};
-    parts45.forEach(function (vk) {
-      var ch99 = null;
-      try {
-        var chs = ((calc[vk] || {}).chaps || []);
-        chs.forEach(function (c) { if (String(c.ch) === '99' && c.bank === 'abn') ch99 = c; });
-        if (!ch99) chs.forEach(function (c) { if (String(c.ch) === '99') ch99 = c; });
-      } catch (e) { ch99 = null; }
-      taj99[vk] = ch99 ? { raw: ((ch99.rawK || 0) + (ch99.rawP || 0)), cof: ((ch99.coefK || 0) + (ch99.coefP || 0)) } : { raw: 0, cof: 0 };
-    });
+    parts45.forEach(function (vk) { taj99[vk] = svTaj99Of(calc[vk] || {}); });
     var tajAny = (taj99.p.raw || taj99.p.cof || taj99.c.raw || taj99.c.cof || taj99.k.raw || taj99.k.cof) ? true : false;
     var tajhiz = withC ? taj99.k.cof : taj99.k.raw;
     var tajHtml = '';
     if (tajAny) {
       tajHtml = '<div style="margin-top:.6rem;font-size:.95rem;font-weight:700">اضافه می شود مبلغ تجهیز: ' + svChain(parts45.map(function (vk) { return { v: taj99[vk].raw, html: svAmtCell(taj99[vk].raw, taj99[vk].cof), col: SV_PARTY_COL[vk] }; })) + ' ریال</div>';
-      try { var _w61taj = svToWords(tajhiz); if (_w61taj) tajHtml += '<div style="margin-top:.3rem;font-size:.9rem;text-align:justify;text-align-last:justify">جمع کل تجهیز به حروف: ' + E(_w61taj) + ' ریال</div>'; } catch (e) {}
+      try { var _w61taj = svToWords(tajhiz); if (_w61taj) tajHtml += '<div style="margin-top:.3rem;font-size:.9rem">جمع کل تجهیز به حروف: ' + E(_w61taj) + ' ریال</div>'; } catch (e) {}
     }
     /* ADDITION 47 — اصلاح ADDITION 32 در دفترچه‌ها (مریم ۱۴:۰۹ — «عدد نهایی صورت وضعیت ... در تعدیل و روکش ها»): «مبلغ کارکرد تا این تاریخ» مبلغِ همین سند است، نه جمعِ جاریِ همهٔ سندها (svCalc.cum جمعِ payableهاست و برای صورت ۲ عدد ۱۵۹٫۲۴B می‌داد در حالی که درست ۱۲۶٫۶۹B است — مرجع صورت ۳ هم ۴۰٬۲۷۶٬۰۰۰٬۷۲۵ را نشان می‌دهد، نه جمعِ جاری را). مبنا = با ضرایب: k.payable؛ بدون ضرایب: rawK+rawP+coefRows (همان عبارتی که سربرگ و فهرست به‌کار می‌برند). «جمع کل کارکرد به حروف» هم از همین مبنا می‌آید. */
     var base47 = svKosooratBase(calc);
+    /* ADDITION 63 (SV55): تجهیز واقعاً اضافه می‌شود، نه فقط نمایشی — فصل ۹۹ از «مبلغ کارکرد تا این تاریخ» کم می‌شود و خط «اضافه می شود مبلغ تجهیز» پایینِ آن واقعاً آن را برمی‌گرداند (base47ex + tajhiz = base47؛ عدد نهایی عوض نمی‌شود). خط تجهیز زیر خط کارکرد می‌آید، نه بالای آن. «جمع کل کارکرد به حروف» هم از همین مبنای بدون تجهیز می‌آید. */
+    var base47ex = base47 - tajhiz;
     var words = '';
-    try { var _w61kark = svToWords(base47); if (_w61kark) words = '<div style="margin-top:.5rem;font-size:.9rem;text-align:justify;text-align-last:justify">جمع کل کارکرد به حروف: ' + E(_w61kark) + ' ریال</div>'; } catch (e) {}
-    var inner = tbl + tajHtml + '<div style="margin-top:.6rem;font-size:.95rem;font-weight:700">مبلغ کارکرد تا این تاریخ: ' + (withC ? fmtM(base47) + ' ریال' : fmtM(base47) + ' ریال<div style="font-size:.85em;font-weight:400">با ضرایب: ' + fmtM(calc.k.payable || 0) + ' ریال</div>') + '</div>' + words;
+    try { var _w61kark = svToWords(base47ex); if (_w61kark) words = '<div style="margin-top:.5rem;font-size:.9rem">جمع کل کارکرد به حروف: ' + E(_w61kark) + ' ریال</div>'; } catch (e) {}
+    var inner = tbl + '<div style="margin-top:.6rem;font-size:.95rem;font-weight:700">مبلغ کارکرد تا این تاریخ: ' + (withC ? fmtM(base47ex) + ' ریال' : fmtM(base47ex) + ' ریال<div style="font-size:.85em;font-weight:400">با ضرایب: ' + fmtM((calc.k.payable || 0) - taj99.k.cof) + ' ریال</div>') + '</div>' + words + tajHtml;
     /* ADDITION 47 — کسورات دفترچه مبالغ (مریم ۱۴:۰۷–۱۴:۱۱): در آخرِ همین برگه، بعد از «مبلغ کارکرد تا این تاریخ» و «جمع کل کارکرد به حروف» — ردیف‌های کسورات (شرح + مبلغ با + برای اضافه و − برای کسر)، بعد «مبلغ نهایی صورت وضعیت» (مبنا + خالص کسورات) و «مبلغ نهایی صورت وضعیت به حروف». اگر کسوراتی نیست، این قسمت کاملاً نمی‌آید. */
     var kosList47 = svKosooratList(d), kosNet47 = svKosooratNet(d);
     if (kosList47.length) {
@@ -7779,9 +7811,9 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       kosList47.forEach(function (e) {
         kosHtml47 += '<div style="margin-top:.25rem;font-size:.9rem">' + E(e.desc || '') + ': ' + (e.kind === 'deduct' ? '−' : '+') + fmtM(num(e.amt) || 0) + ' ریال</div>';
       });
-      var final47 = base47 + kosNet47;
+      var final47 = base47ex + tajhiz + kosNet47;
       kosHtml47 += '<div style="margin-top:.5rem;font-size:.95rem;font-weight:700">مبلغ نهایی صورت وضعیت: ' + fmtM(final47) + ' ریال</div>';
-      try { var _w61fin = svToWords(final47); if (_w61fin) kosHtml47 += '<div style="margin-top:.3rem;font-size:.9rem;text-align:justify;text-align-last:justify">مبلغ نهایی صورت وضعیت به حروف: ' + E(_w61fin) + ' ریال</div>'; } catch (e) {}
+      try { var _w61fin = svToWords(final47); if (_w61fin) kosHtml47 += '<div style="margin-top:.3rem;font-size:.9rem">مبلغ نهایی صورت وضعیت به حروف: ' + E(_w61fin) + ' ریال</div>'; } catch (e) {}
       inner += kosHtml47;
     }
     /* ADDITION 44 (مریم ۱۳:۵۰–۱۳:۵۱ — مرجع Screenshot_2026-12-02_131234.png، «مثل این»): عنوان مرجع «مبالغ با احتساب ضرایب ریال» است — «ریال» (و «با احتساب ضرایب») را دارد؛ عنوان برنامه فقط «مبالغ دفترچه‌ها» بود. عنوان حالا پویا است (حالت با/بدون ضرایب): با ضرایب «مبالغ دفترچه‌ها با احتساب ضرایب ریال»، بدون ضرایب «مبالغ دفترچه‌ها بدون احتساب ضرایب ریال». جدول، خط‌های تجهیز/کارکرد و خط‌های به حروف دست‌نخورده‌اند (آن‌ها «ریال» را دارند). */
@@ -8175,30 +8207,42 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     var payR = a.rawK + a.rawP + (a.coefRows || 0);
     /* ADDITION 47 — کسورات دفترچه مبالغ (مریم ۱۴:۰۹ — «عدد نهایی صورت وضعیت ... در تعدیل و روکش ها»): خالص کسورات همین سند روی مبلغ قابل پرداخت می‌آید (نه روی تفکیک کارکرد/پایکار/ضرایب)؛ «مبلغ قابل پرداخت» = مبنای همین نسخه + خالص کسورات. اگر کسوراتی نیست، روکش عین قبل است (هیچ خط اضافه‌ای). */
     var kosNet47r = svKosooratNet(d);
+    /* ADDITION 63 (SV55): تجهیز در روکش هم واقعاً اضافه می‌شود — فصل ۹۹ِ همین نسخه (a) از جمع‌های کارکرد/پایکار کم می‌شود و ردیف «اضافه می شود مبلغ تجهیز» پایینِ آن‌ها واقعاً آن را برمی‌گرداند؛ «مبلغ قابل پرداخت» عوض نمی‌شود. اگر این نسخه فصل ۹۹ ندارد، روکش عین قبل است (tajR همه صفر است). */
+    var tajR = svTaj99Of(a);
+    var tajAnyR = (tajR.raw || tajR.cof) ? true : false;
+    var tajRwz = withC ? tajR.cof : tajR.raw;
     var rows = '';
-    if (!withC) rows += '<tr>' + td('مبلغ ناخالص صورت‌وضعیت') + td(svStack(a.rawK + a.rawP, a.coefK + a.coefP), 1) + '</tr>';
-    rows += '<tr>' + td(withC ? 'جمع کارکرد با احتساب ضرایب' : 'جمع کارکرد') + td(withC ? fmtM(a.coefK) : svStack(a.rawK, a.coefK), 1) + '</tr>';
+    if (!withC) rows += '<tr>' + td('مبلغ ناخالص صورت‌وضعیت') + td(svStack((a.rawK + a.rawP) - tajR.raw, (a.coefK + a.coefP) - tajR.cof), 1) + '</tr>';
+    rows += '<tr>' + td(withC ? 'جمع کارکرد با احتساب ضرایب' : 'جمع کارکرد') + td(withC ? fmtM(a.coefK - tajR.cofK) : svStack(a.rawK - tajR.rawK, a.coefK - tajR.cofK), 1) + '</tr>';
     /* ADDITION 50 (مریم ۱۵:۱۷ — «در روکش فصول هم سرجاشون باشند»؛ ۱۵:۱۹ — «قیمت جدید را با ج»، «فاکتوری را با فا»): تفکیک کارکرد به نوع — زیرمجموع هر نوع (فهرستی/ستاره‌دار/قیمت جدید/فاکتوری) از همین نسخه (a)، با همان گردکردنِ هر کدِ svAgg، پس جمع چهار زیرمجموع دقیقاً «جمع کارکرد» است. فقط نوع‌های دارای مبلغ می‌آیند. مصالح پایکار دستهٔ خودش است و جدا می‌ماند؛ مبلغ قابل پرداخت عوض نمی‌شود. */
     (function () {
       var sub50r = { 'فهرستی': { raw: 0, cof: 0 }, 'ستاره‌دار': { raw: 0, cof: 0 }, 'قیمت جدید': { raw: 0, cof: 0 }, 'فاکتوری': { raw: 0, cof: 0 } };
+      var sub50r99 = { 'فهرستی': { raw: 0, cof: 0 }, 'ستاره‌دار': { raw: 0, cof: 0 }, 'قیمت جدید': { raw: 0, cof: 0 }, 'فاکتوری': { raw: 0, cof: 0 } };
       (a.order || []).forEach(function (code) {
         var it = a.byCode[code]; if (!it) return;
         var t = svRizType(code, it.fj);
         sub50r[t].raw += Math.round(it.qty * it.price);
         sub50r[t].cof += Math.round(it.qty * it.price * (it.factorK || 1));
+        /* ADDITION 63 (SV55): سهم فصل ۹۹ِ همین نوع — با همان گردکردنِ هر کد، پس جمع چهار زیرمجموعِ بدون تجهیز دقیقاً «جمع کارکرد»ِ بدون تجهیز است. */
+        if (chOf(it.bank, code) === '99') {
+          sub50r99[t].raw += Math.round(it.qty * it.price);
+          sub50r99[t].cof += Math.round(it.qty * it.price * (it.factorK || 1));
+        }
       });
       ['فهرستی', 'ستاره‌دار', 'قیمت جدید', 'فاکتوری'].forEach(function (t) {
-        var s = sub50r[t];
-        if (!s.raw && !s.cof) return;
-        rows += '<tr>' + td('جمع کارکرد — ' + t) + td(withC ? fmtM(s.cof) : svStack(s.raw, s.cof), 1) + '</tr>';
+        var s = sub50r[t], n99 = sub50r99[t];
+        var dRaw = s.raw - n99.raw, dCof = s.cof - n99.cof;
+        if (!dRaw && !dCof) return;
+        rows += '<tr>' + td('جمع کارکرد — ' + t) + td(withC ? fmtM(dCof) : svStack(dRaw, dCof), 1) + '</tr>';
       });
     })();
     if (a.rawP) {
-      rows += '<tr>' + td('جمع مصالح پایکار') + td(withC ? fmtM(a.coefP) : svStack(a.rawP, a.coefP), 1) + '</tr>';
+      rows += '<tr>' + td('جمع مصالح پایکار') + td(withC ? fmtM(a.coefP - tajR.cofP) : svStack(a.rawP - tajR.rawP, a.coefP - tajR.cofP), 1) + '</tr>';
     }
     var cvs = [];
     try { cvs = coefVals(vd.coef || [], a.rawK + a.rawP); } catch (e) { cvs = []; }
     (vd.coef || []).forEach(function (c, i) { rows += '<tr>' + td(E(c.name || '')) + td(fmtM(cvs[i] || 0), 1) + '</tr>'; });
+    if (tajAnyR) rows += '<tr>' + td('اضافه می شود مبلغ تجهیز') + td('+' + fmtM(tajRwz), 1) + '</tr>';
     if (kosNet47r) rows += '<tr>' + td('کسورات دفترچه مبالغ') + td((kosNet47r > 0 ? '+' : '−') + fmtM(Math.abs(kosNet47r)), 1) + '</tr>';
     rows += '<tr>' + td('<b>مبلغ قابل پرداخت</b>') + td('<b>' + (withC ? fmtM(a.payable + kosNet47r) : svStack(payR + kosNet47r, a.payable + kosNet47r)) + '</b>', 1) + '</tr>';
     /* ADDITION 20 (مریم ۱۶:۵۶–۱۶:۵۷): در حالت «بدون ضرایب» دو ردیف اضافه می‌شود — «جمع بدون ضرایب» (payR خام) و «جمع با ضرایب» (payable) — فقط در دو برگهٔ آخر (روکش و مبالغ دفترچه‌ها). در حالت «با ضرایب» این ردیف‌ها نمی‌آیند. نمایش stacked موجود دست‌نخورده می‌ماند. */
@@ -8207,7 +8251,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       rows += '<tr>' + td('جمع با ضرایب') + td(fmtM(a.payable + kosNet47r), 1) + '</tr>';
     }
     var words = '';
-    try { var _w61rook = svToWords(withC ? (a.payable + kosNet47r) : (payR + kosNet47r)); if (_w61rook) words = '<div style="margin-top:.5rem;font-size:.9rem;text-align:justify;text-align-last:justify">مبلغ قابل پرداخت به حروف: ' + E(_w61rook) + ' ریال</div>'; } catch (e) {}
+    try { var _w61rook = svToWords(withC ? (a.payable + kosNet47r) : (payR + kosNet47r)); if (_w61rook) words = '<div style="margin-top:.5rem;font-size:.9rem">مبلغ قابل پرداخت به حروف: ' + E(_w61rook) + ' ریال</div>'; } catch (e) {}
     return repSection(p, d, 'روکش مالی', sub, tblHtml(['شرح', 'مبلغ (ریال)'], rows) + words, { sv: 1 });
   }
   G.printDoc = function () {
@@ -11467,42 +11511,101 @@ input,select,textarea{max-width:100%}
       return '<tr' + (isBand ? ' class="band"' : (isTot ? ' class="tot"' : '')) + '>' + r.map(function (c, ix) { return '<td' + (ix === 2 || ix === 1 ? ' class="rt"' : '') + '>' + E(c) + '</td>'; }).join('') + '</tr>';
     }).join('');
   }
-  function t5Page(d, key, blank) {
-    /* one Table-5 page (same layout as df-fix19 printOne), optionally blank */
-    var its = items(d);
-    var row = key ? its.find(function (r) { return r.key === key; }) : null;
-    var list = (!blank && row) ? (d.fac[row.baseKey || key] || []).slice().sort(function (a, b) { return GROUPS.indexOf(a.g) - GROUPS.indexOf(b.g); }) : [];
-    var total = 0, body = '';
-    GROUPS.forEach(function (g) {
-      var gl = list.filter(function (x) { return x.g === g; });
-      if (!gl.length && !blank) return;
-      body += '<tr class="gb"><td></td><td>کد عامل</td><td colspan="7" style="text-align:right">' + E(g) + '</td></tr>';
-      var gs = 0;
-      gl.forEach(function (x, i) {
-        var amt = num(x.qty) * num(x.price) * (num(x.coef) || 1);
-        gs += amt;
-        body += '<tr><td>' + (i + 1) + '</td><td>' + E(x.code) + '</td><td style="text-align:right">' + E(x.desc || '') + '</td><td>' + E(x.unit || '') + '</td><td></td><td>' + fmtQ(x.qty) + '</td><td>' + fmtM(x.price) + '</td><td>' + (num(x.coef) || 1).toLocaleString('fa-IR', { maximumFractionDigits: 4 }) + '</td><td>' + fmtM(amt) + '</td></tr>';
-      });
-      if (blank) for (var i2 = 0; i2 < 4; i2++) body += '<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>';
-      total += gs;
-      body += '<tr class="sm"><td colspan="8">جمع ' + E(g) + '</td><td>' + (blank ? '' : fmtM(gs)) + '</td></tr>';
+  /* ADDITION 62 (SV54 — مریم ۱۴۰۳/۰۹/۱۲: «گزارش جدول ۵ هم درست نیامده هنوز ناقص است» + «قرار شد مثل جدول ۵ آنالیز بها باشه»):
+     گزارش‌های #۱۲/#۱۳ جدول ۵ حالا با همان فرمت رسمی برگ آنالیز (anT5PrintHTML) چاپ می‌شوند؛ t5Page قدیمی حذف شد.
+     مشکلات t5Page: «شماره صفحه» خالی، ستون «مقیاس» خالی، امضاها فقط نام نقش (بدون «مهر و امضای» و بدون نام شرکت)، قیمت جدید/ستاره‌دارِ بدون بانک با بهای ردیف ۰ و ٪ «۰٫۰۰»، و کارکرد+پایکارِ یک کد دو صفحهٔ تقریباً یکسان می‌گرفتند.
+     منبع قیمت عوامل: ردیف‌های ذخیره‌شدهٔ d.fac (با قیمت‌های نگهداری‌شده) — همان عددهایی که گزارشِ قبلی نشان می‌داد؛ فقط قالب عوض شده، عددها نه. برگ آنالیزِ تک‌آیتمی نرخ‌های زندهٔ AN._m را می‌خواند؛ دو چاپ وقتی با هم برابرند که قیمتِ ذخیره‌شده برابر نرخِ زنده باشد (حالت پیش‌فرض — بدون ویرایش ضریب/قیمت در ماژول آنالیز)؛ اگر در ماژول آنالیز نرخی ویرایش شود، برگِ تک‌آیتمی فوراً و گزارش پس از همگام‌سازیِ موجود (applyOverrides/applyAll) آن را می‌بیند.
+     قیمت پیشنهادی (prop) در این چاپ نمی‌آید (قاعدهٔ SV46 — آنالیز بیس است، نه پیشنهاد). */
+  var T5_KIND62 = { 'نیروی انسانی': 'labor', 'ماشین‌آلات': 'equip', 'مصالح': 'material', 'حمل': 'haul' };
+  function t5LibPrice62(row) {
+    /* بهای واحد ردیف: اول بهای بانک/ستاره از ردیف برآورد، بعد قیمت آنالیز خودِ آیتم از AN_LIB (lib.p)؛ اگر هیچ‌کدام نبود ۰ — آنگاه ٪ «—» می‌شود، نه «۰٫۰۰». */
+    var lp = row ? num(row.listPrice) : 0;
+    if (lp > 0) return lp;
+    try {
+      if (typeof anLibGet === 'function') {
+        var lib = anLibGet(row ? row.code : '', row ? row.bank : null);
+        if (lib && num(lib.p) > 0) return num(lib.p);
+      }
+    } catch (e) {}
+    return 0;
+  }
+  function t5FacR62(facRows) {
+    /* ردیف‌های d.fac (گروه فارسی، qty/price/coef ذخیره‌شده) → شکل R برگ آنالیز: بهای واحد = r.f.p، ضریب = r.cf، حاصل = qty×price×coef. */
+    var rows = [], k = {}, base = 0;
+    (facRows || []).forEach(function (x) {
+      var gid = T5_KIND62[x.g] || 'material';
+      var qty = num(x.qty), price = num(x.price), coef = num(x.coef) || 1;
+      var amt = qty * price * coef;
+      rows.push({ kd: gid, lump: false, l: { fc: x.code, q: qty, c: null }, f: { n: x.desc || '', u: x.unit || '', p: price }, cf: coef, a: amt });
+      k[gid] = (k[gid] || 0) + amt;
+      base += amt;
     });
-    var lp = row ? row.listPrice : 0;
-    var pct = lp ? (((total / lp) - 1) * 100) : 0;
-    var sigs = sigSel(d);
-    var sigCells = sigs.map(function (sg) { return '<td><div>' + E(sg.t) + '</div>' + (sg.n ? '<div class="sgn">' + E(sg.n) + '</div>' : '') + '</td>'; }).join('');
+    return { rows: rows, k: k, base: base };
+  }
+  function t5Sigs62(d, p) {
+    /* امضاهای SIG55 (مثل برگ آنالیز): «مهر و امضای <نقش>» + نام از riz سند، وگرنه از طرف‌های قرارداد. فقط صفحهٔ خام #۱۳ به این نیاز دارد — صفحه‌های #۱۲ امضایشان را از خودِ anT5PrintHTML می‌گیرند. */
+    var riz = (d && d.rpt && d.rpt.riz) || {};
+    p = p || {};
+    var SIG = [['sigCon', 'sigConN', 'پیمانکار', p.contractor || ''], ['sigSup', 'sigSupN', 'ناظر', ''], ['sigCons', 'sigConsN', 'مشاور', p.consultant || ''], ['sigEmp', 'sigEmpN', 'کارفرما', p.employer || ''], ['sigMgmt', 'sigMgmtN', 'مدیریت طرح', '']];
+    return SIG.filter(function (x) { return riz[x[0]] == null ? true : !!riz[x[0]]; }).map(function (x) { return { t: 'مهر و امضای ' + x[2], n: riz[x[1]] || x[3] || '' }; });
+  }
+  function t5Project62() {
+    try { return (typeof anProject === 'function') ? (anProject() || {}) : {}; } catch (e) { return {}; }
+  }
+  function t5OfficialPage62(d, row, pageNo) {
+    /* یک صفحهٔ رسمی #۱۲ برای یک ردیف فهرست بها (row از items(d)؛ برای کلید fac یتیم یک ردیف حداقلی با همان baseKey ساخته می‌شود): پل میان d.fac و anT5PrintHTML؛ شمارهٔ صفحهٔ جاری جای ۱ ثابت برگ می‌نشیند. */
+    var facKey = row ? (row.baseKey || '') : '';
+    var facRows = facKey ? ((d.fac || {})[facKey] || []) : [];
+    var lp = t5LibPrice62(row);
+    var p = t5Project62();
+    var it = row ? { code: row.code, title: row.desc, unit: row.unit, bank: row.bank } : { code: '', title: '', unit: '', bank: null };
+    var R = t5FacR62(facRows);
+    var sec = '';
+    try {
+      if (typeof anT5PrintHTML === 'function') {
+        var full = anT5PrintHTML(it, R, { list: lp }, p);
+        var s = full.indexOf('<section class="page t5p">');
+        var e = full.indexOf('</section>', s);
+        sec = (s >= 0 && e > s) ? full.slice(s, e + '</section>'.length) : '';
+      }
+    } catch (err) { sec = ''; }
+    if (!sec) {
+      /* اگر anT5PrintHTML در دسترس نبود — صفحهٔ حداقلی، تا گزارش خراب نشود. */
+      var note62 = facRows.length ? '' : '<div style="text-align:center;padding:5mm 2mm;font-weight:bold">آنالیز ندارد</div>';
+      return '<section class="page t5p"><div class="t5-frame"><div class="t5-hbox"><div class="t5-hr"><div>موضوع کار: ' + E(p.name || '') + '</div><div>نام دستگاه اجرایی: </div></div><div class="t5-hc">جدول ۵ ـ تجزیه بهای اقلام کار</div><div class="t5-hl"><div>شماره صفحه: ' + Number(pageNo || 1).toLocaleString('fa-IR') + '</div><div>تاریخ گزارش: ' + E(todayFa()) + '</div></div></div><div class="t5-sec">بخش: </div><table class="t5"><tr><td colspan="9" class="band">شرح کار: ' + E(it.title || '') + ' &nbsp;|&nbsp; شماره ردیف فهرست بها: ' + E(it.code || '') + '</td></tr><tr><td colspan="9" class="inf">واحد: ' + E(it.unit || '') + '</td></tr></table>' + note62 + '<div class="t5-flex"></div></div></section>';
+    }
+    sec = sec.replace('شماره صفحه: ۱', 'شماره صفحه: ' + Number(pageNo || 1).toLocaleString('fa-IR'));
+    if (!facRows.length) {
+      /* ردیف بدون آنالیز: صفحه هست (با یادداشت)؛ ٪ «—» است، نه ‎-۱۰۰٪. */
+      sec = sec.replace(/(٪ اضافه یا تخفیف<\/td><td>)[^<]*(<\/td>)/, '$1—$2');
+      sec = sec.replace('<div class="t5-flex">', '<div style="text-align:center;padding:5mm 2mm;font-weight:bold">آنالیز ندارد</div><div class="t5-flex">');
+    }
+    return sec;
+  }
+  function t5BlankPage62(d) {
+    /* صفحهٔ خام #۱۳ — فرمت رسمی، هر ۴ گروه با ردیف‌های خالی، جمع‌های خالی، امضاهای SIG55، بدون هیچ پیش‌فرض آیتمی. */
+    var p = t5Project62();
+    var sigs = t5Sigs62(d, p);
+    var sigCells = sigs.map(function (sg) { return '<td><div class="sgt">' + E(sg.t) + '</div>' + (sg.n ? '<div class="sgn">' + E(sg.n) + '</div>' : '') + '</td>'; }).join('');
+    var body = '';
+    GROUPS.forEach(function (g) {
+      body += '<tr class="gb"><td></td><td>کد عامل</td><td colspan="7" style="text-align:right">' + E(g) + '</td></tr>';
+      for (var i = 0; i < 4; i++) body += '<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>';
+      body += '<tr class="sm"><td colspan="8">جمع ' + E(g) + '</td><td></td></tr>';
+    });
     return '<section class="page t5p"><div class="t5-frame">' +
-      '<div class="t5-hbox"><div class="t5-hr"><div>موضوع کار: ' + E(projName()) + '</div><div>نام دستگاه اجرایی: </div></div>' +
+      '<div class="t5-hbox"><div class="t5-hr"><div>موضوع کار: ' + E(p.name || projName()) + '</div><div>نام دستگاه اجرایی: </div></div>' +
       '<div class="t5-hc">جدول ۵ ـ تجزیه بهای اقلام کار</div>' +
-      '<div class="t5-hl"><div>شماره صفحه: </div><div>تاریخ گزارش: ' + E(todayFa()) + '</div></div></div>' +
-      '<div class="t5-sec">بخش: ' + (row ? E(Object.keys(row.secs).join('، ')) : '') + '</div>' +
-      '<table class="t5"><colgroup><col style="width:4%"><col style="width:8%"><col style="width:33%"><col style="width:7%"><col style="width:6%"><col style="width:10%"><col style="width:13%"><col style="width:6%"><col style="width:13%"></colgroup><tr><td colspan="9" class="band">شرح کار: ' + (row ? E(row.desc) : '') + ' &nbsp;|&nbsp; شماره ردیف فهرست بها: ' + (row ? E(row.code) : '') + '</td></tr>' +
-      '<tr><td colspan="9" class="inf">واحد: ' + (row ? E(row.unit) : '') + '</td></tr>' +
+      '<div class="t5-hl"><div>شماره صفحه: ۱</div><div>تاریخ گزارش: ' + E(todayFa()) + '</div></div></div>' +
+      '<div class="t5-sec">بخش: </div>' +
+      '<table class="t5"><colgroup><col style="width:4%"><col style="width:8%"><col style="width:33%"><col style="width:7%"><col style="width:6%"><col style="width:10%"><col style="width:13%"><col style="width:6%"><col style="width:13%"></colgroup>' +
+      '<tr><td colspan="9" class="band">شرح کار:  &nbsp;|&nbsp; شماره ردیف فهرست بها: </td></tr>' +
+      '<tr><td colspan="9" class="inf">واحد: </td></tr>' +
       '<tr class="hd"><td>ردیف</td><td>کد عامل</td><td>شرح عامل</td><td>واحد</td><td>مقیاس</td><td>مقدار/مقیاس</td><td>بهای واحد</td><td>ضریب</td><td>بهای کل</td></tr>' +
       body +
-      '<tr class="sm"><td colspan="8">جمع واحد کار</td><td>' + (blank ? '' : fmtM(total)) + '</td></tr>' +
-      '<tr class="sm"><td colspan="8">جمع بهای واحد ردیف</td><td>' + (blank ? '' : fmtM(lp)) + '</td></tr>' +
-      '<tr class="sm"><td colspan="8">٪ اضافه یا تخفیف</td><td>' + (blank ? '' : fmtP(pct)) + '</td></tr></table>' +
+      '<tr class="sm"><td colspan="8">جمع واحد کار</td><td></td></tr>' +
+      '<tr class="sm"><td colspan="8">جمع بهای واحد ردیف</td><td></td></tr>' +
+      '<tr class="sm"><td colspan="8">٪ اضافه یا تخفیف</td><td></td></tr></table>' +
       '<div class="t5-flex"></div>' +
       (sigs.length ? '<table class="t5 t5-sig"><tr>' + sigCells + '</tr></table>' : '') +
       '</div></section>';
@@ -11514,21 +11617,36 @@ input,select,textarea{max-width:100%}
     if (n === 12 || n === 13) {
       var its = items(d);
       var pages = '';
-      if (n === 12 && !window.__an30pkg && !its.some(function (r) { return (d.fac[r.baseKey || r.key] || []).length; }) && window.AN16 && AN16.analyzeAll) {
-        try { AN16.analyzeAll(); } catch (e) {}
-        T('در حال آماده‌سازی آنالیزها…');
-        var tries12 = 0;
-        var iv12 = setInterval(function () {
-          tries12++;
-          var dd = D();
-          var ready12 = dd && items(dd).some(function (r) { return (dd.fac[r.baseKey || r.key] || []).length; });
-          if (ready12 || tries12 > 40) { clearInterval(iv12); if (ready12) setTimeout(function () { W.show(12); }, 0); else T('ردیفی با آنالیز نیست.', 1); }
-        }, 150);
-        return;
+      /* ADDITION 62 (SV54): #۱۳ صفحهٔ خام رسمی است و به fac نیاز ندارد — بی‌درنگ نشان بده، بدون هیچ پیش‌فرض آیتمی (A.key کهنه دیگر خوانده نمی‌شود)؛ #۱۲ همهٔ ردیف‌ها را می‌خواهد — A.key (وضعیتِ برگِ بازِ AN16، با خواننده‌های خودش) در مسیر گزارش نادیده گرفته می‌شود، نه پاک. */
+      if (n === 13) { pages = t5BlankPage62(d); }
+      else {
+        if (n === 12 && !window.__an30pkg && !its.some(function (r) { return (d.fac[r.baseKey || r.key] || []).length; }) && window.AN16 && AN16.analyzeAll) {
+          try { AN16.analyzeAll(); } catch (e) {}
+          T('در حال آماده‌سازی آنالیزها…');
+          var tries12 = 0;
+          var iv12 = setInterval(function () {
+            tries12++;
+            var dd = D();
+            var ready12 = dd && items(dd).some(function (r) { return (dd.fac[r.baseKey || r.key] || []).length; });
+            if (ready12 || tries12 > 40) { clearInterval(iv12); if (ready12) setTimeout(function () { W.show(12); }, 0); else T('ردیفی با آنالیز نیست.', 1); }
+          }, 150);
+          return;
+        }
+        /* یک صفحه برای هر ردیف فهرست بها (baseKey = code|fj): کارکرد + پایکارِ یک کد یک صفحه می‌شوند؛ ردیفِ بدون fac هم صفحه دارد («آنالیز ندارد»)؛ کلید fac یتیم (بدون ردیف برآورد) هم صفحه دارد. */
+        var seen62 = {}, pages62 = [];
+        its.forEach(function (r) {
+          if (seen62[r.baseKey]) return;
+          seen62[r.baseKey] = 1;
+          pages62.push(r);
+        });
+        Object.keys(d.fac || {}).forEach(function (k) {
+          if (seen62[k]) return;
+          seen62[k] = 1;
+          var parts = String(k).split('|');
+          pages62.push({ code: parts[0] || '', fj: parts[1] || 'ف', baseKey: k, desc: '', unit: '', bank: null, listPrice: 0 });
+        });
+        pages = pages62.map(function (r, i) { return t5OfficialPage62(d, r, i + 1); }).join('');
       }
-      if (n === 13) pages = t5Page(d, A.key, true);
-      else if (A.key && !window.__an30pkg) pages = t5Page(d, A.key, false);
-      else pages = its.filter(function (r) { return (d.fac[r.baseKey || r.key] || []).length; }).map(function (r) { return t5Page(d, r.key, false); }).join('');
       if (!pages) { T('ردیفی با آنالیز نیست.', 1); return; }
       try { showPreview('<div dir="rtl">' + T5CSS + pages + '</div>', title); } catch (e) {}
       return;
