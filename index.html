@@ -2471,13 +2471,22 @@ BANKS.forEach(([k,t])=>{const sup=k==='bk_sup';defMod(k,{title:t,addLabel:'رد�
  tools:[{l:'ورود از Excel',on:`bankImport('${k}')`},{l:'نمونه‌ی Excel',on:`bankTpl('${k}')`},{l:'تغییر سال ردیف‌ها',on:`bankRetagYear('${k}')`}],actions:['bk_abn','bk_mech','bk_elec'].includes(k)?[{k:'an',l:'آنالیز',fn:function(r){return bankAnOpen(r,k)}}]:[]})});
 /* ADDITION 53 — نوع آیتم در فهرست بها: برچسب کامل نوع؛ علامت‌ها (ف/⭐/ج/فا) و واژه‌های کوتاه هم پذیرفته می‌شوند؛ خالی/نامعتبر یعنی «مشخص نشده». */
 function normBankKind(v) { var s = String(v == null ? '' : v).replace(/[\s\u200C]+/g, ''); if (!s) return ''; if (s === 'ف' || s === 'فهرستی') return 'فهرستی'; if (s === 'ستاره' || s === 'ستارهدار' || s === '⭐' || s === '*') return 'ستاره‌دار'; if (s === 'جدید' || s === 'قیمتجدید' || s === 'ج') return 'قیمت جدید'; if (s === 'فا' || s === 'فاکتوری') return 'فاکتوری'; return ''; }
+/* ADDITION 65 (SV59a — «گفتی فرق نداره از هر تبی وارد کنم میره توی فصل خودش»): بانکِ مقصدِ هر ردیفِ فهرست‌بها از پیشوند کد خوانده می‌شود (11→ابنیه، 12→مکانیک، 13→برق)، نه از تبِ باز؛ همان منطق svBankOf در SV12 که این‌جا (خارج از IIFE) در دسترس نیست. کدِ ۶رقمی یا بدون پیشوندِ شناخته‌شده بانک ندارد و به تب برمی‌گردد. */
+function bankKeyOfCode(code){var s=String(code||'').replace(/\D/g,'');if(s.length!==8)return '';var p=s.slice(0,2);if(p==='11')return 'bk_abn';if(p==='12')return 'bk_mech';if(p==='13')return 'bk_elec';return '';}
+/* ADDITION 65 (ادامه — «فقط جهای خالی پر مبشه»): ادغامِ تکمیلی — فقط خانه‌های خالیِ ردیفِ موجود پر می‌شود (قیمتِ صفر یعنی خالی)؛ نوعِ صریح هرگز به پیش‌فرض تنزل نمی‌کند. برمی‌گرداند چند خانه پر شد. */
+function bankFillEmpty(ex,o){var filled=0,n;Object.keys(o).forEach(function(f){if(f==='id'||f==='code'||f==='name')return;if(f==='price'||f==='rating'){if(!pn(ex[f])&&(n=pn(o[f]))){ex[f]=n;filled++}return}if((ex[f]==null||ex[f]==='')&&(o[f]!=null&&o[f]!=='')){ex[f]=o[f];filled++}});return filled;}
 const BK_HDR=k=>k==='bk_sup'?['نام','حوزه','تلفن','شهر','ارزیابی']:['کد','شرح','واحد','بهای واحد','سال','منبع','نوع'];
 function bankTpl(k){tbDownload('نمونه-'+MODS[k].title+'.xlsx',[{name:'بانک',aoa:[BK_HDR(k)],widths:[14,40,10,16,10,14,12]}])}
 function bankRetagYear(k){if(!can('banks','edit'))return secDeny();const A=db.mod[k]||[];const o=String(prompt('سال فعلی ردیف‌ها (مثلاً 1394):','')||'').trim();if(!o)return;const n=String(prompt('سال جدید (مثلاً 1404):','')||'').trim();if(!n)return;if(o===n)return toast('سال فعلی و جدید یکی است.',1);const rows=A.filter(r=>String(r.year||'')===o);if(!rows.length)return toast('ردیفی با سال «'+o+'» پیدا نشد.',1);askYesNo('تغییر سال',rows.length+' ردیف با سال «'+o+'» به سال «'+n+'» تغییر کند؟').then(ok=>{if(!ok)return;rows.forEach(r=>{r.year=n});save();render();toast(rows.length+' ردیف به سال '+n+' تغییر کرد.')})}
-function bankImport(k){if(!can('banks','create'))return secDeny();pickFile('.xlsx',async f=>{try{const x=await readXlsx(await f.arrayBuffer()),rows=x.sheets[x.names[0]]||[];if(rows.length<2)return toast('ردیفی وجود ندارد (ردیف اول باید عنوان باشد).',1);const A=(db.mod[k]??=[]),sup=k==='bk_sup';let add=0,upd=0,skip=0;
- for(const r of rows.slice(1)){const key=String(r[0]??'').trim();if(!key){skip++;continue}const o=sup?{name:key,field:r[1]||'',phone:r[2]||'',city:r[3]||'',rating:pn(r[4])}:{code:toEn(key),desc:String(r[1]||''),unit:String(r[2]||''),price:pn(r[3]),year:String(r[4]||''),src:String(r[5]||'')};const _nk53=sup?'':normBankKind(r[6]);if(_nk53)o.kind=_nk53;/* ADDITION 53: ستون «نوع» (اختیاری) — فقط وقتی در فایل هست kind را می‌گذارد/به‌روز می‌کند؛ ردیف جدید بدون نوع، «فهرستی» می‌شود. */if(!sup&&!o.desc){skip++;continue}
-  const ex=A.find(a=>sup?nameKey(a.name)===nameKey(o.name):(a.code===o.code&&String(a.year||'')===String(o.year||'')));if(ex){Object.assign(ex,o);ex.version=(ex.version||1)+1;upd++}else if(!sup&&o.year){const legacy=A.find(a=>a.code===o.code&&!a.year);if(legacy){Object.assign(legacy,o);legacy.version=(legacy.version||1)+1;upd++}else{if(!sup&&!o.kind)o.kind='فهرستی';A.push(Object.assign({id:uid('m'),projectId:'',contractId:'',version:1,createdAt:new Date().toISOString(),createdBy:userName()},o));add++}}else{if(!sup&&!o.kind)o.kind='فهرستی';A.push(Object.assign({id:uid('m'),projectId:'',contractId:'',version:1,createdAt:new Date().toISOString(),createdBy:userName()},o));add++}}
- secLog('import',k,'',add+'/'+upd);save();render();toast(`ورود انجام شد: ${faR(add)} جدید، ${faR(upd)} به‌روزرسانی، ${faR(skip)} ردشده.`)}catch(e){toast('خواندن Excel ناموفق: '+e.message,1)}})}
+function bankImport(k){if(!can('banks','create'))return secDeny();pickFile('.xlsx',async f=>{try{const x=await readXlsx(await f.arrayBuffer()),rows=x.sheets[x.names[0]]||[];if(rows.length<2)return toast('ردیفی وجود ندارد (ردیف اول باید عنوان باشد).',1);const sup=k==='bk_sup',isPrice=(k==='bk_abn'||k==='bk_mech'||k==='bk_elec');let add=0,upd=0,skip=0,fb=0;const _c65=a=>toEn(String(a.code||'')).replace(/[\s\u200C]+/g,'');
+ for(const r of rows.slice(1)){const key=String(r[0]??'').trim();if(!key){skip++;continue}const o=sup?{name:key,field:r[1]||'',phone:r[2]||'',city:r[3]||'',rating:pn(r[4])}:{code:toEn(key).replace(/[\s\u200C]+/g,''),desc:String(r[1]||''),unit:String(r[2]||''),price:pn(r[3]),year:toEn(String(r[4]||'')),src:String(r[5]||'')};const _nk53=sup?'':normBankKind(r[6]);if(_nk53)o.kind=_nk53;/* ADDITION 53: ستون «نوع» (اختیاری) — فقط وقتی در فایل هست kind را می‌گذارد/به‌روز می‌کند؛ ردیف جدید بدون نوع، «فهرستی» می‌شود. */if(!sup&&!o.desc){skip++;continue}
+  /* ADDITION 65: مقصدِ ردیفِ فهرست‌بها از پیشوند کد است، نه از تب؛ کدِ بی‌پیشوند (۶رقمی یا ناشناخته) به تب برمی‌گردد و شمرده می‌شود. */
+  var _bk65=isPrice?bankKeyOfCode(o.code):'';var dest=_bk65||k;if(isPrice&&!_bk65)fb++;const A=(db.mod[dest]??=[]);db.mod[dest]=A;
+  const ex=A.find(a=>sup?nameKey(a.name)===nameKey(o.name):(_c65(a)===o.code&&String(a.year||'')===String(o.year||'')));if(ex){var _f65=bankFillEmpty(ex,o);if(_f65){ex.version=(ex.version||1)+1;upd++}continue}
+  if(!sup&&o.year){const legacy=A.find(a=>_c65(a)===o.code&&!a.year);if(legacy){var _f65b=bankFillEmpty(legacy,o);if(_f65b){legacy.version=(legacy.version||1)+1;upd++}continue}}
+  if(!sup&&!o.year){var _cands=A.filter(a=>_c65(a)===o.code);if(_cands.length===1){var _t65=_cands[0];var _f65c=bankFillEmpty(_t65,o);if(_f65c){_t65.version=(_t65.version||1)+1;upd++}continue}if(_cands.length>1){skip++;continue}}
+  if(!sup&&!o.kind)o.kind='فهرستی';A.push(Object.assign({id:uid('m'),projectId:'',contractId:'',version:1,createdAt:new Date().toISOString(),createdBy:userName()},o));add++}
+ secLog('import',k,'',add+'/'+upd);save();render();toast(`ورود انجام شد: ${faR(add)} جدید، ${faR(upd)} تکمیل‌شده، ${faR(skip)} ردشده${fb?('، '+faR(fb)+' ردیف به تب بازگشت'):''}.`)}catch(e){toast('خواندن Excel ناموفق: '+e.message,1)}})}
 function bankPick(){if(!curContract())return toast('ابتدا پیمان را انتخاب کنید.',1);const d=document.createElement('dialog');d.className='sm';document.body.appendChild(d);d.addEventListener('close',()=>d.remove());const bs=BANKS.filter(b=>b[0]!=='bk_sup'&&can('banks','view'));
  d.innerHTML=`<h3>افزودن از بانک مرجع</h3><div class="row"><select id="bpK">${bs.map(b=>`<option value="${b[0]}">${b[1]}</option>`).join('')}</select><input id="bpQ" placeholder="جستجو در کد یا شرح…"></div><div id="bpL" style="max-height:50vh;overflow:auto;margin-top:.5rem"></div><div class="row" style="margin-top:.6rem"><button class="btn" id="bpX">بستن</button></div>`;
  const draw=()=>{const q=toEn(d.querySelector('#bpQ').value).toLowerCase(),k=d.querySelector('#bpK').value,L=(db.mod[k]||[]).filter(r=>!q||toEn(r.code+' '+r.desc).toLowerCase().includes(q)).slice(0,60);d.querySelector('#bpL').innerHTML=L.length?`<table><tbody>${L.map(r=>`<tr><td>${esc(r.code)}</td><td>${esc(r.desc)}</td><td>${esc(r.unit||'')}</td><td>${faR(r.price)}</td><td><button class="btn" data-id="${r.id}">افزودن</button></td></tr>`).join('')}</tbody></table>`:'<div class="muted">موردی نیست.</div>';
@@ -4405,7 +4414,7 @@ table.mb-grid .op-in{min-width:150px}
   }
   function mAddByCode(code, silent, op, fj) {
     var d = D(); if (!d) return;
-    code = String(code || '').trim(); if (!code) return;
+    code = String(code || '').replace(/[\s\u200C]+/g, ''); if (!code) return; /* ADDITION 66 (SV57) */
     var it = resolveItem(code);
     if (!it && !silent) {
       MB.pendingStarCode = code;
@@ -4423,7 +4432,7 @@ table.mb-grid .op-in{min-width:150px}
     var d = D(); if (!d) return; var r = d.rows.find(function (x) { return x.id === id; }); if (!r) return;
     r[f] = el.value;
     if (f === 'formulaType' && METER_MODES[r.formulaType] && r.formulaType !== 'custom') r.formula = METER_MODES[r.formulaType].expr;
-    if (f === 'code') { var it = resolveItem(el.value); if (it) { if (!r.desc) r.desc = it.desc || ''; if (!r.unit) r.unit = it.unit || ''; } else if (String(el.value || '').trim()) { /* ADDITION 52: کد ناشناخته — اخطار ستاره‌دار/قیمت جدید (پیش از این بی‌صدا می‌ماند). */ var _uc52 = String(el.value).trim(); MB.pendingStarCode = _uc52; askYesNo('آیتم در فهرست‌بها نیست', 'ردیف «' + _uc52 + '» در فهرست‌بها یا ستاره‌دارها پیدا نشد. «بلی» = به‌عنوان ستاره‌دار تعریف شود؛ «خیر» = قیمت جدید بماند (قیمت را در برآورد وارد کنید).').then(function (ok) { if (ok) { G.go('mb:star'); } else { MB.pendingStarCode = ''; T('به‌عنوان قیمت جدید ماند؛ قیمت آن را در برآورد وارد کنید.'); } }); } }
+    if (f === 'code') { var _c66 = String(el.value || '').replace(/[\s\u200C]+/g, ''); r.code = _c66; var it = resolveItem(_c66); if (it) { if (!r.desc) r.desc = it.desc || ''; if (!r.unit) r.unit = it.unit || ''; } else if (_c66) { /* ADDITION 52: کد ناشناخته — اخطار ستاره‌دار/قیمت جدید (پیش از این بی‌صدا می‌ماند). */ var _uc52 = _c66; MB.pendingStarCode = _uc52; /* ADDITION 66 (SV57): نیم‌فاصله/فاصله از کد حذف می‌شود */ askYesNo('آیتم در فهرست‌بها نیست', 'ردیف «' + _uc52 + '» در فهرست‌بها یا ستاره‌دارها پیدا نشد. «بلی» = به‌عنوان ستاره‌دار تعریف شود؛ «خیر» = قیمت جدید بماند (قیمت را در برآورد وارد کنید).').then(function (ok) { if (ok) { G.go('mb:star'); } else { MB.pendingStarCode = ''; T('به‌عنوان قیمت جدید ماند؛ قیمت آن را در برآورد وارد کنید.'); } }); } }
     SV();
     var c = document.getElementById('mres-' + id); if (c) { var miss = meterMissing(r); c.textContent = miss.length ? 'ناقص' : fmtQ(evalRow(r)); c.title = miss.length ? 'فیلدهای الزامی: ' + miss.join('، ') : ''; c.style.color = miss.length ? '#b91c1c' : ''; c.style.fontWeight = miss.length ? '700' : ''; }
     if (MB.selId === id) { var _e1 = document.getElementById('mbStEst'); if (_e1) _e1.textContent = fmtQ(aggQtyFor(r.code, r.fj, '', false)); var _e2 = document.getElementById('mbStSec'); if (_e2) _e2.textContent = fmtQ(aggQtyFor(r.code, r.fj, r.sec, true)); }
@@ -4667,7 +4676,7 @@ table.mb-grid .op-in{min-width:150px}
       var groups = {}, ord = [];
       function add(k, r, n, qty) { if (!groups[k]) { groups[k] = { b: 0, p: 0, q: 0, bPk: 0, pPk: 0 }; ord.push(k); } groups[k].b += n.totB; groups[k].p += n.totP; groups[k].q += qty; if (r.pk) { groups[k].bPk += n.totB; groups[k].pPk += n.totP; } }
       if (kind === 'resh') rows.forEach(function (r) { add(reshteOf(r.code) || 'سایر', r, estNums(r), r.qty); });
-      if (kind === 'all') rows.forEach(function (r) { var f = faslOf(r.code); add('فصل ' + f + (FASL_NAMES[f] ? ': ' + FASL_NAMES[f] : ''), r, estNums(r), r.qty); });
+      if (kind === 'all') rows.forEach(function (r) { var f = faslOf(r.code); var _fn67 = mbFaslNameFor(mbCodeBank(r.code), f); add('فصل ' + f + (_fn67 ? ': ' + _fn67 : ''), r, estNums(r), r.qty); }); // ADDITION 67: نام فصل رشته‌محور (مکانیک/برق دیگر نام ابنیه نمی‌گیرند)
       if (kind === 'sec') { var bySec = {}; d.rows.forEach(function (r) { var key = String(r.code || '').trim() + '|' + (r.fj || 'ف') + (r.pk ? '|pk' : ''); bySec[key] = bySec[key] || {}; var sn = secName(r.sec) || 'بدون بخش'; bySec[key][sn] = (bySec[key][sn] || 0) + evalRow(r); }); rows.forEach(function (r) { var n0 = estNums(r); Object.keys(bySec[r.key] || {}).forEach(function (sn) { var q = bySec[r.key][sn]; add(sn, r, { totB: q * n0.b * n0.coefB, totP: q * n0.p * n0.coefP }, q); }); }); }
       var gB = 0, gP = 0;
       var rh = ord.map(function (k, i) { var g = groups[k]; gB += g.b; gP += g.p; var row = '<tr>' + td(i + 1, 1) + td(E(k)) + td(fmtM(g.b), 1) + td(fmtM(g.p), 1) + '</tr>'; if (g.bPk || g.pPk) row += '<tr>' + td('', 1) + td('— مصالح پایکار') + td(fmtM(g.bPk), 1) + td(fmtM(g.pPk), 1) + '</tr>'; return row; }).join('') +
@@ -4916,23 +4925,48 @@ table.mb-grid .op-in{min-width:150px}
   /* ADDITION 40 — starForm با onDone اختیاری: برای «انتقال از صورت‌جلسه احجام»؛ بعد از ثبت،
      به‌جای رفتن به صفحهٔ ستاره‌دار، onDone(star) صدا می‌شود تا انتقال ادامه پیدا کند؛
      انصراف/Esc یعنی onDone(null). بدون onDone رفتار قبلی حفظ می‌شود. */
+  /* ADDITION 67 (SV58): لیست فصلِ رشته‌محور در فرم ستاره‌دار (مریم ۲۰۲۶-۱۲-۰۳: «توی تعریف ستاره دار وقتی آیتم می خوام تعریف کنم روی تاسیسات مکانیکی یا الکترکی کلیلک می کنم فصولشون رو نمیاره فقط ابنیه است») —
+     فهرست فصل از نقشهٔ همان رشته ساخته می‌شود (الگوی SV48: _reshteBank + mbFaslMapFor + mbFaslNameFor)؛ با تغییر رشته بازسازی می‌شود و فصلِ انتخاب‌شده اگر در رشتهٔ تازه باشد می‌ماند، وگرنه اولین فصل انتخاب می‌شود؛ رشتهٔ اولیه برای کدِ ازپیش‌پرشده از پیشوند کد خوانده می‌شود (mbCodeBank) و در ویرایش رشتهٔ ذخیره‌شده معتبر است؛ دو مقدار دیگر RESHTE («ساختمان‌های پیش‌ساخته»، «مرمت بناهای تاریخی») به FASL_NAMES برمی‌گردند (رفتار پیشین). */
+  function sfFaslKeys(reshteVal) {
+    var m = mbFaslMapFor(_reshteBank(reshteVal));
+    return Object.keys(m).map(function (k) { return +k; }).sort(function (a, b) { return a - b; });
+  }
+  function sfFaslOptions(reshteVal, selFasl) {
+    var keys = sfFaslKeys(reshteVal);
+    var cur = +selFasl || 0;
+    if (keys.indexOf(cur) < 0) cur = keys.length ? keys[0] : 0;
+    var b = _reshteBank(reshteVal);
+    return keys.map(function (f) { return '<option value="' + f + '" ' + (f === cur ? 'selected' : '') + '>فصل ' + f + ': ' + mbFaslNameFor(b, f) + '</option>'; }).join('');
+  }
+  function sfInitReshte(s, preCode) {
+    if (s && s.reshte) return s.reshte;
+    var b = mbCodeBank(preCode);
+    return b ? BANK_RESH['bk_' + b] : '';
+  }
+  function sfRebuildFasl(dlg) {
+    var r = dlg.querySelector('#sfReshte'); if (!r) return;
+    var f = dlg.querySelector('#sfFasl'); if (!f) return;
+    f.innerHTML = sfFaslOptions(r.value, +f.value || 0);
+  }
   function starForm(s, presetCode, onDone) {
     var d = D(); if (!d) { if (typeof onDone === 'function') { try { onDone(null); } catch (e) {} } return; }
     var _sfDone = false, _sfRes = null, _sfHas = false;
     function _sfCb(v) { if (_sfDone) return; _sfDone = true; if (typeof onDone === 'function') { try { onDone(v); } catch (e) {} } }
     var _preCode = s ? s.code : (presetCode || MB.pendingStarCode || ''); MB.pendingStarCode = '';
+    var _initReshte = (typeof sfInitReshte === 'function') ? sfInitReshte(s, _preCode) : (s && s.reshte ? s.reshte : ''); // ADDITION 67: رشتهٔ اولیه — ویرایش: ذخیره‌شده؛ تازه با کدِ ازپیش‌پرشده: پیشوند کد
     var dlg = document.createElement('dialog'); dlg.className = 'mb-d'; document.body.appendChild(dlg);
     dlg.innerHTML = '<h3 style="margin:.1rem 0 .5rem">' + (s ? 'ویرایش ستاره‌دار' : 'افزودن ستاره‌دار') + '</h3>' +
       '<div class="mb-frow"><label>شماره ردیف *<input type="text" id="sfCode" value="' + E(_preCode) + '" placeholder="مثلاً ۱۱۰۳۱۱۱۰"></label>' +
       '<label>کارکرد / پای‌کار<select id="sfKk"><option>کارکرد</option><option>پای کار</option></select></label>' +
       '<label>رسته<select id="sfRaste">' + RAS.map(function (x) { return '<option ' + (s && s.raste === x ? 'selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
-      '<label>رشته<select id="sfReshte">' + RESHTE.map(function (x) { return '<option ' + (s && s.reshte === x ? 'selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
-      '<label>فصل<select id="sfFasl">' + Object.keys(FASL_NAMES).map(function (f) { return '<option value="' + f + '" ' + (s && +s.fasl === +f ? 'selected' : '') + '>فصل ' + f + ': ' + FASL_NAMES[f] + '</option>'; }).join('') + '</select></label>' +
+      '<label>رشته<select id="sfReshte">' + RESHTE.map(function (x) { return '<option ' + (x === _initReshte ? 'selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
+      '<label>فصل<select id="sfFasl">' + ((typeof sfFaslOptions === 'function') ? sfFaslOptions(_initReshte, s ? s.fasl : 0) : Object.keys(FASL_NAMES).map(function (f) { return '<option value="' + f + '" ' + (s && +s.fasl === +f ? 'selected' : '') + '>فصل ' + f + ': ' + FASL_NAMES[f] + '</option>'; }).join('')) + '</select></label>' +
       '<label>واحد<select id="sfUnit">' + UNITS.map(function (x) { return '<option ' + (s && s.unit === x ? 'selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
       '<label>بهای واحد (ریال)<input type="text" id="sfPrice" value="' + E(s ? s.price : '') + '"></label></div>' +
       '<div class="mb-frow"><label>شرح *<input type="text" id="sfDesc" value="' + E(s ? s.desc : '') + '"></label></div>' +
       '<div class="mb-tools" style="justify-content:flex-end"><button class="btn" id="sfX">انصراف</button><button class="btn primary" id="sfOk">ثبت</button></div>';
     if (s && s.kk) dlg.querySelector('#sfKk').value = s.kk;
+    dlg.querySelector('#sfReshte').onchange = function () { if (typeof sfRebuildFasl === 'function') sfRebuildFasl(dlg); }; // ADDITION 67: با تغییر رشته، فهرست فصل بازسازی می‌شود
     dlg.addEventListener('close', function () { dlg.remove(); _sfCb(_sfHas ? _sfRes : null); });
     dlg.querySelector('#sfX').onclick = function () { dlg.close(); };
     dlg.querySelector('#sfOk').onclick = function () {
@@ -5277,7 +5311,7 @@ table.mb-grid .op-in{min-width:150px}
     var r = selMetreRow(); if (!r) return;
     var dbx = document.getElementById('mbDescBox'); if (dbx) dbx.innerHTML = descBoxHTML(r);
     var resh = document.getElementById('mbInfoResh'); if (resh) resh.textContent = reshteOf(r.code) || 'ابنیه';
-    var fsl = document.getElementById('mbInfoFasl'); if (fsl) { var f = faslOf(r.code); fsl.textContent = f ? 'فصل ' + fmtQ(f) + (FASL_NAMES[f] ? ' — ' + FASL_NAMES[f] : '') : '—'; }
+    var fsl = document.getElementById('mbInfoFasl'); if (fsl) { var f = faslOf(r.code); var _fn67 = f ? mbFaslNameFor(mbCodeBank(r.code), f) : ''; fsl.textContent = f ? 'فصل ' + fmtQ(f) + (_fn67 ? ' — ' + _fn67 : '') : '—'; } // ADDITION 67: نام فصل رشته‌محور (شکاف SV48 در mSelRow)
     var e1 = document.getElementById('mbStEst'); if (e1) e1.textContent = fmtQ(aggQtyFor(r.code, r.fj, '', false));
     var e2 = document.getElementById('mbStSec'); if (e2) e2.textContent = fmtQ(aggQtyFor(r.code, r.fj, r.sec, true));
     /* ADDITION 59: کلیک روی سلول نمایشی → پاپ‌آپ مشخصات؛ کلیک روی ورودی/دکمه/لینک فقط انتخاب می‌کند. */
@@ -5574,9 +5608,10 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   /* پیوند دستیِ کاربر برای یک کد (b.pkChLinks با کلید کد ۸رقمی)؛ نامعتبر/خالی → null. */
   function pkChLink38(bk, code, bank) { var m = null; try { m = bk ? bk.pkChLinks : null; } catch (e) { m = null; } if (!m) return null; return pkChNormCh38(m[pkChNorm38(code, bank)]); }
   function pkDefaultDest(sn) { return null; }
+  /* ADDITION 66 (SV57 — «مکانیک زدم ابنیه خونده آیتم رو»): بانکِ ردیف از پیشوند کد خوانده می‌شود (svBankOf — 11→ابنیه، 12→مکانیک، 13→برق) پیش از snap ذخیره‌شده؛ snapِ گمشده یا قدیمیِ «abn» دیگر آیتم مکانیک/برق را زیر ابنیه نمی‌برد. همین الگو در خواندن‌های snap (چاپ ریز متره، svAgg، تطبیق) و در پیش‌فرض‌های نوشتن (snapF، ستاره‌دار) آمده؛ 'lump' دست نمی‌خورد؛ snapهای ذخیره‌شده بازنویسی نمی‌شوند. */
   function chapCalc(d, refD) {
     var snap = d.snap || {}, info = {};
-    function inf(code) { if (!info[code]) { var f = snap[code] || {}; /* ADDITION 41b: قیمتِ صفر/خالیِ اسنپ (آیتمِ واردشده پیش از تعریف ستاره‌دار) از ستاره‌دار/بانک خوانده می‌شود تا تعدیل هم مثل چاپ درست باشد؛ قیمتِ دستی دست نمی‌خورد. */ if (!(num(f.price) > 0)) { try { var rf = (typeof resolveCode === 'function') ? resolveCode(code) : null; if (rf && num(rf.price) > 0) f = { bank: rf.bank, code: code, desc: rf.desc || f.desc || '', unit: rf.unit || f.unit || '', price: rf.price }; } catch (e) {} } var bk = f.bank || 'abn'; info[code] = { f: f, bk: bk, ch: bk === 'lump' ? '' : chOf(bk, code), lump: f.bank === 'lump', fj: null, secs: {} }; } return info[code]; }
+    function inf(code) { if (!info[code]) { var f = snap[code] || {}; /* ADDITION 41b: قیمتِ صفر/خالیِ اسنپ (آیتمِ واردشده پیش از تعریف ستاره‌دار) از ستاره‌دار/بانک خوانده می‌شود تا تعدیل هم مثل چاپ درست باشد؛ قیمتِ دستی دست نمی‌خورد. */ if (!(num(f.price) > 0)) { try { var rf = (typeof resolveCode === 'function') ? resolveCode(code) : null; if (rf && num(rf.price) > 0) f = { bank: rf.bank, code: code, desc: rf.desc || f.desc || '', unit: rf.unit || f.unit || '', price: rf.price }; } catch (e) {} } var bk = (f.bank === 'lump') ? 'lump' : (svBankOf(code) || f.bank || 'abn'); info[code] = { f: f, bk: bk, ch: bk === 'lump' ? '' : chOf(bk, code), lump: f.bank === 'lump', fj: null, secs: {} }; } return info[code]; }
     var pkC = 1; try { pkC = pkCoefOf(B()); } catch (e) { pkC = 1; }
     function facK(code) { var ii = inf(code); try { return svCoefOf(code, ii.fj || 'ف', svIsStar(code), ii.secs, ii.bk, false).factor; } catch (e) { return 1; } }
     function facP(code) { var ii = inf(code); try { return svCoefOf(code, ii.fj || 'ف', svIsStar(code), ii.secs, ii.bk, true).factor; } catch (e) { return 1; } }
@@ -5953,7 +5988,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     for (var i = 0; i < keys.length; i++) { var arr = (typeof db !== 'undefined' && db.mod && db.mod[BANKKEY[keys[i]]]) || [];
       for (var j = 0; j < arr.length; j++) if (String(arr[j].code).trim() === code) return { bank: keys[i], code: code, desc: arr[j].desc || '', unit: arr[j].unit || '', price: num(arr[j].price) }; }
     var mb = (typeof db !== 'undefined' && db.mb && CID()) ? db.mb[CID()] : null;
-    if (mb && mb.stars) { var st = mb.stars.find(function (x) { return String(x.code).trim() === code; }); if (st) return { bank: 'abn', code: code, desc: st.desc || '', unit: st.unit || '', price: num(st.price) }; }
+    if (mb && mb.stars) { var st = mb.stars.find(function (x) { return String(x.code).trim() === code; }); if (st) return { bank: svBankOf(code) || 'abn', code: code, desc: st.desc || '', unit: st.unit || '', price: num(st.price) }; } /* ADDITION 66 */
     return null;
   }
   function bankListFor(bk) { var arr = (typeof db !== 'undefined' && db.mod && db.mod[BANKKEY[bk]]) || []; return arr.map(function (r) { return { bank: bk, code: String(r.code), desc: r.desc || '', unit: r.unit || '', price: num(r.price) }; }); }
@@ -6309,7 +6344,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     /* انتخاب‌گر «فصل مرتبط» برای ردیف‌های پایکار و ردیف‌های فصل ۴۱ (پایکار بالذات): مقصد ردیف در تعدیل.
        گزینه‌ها از فصل‌های بانک شاخص همان رشته + فصل خود ردیف ساخته می‌شوند؛ «۴۱» هیچ‌وقت مقصد نیست. */
     function pkChSel(r, sn) {
-      var bk = sn.bank || 'abn'; if (bk === 'lump' || !r.code) return '';
+      var bk = svBankOf(r.code) || sn.bank || 'abn'; if (bk === 'lump' || !r.code) return ''; /* ADDITION 66 */
       var own = chOf(bk, r.code), is41 = own === '41';
       if (!r.pk && !is41) return '';
       var set = {}; set[own] = 1; if (r.pkCh) set[String(r.pkCh)] = 1;
@@ -6324,7 +6359,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
        صورت‌وضعیت‌های قبلیِ همین قرارداد را پیشنهاد می‌دهد؛ دورهٔ تعدیلِ ردیف به دورهٔ سند مبدأ می‌رود */
     function pkFromSel(r) {
       if (!isEmp || r.pk || isLump(P())) return '';
-      var bk = ((vd.snap || {})[r.code] || {}).bank || 'abn'; if (bk !== 'lump' && chOf(bk, r.code) === '41') return '';
+      var bk = svBankOf(r.code) || ((vd.snap || {})[r.code] || {}).bank || 'abn'; if (bk !== 'lump' && chOf(bk, r.code) === '41') return ''; /* ADDITION 66 */
       var bb = B(); if (!bb) return '';
       var prev = (bb.docs || []).filter(function (x) { return x.type === 'emp' && x.id !== d.id && (x.seq || 0) < (d.seq || 0); });
       if (!prev.length) return '';
@@ -6542,7 +6577,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     if (NUMK.indexOf(f) >= 0) r[f] = el.value === '' ? null : num(el.value); else r[f] = el.value;
     d.updated = Date.now(); SV(); refreshSums(d); };
   G.rCode = function (id, el) { var d = curDoc(); if (!d || locked(d)) return; var vd = VD(d); var r = vd.rows.find(function (x) { return x.id === id; }); if (!r) return;
-    var code = el.value.trim(); r.code = code;
+    var code = String(el.value || '').replace(/[\s\u200C]+/g, ''); r.code = code; /* ADDITION 66 (SV57): نیم‌فاصله/فاصلهٔ نامرئی از کد حذف می‌شود تا جست‌وجو بخورد */
     if (code) { var f = resolveCode(code); if (f) vd.snap[code] = { bank: f.bank, code: code, desc: f.desc, unit: f.unit, price: f.price }; else { /* ADDITION 52: کد ناشناخته — اخطار ستاره‌دار/قیمت جدید (پیش از این بی‌صدا قیمت جدید با ۰ می‌شد). */ askYN('آیتم در فهرست‌بها نیست', 'ردیف «' + code + '» در فهرست‌بها یا ستاره‌دارها پیدا نشد. «بلی» = به‌عنوان ستاره‌دار تعریف شود؛ «خیر» = قیمت جدید بماند (قیمت را در خلاصه متره وارد کنید).').then(function (ok) { if (!ok) { T('به‌عنوان قیمت جدید ماند؛ قیمت آن را در خلاصه متره وارد کنید.'); return; } var _api52 = (typeof window !== 'undefined' && window.MB10) ? window.MB10 : null; if (!_api52 || typeof _api52.sAddCb !== 'function') { T('فرم ستاره‌دار در دسترس نیست؛ ردیف قیمت جدید ماند.'); return; } _api52.sAddCb(code, function (star) { try { docPage(); } catch (e) {} }); }); } }
     d.updated = Date.now(); SV(); docPage(); };
   G.rAdd = function () { var d = curDoc(); if (!d || locked(d)) return; var vd = VD(d);
@@ -6693,7 +6728,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   G.pkChLinkF = function (key, el) { var b = B(); if (!b || !b.pkChLinks) return; var ch = pkChNormCh38(el && el.value);
     if (!ch) { if (String(el && el.value || '').trim() === '') delete b.pkChLinks[key]; else { T('فصل مرتبط باید عددی بین ۱ تا ۹۹ باشد (۴۱ نه).'); adjPage(); return; } } else b.pkChLinks[key] = ch; SV(); adjPage(); };
   G.pkChLinkDel = function (key) { var b = B(); if (!b || !b.pkChLinks) return; delete b.pkChLinks[key]; SV(); adjPage(); };
-  G.snapF = function (code, el) { var d = curDoc(); if (!d || locked(d)) return; var vd = VD(d); vd.snap = vd.snap || {}; if (!vd.snap[code]) vd.snap[code] = { bank: 'abn', code: code, desc: '', unit: '', price: 0 }; vd.snap[code].price = num(el.value); vd.snap[code].man = 1; SV(); refreshSums(d); docPage(); };
+  G.snapF = function (code, el) { var d = curDoc(); if (!d || locked(d)) return; var vd = VD(d); vd.snap = vd.snap || {}; if (!vd.snap[code]) vd.snap[code] = { bank: svBankOf(code) || 'abn', code: code, desc: '', unit: '', price: 0 }; /* ADDITION 66 */ vd.snap[code].price = num(el.value); vd.snap[code].man = 1; SV(); refreshSums(d); docPage(); };
   /* ADDITION 41 (ادامه): وقتی ستاره‌دار تعریف/ویرایش می‌شود، اسنپِ ردیف‌های ازپیش‌واردشده با همان کد در همهٔ صورت‌وضعیت‌های همین قرارداد (هر سه نسخه) به‌روز می‌شود — فقط قیمتِ صفر/خالی پر می‌شود؛ قیمتِ دستی (snapF) دست نمی‌خورد. از starForm در df-fix10 از طریق window.SV12 صدا می‌شود. */
   G.snapRefreshFor = function (code) {
     code = String(code || '').trim(); if (!code) return 0;
@@ -7107,8 +7142,8 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     if (!isLump(p)) { var unSet = {}; var bb0 = null; try { bb0 = B(); } catch (e) { bb0 = null; }
       /* ADDITION 38 — فصل مرتبطِ هر کد در هر سند (از ردیف‌های همان سند در همهٔ نسخه‌ها)؛ همان منطق pkChFb در chapCalc، ولی به‌ازای هر سند جدا. */
       var linkedByDoc = {};
-      docs.forEach(function (d2) { var s2 = linkedByDoc[d2.id] = {}; function mark2(rows, snp) { (rows || []).forEach(function (r2) { if (r2.code && r2.pkCh) { var c2 = String(r2.code).trim(); s2[pkChNorm38(c2, ((snp || {})[c2] || {}).bank || 'abn')] = 1; } }); } mark2(d2.rows, d2.snap); if (d2.v) { mark2(d2.v.p && d2.v.p.rows, d2.v.p && d2.v.p.snap); mark2(d2.v.m && d2.v.m.rows, d2.v.m && d2.v.m.snap); } });
-      docs.forEach(function (d) { var s2 = linkedByDoc[d.id] || {}; (d.rows || []).forEach(function (r) { if (!r.code || r.pkCh) return; var f = (d.snap || {})[r.code] || {}; var bk = f.bank || 'abn'; if (bk === 'lump' || chOf(bk, r.code) !== '41') return;
+      docs.forEach(function (d2) { var s2 = linkedByDoc[d2.id] = {}; function mark2(rows, snp) { (rows || []).forEach(function (r2) { if (r2.code && r2.pkCh) { var c2 = String(r2.code).trim(); s2[pkChNorm38(c2, svBankOf(c2) || ((snp || {})[c2] || {}).bank || 'abn')] = 1; /* ADDITION 66 */ } }); } mark2(d2.rows, d2.snap); if (d2.v) { mark2(d2.v.p && d2.v.p.rows, d2.v.p && d2.v.p.snap); mark2(d2.v.m && d2.v.m.rows, d2.v.m && d2.v.m.snap); } });
+      docs.forEach(function (d) { var s2 = linkedByDoc[d.id] || {}; (d.rows || []).forEach(function (r) { if (!r.code || r.pkCh) return; var f = (d.snap || {})[r.code] || {}; var bk = svBankOf(r.code) || f.bank || 'abn'; if (bk === 'lump' || chOf(bk, r.code) !== '41') return; /* ADDITION 66 */
         /* پیوند دستی یا جدول پیش‌فرض یا پیوند میان‌نسخه‌ای → فصل مرتبط دارد و هشدار نمی‌خواهد */
         if (pkChLink38(bb0, r.code, bk) || pkChTable38(r.code, bk) || s2[pkChNorm38(r.code, bk)]) return;
         unSet[r.code] = 1; }); });
@@ -7555,7 +7590,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       try {
         var keys = Object.keys(BANKKEY);
         for (var i = 0; i < keys.length && !f; i++) { var arr = (typeof db !== 'undefined' && db.mod && db.mod[BANKKEY[keys[i]]]) || []; for (var j = 0; j < arr.length; j++) if (String(arr[j].code).trim() === code) { f = { bank: keys[i], code: code, desc: arr[j].desc || '', unit: arr[j].unit || '', price: num(arr[j].price) }; break; } }
-        if (!f) { var mb = svMb(); if (mb && mb.stars) { var st = mb.stars.find(function (x) { return String(x.code).trim() === code; }); if (st) f = { bank: 'abn', code: code, desc: st.desc || '', unit: st.unit || '', price: num(st.price) }; } }
+        if (!f) { var mb = svMb(); if (mb && mb.stars) { var st = mb.stars.find(function (x) { return String(x.code).trim() === code; }); if (st) f = { bank: svBankOf(code) || 'abn', code: code, desc: st.desc || '', unit: st.unit || '', price: num(st.price) }; } } /* ADDITION 66 */
       } catch (e2) { f = null; }
     }
     if (f && num(f.price) > 0) return { bank: f.bank, code: code, desc: f.desc || sn.desc || '', unit: f.unit || sn.unit || '', price: f.price };
@@ -7570,7 +7605,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       var sn = snap[code] || {};
       var it = byCode[code];
       /* ADDITION 41: قیمتِ صفر/خالیِ اسنپ (آیتمِ واردشده پیش از تعریف ستاره‌دار) از resolveCode خوانده می‌شود؛ فقط یک‌بار برای هر کد. */
-      if (!it) { sn = svSnapRes(vd, code); it = byCode[code] = { code: code, qty: 0, qtyPk: 0, price: num(sn.price) || 0, desc: sn.desc || '', unit: sn.unit || '', bank: sn.bank || 'abn', star: svIsStar(code), fj: '', secs: {} }; order.push(code); }
+      if (!it) { sn = svSnapRes(vd, code); it = byCode[code] = { code: code, qty: 0, qtyPk: 0, price: num(sn.price) || 0, desc: sn.desc || '', unit: sn.unit || '', bank: (sn.bank === 'lump') ? 'lump' : (svBankOf(code) || sn.bank || 'abn'), star: svIsStar(code), fj: '', secs: {} }; order.push(code); } /* ADDITION 66 */
       var q = partial(r); if (!q) return;
       if (r.pk) it.qtyPk = r6((it.qtyPk || 0) + q); else it.qty = r6((it.qty || 0) + q);
       if (r.sec) it.secs[r.sec] = 1;
@@ -8136,7 +8171,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     var coded = (dd.rows || []).filter(function (r) { return r.code; });
     var codeOrder = []; coded.forEach(function (r) { if (codeOrder.indexOf(r.code) < 0) codeOrder.push(r.code); });
     /* ADDITION 29: سورت اصلی کدها (رشته، فصل، کد) — ریز متره ترتیب خودش را از dd.rows می‌سازد نه از svAgg؛ آیتمِ تغییرکرده سر جای خودش می‌نشیند. */
-    codeOrder.sort(function (a, b) { return svMainCmp(a, b, function (c) { return ((dd.snap || {})[c] || {}).bank || 'abn'; }); });
+    codeOrder.sort(function (a, b) { return svMainCmp(a, b, function (c) { return svBankOf(c) || ((dd.snap || {})[c] || {}).bank || 'abn'; }); }); /* ADDITION 66 */
     var units = [], itemNo = 0;
     var sep = svFaslSep(), curFasl = null; /* چاپ فصل‌ها: جداگانه → صفحهٔ تازه برای هر فصل */
     /* ADDITION 21: بررسی سه‌طرفهٔ ریز متره — نسخه‌ها با همان قاعدهٔ svCalc حل می‌شوند (مشاور خالی → پیمانکار، پیمانکار خالی → کارفرما) و ردیف‌ها بر اساس (کد، pk، ترتیب) هم‌تراز می‌شوند؛ اگر نسخه‌ای ردیف متناظر ندارد مقدارش ۰ است. مقدارها عوض نمی‌شوند — فقط ستون‌های «جمع جزئی» و «جمع کلی» زنجیرهٔ سه‌طرفه با تیک بررسی (فیلترشده با انتخاب دیالوگ) می‌شوند. محدودیت: وقتی نسخه‌ای مقدار کارکرد+پایکار را در یک ردیف می‌نویسد (پیمانکار: ۱۶۱۲٫۳ برای ۱۴۰۷۱۹) ردیف‌هایش با ردیف‌های تفکیک‌شدهٔ کارفرما هم‌تراز نمی‌شوند و زنجیره اختلاف نشان می‌دهد، در حالی که برگه مالی (تجمیعی، با fallback تفکیک پایکار در svAgg) توافق نشان می‌دهد. */
@@ -8157,7 +8192,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     }
     codeOrder.forEach(function (code) {
       var sn = svSnapRes(dd, code); /* ADDITION 41: قیمتِ صفر/خالیِ اسنپ از ستاره‌دار/بانک خوانده می‌شود (ریز متره هم ریالِ درست را نشان می‌دهد). */
-      var bk = sn.bank || 'abn', ch = chOf(bk, code), fkey = bk + '|' + ch;
+      var bk = svBankOf(code) || sn.bank || 'abn', ch = chOf(bk, code), fkey = bk + '|' + ch; /* ADDITION 66 */
       if (fkey !== curFasl) {
         var isFirstF = (curFasl === null);
         curFasl = fkey;
@@ -8579,7 +8614,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     function pkChFbT(code) { return pkChMapT[pkChKeyT(code, snap)] || null; }
     function grp(bank, dest, sg) { var k = bank + '|' + dest + '|' + sg; if (!G[k]) G[k] = { bank: bank, dest: dest, sg: sg, items: {}, order: [], rawC: 0, rawM: 0, rawK: 0 }; return G[k]; }
     (vd.rows || []).forEach(function (r) {
-      if (!r.code) return; var sn = snap[r.code] || {}; var bank = sn.bank || 'abn'; if (bank === 'lump') return;
+      if (!r.code) return; var sn = snap[r.code] || {}; var bank = (sn.bank === 'lump') ? 'lump' : (svBankOf(r.code) || sn.bank || 'abn'); if (bank === 'lump') return; /* ADDITION 66 */
       var ownCh = chOf(bank, r.code), q = partial(r);
       var qM = r.qtyM != null ? r.qtyM : q, qK = r.qtyK != null ? r.qtyK : qM;
       if (!q && !qM && !qK) return;
