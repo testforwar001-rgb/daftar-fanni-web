@@ -3995,6 +3995,8 @@ dialog.mb-d::backdrop{background:rgba(30,25,15,.45)}
 .mb-info{display:flex;gap:.4rem 1.1rem;flex-wrap:wrap;background:#fdfaf3;border:1px solid #e7dcc8;border-radius:10px;padding:.5rem .8rem;font-size:.85rem;color:#6b5b3e}
 .mb-info b{color:#3d2f16}
 .mb-descbox{margin-top:.45rem;background:#fff;border:1px solid #e7dcc8;border-right:4px solid #c9a86a;border-radius:10px;padding:.55rem .8rem;font-size:.9rem;line-height:1.9;min-height:2.6rem}
+/* ADDITION 56 (SV47): برآورد — جعبهٔ شرح آیتم (#estDescBox) هنگام اسکرول ثابت بماند (مریم ۲۰۲۶-۱۲-۰۳: «ردیف مربوط شرح آیتم رو نشون میده وقتی اسکرول میکنم ثابت باشه»). فقط #estDescBox؛ #mbDescBox (متره) دست نخورده. top:57px = زیر نوار بالای چسبان (.top)؛ z-index:4 = بالای سرستون جدول (z:2) و زیر نوار بالا (z:5). */
+#estDescBox{position:sticky;top:57px;z-index:4;box-shadow:0 4px 14px rgba(60,45,20,.14)}
 .mb-entry{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center;background:#eef6e6;border:1px solid #cfe0bd;border-radius:10px;padding:.5rem .6rem;margin:.55rem 0}
 .mb-entry-h{font-size:.85rem;color:#43602a;font-weight:700}
 .mb-entry input[type=text],.mb-entry select{padding:.5rem .55rem;border:1px solid #c4d6ae;border-radius:8px;font:inherit;background:#fff}
@@ -4224,6 +4226,30 @@ table.mb-grid .op-in{min-width:150px}
     d.rows.forEach(function (r) { if (String(r.code || '').trim() === String(code || '').trim() && (r.fj || 'ف') === (fj || 'ف') && (!useSec || (r.sec || '') === (sec || ''))) s += evalRow(r); });
     return s;
   }
+  /* ADDITION 57 (SV48): فیلتر فصلِ رشته‌محور در متره (مریم ۲۰۲۶-۱۲-۰۳: «وقتی فیلتر روی تاسیسات برقی است فصل رو می خوام فیلتر کنم فصول ابنیه است فصول الکتریکال نیست») —
+     با انتخاب رشته، فیلتر فصل فقط فصل‌های همان رشته را می‌دهد و نام فصل هم از نقشهٔ همان رشته خوانده می‌شود، نه از FASL_NAMESِ ابنیه‌محور. */
+  function mbBankShort(v) { return v === 'bk_abn' ? 'abn' : v === 'bk_elec' ? 'elec' : v === 'bk_mech' ? 'mech' : ''; }
+  function mbFaslMapFor(short) {
+    if (short && short !== 'abn' && typeof AN_CX_FASL_BY_BANK !== 'undefined' && AN_CX_FASL_BY_BANK[short]) {
+      return (typeof window !== 'undefined' && window.DF_FASL_FULL) ? window.DF_FASL_FULL(short) : AN_CX_FASL_BY_BANK[short];
+    }
+    return FASL_NAMES;
+  }
+  function mbCodeBank(code) { var s = String(code || '').replace(/\D/g, ''); if (s.length === 8) { if (s.slice(0, 2) === '11') return 'abn'; if (s.slice(0, 2) === '12') return 'mech'; if (s.slice(0, 2) === '13') return 'elec'; } return ''; }
+  function mbFaslsFor(short) {
+    var d = D(); var out = {};
+    var _in = function (code) { return !short || mbCodeBank(code) === short; };
+    if (d) d.rows.forEach(function (r) { if (!_in(r.code)) return; var f = faslOf(r.code); if (f) out[f] = 1; });
+    var _bk = { abn: 'bk_abn', elec: 'bk_elec', mech: 'bk_mech' };
+    Object.keys(BANK_RESH).forEach(function (k) { if (short && _bk[short] !== k) return; ((db.mod || {})[k] || []).forEach(function (r) { var f = faslOf(r.code); if (f) out[f] = 1; }); });
+    return out;
+  }
+  function mbFaslNameFor(short, f) {
+    var m = mbFaslMapFor(short); var n = m[f];
+    if (n == null) n = m[String(f).padStart(2, '0')];
+    if (n == null) n = FASL_NAMES[f];
+    return n || '';
+  }
   function descBoxHTML(r) {
     if (!r || !r.code) return '<span class="muted">ردیفی انتخاب نشده است — روی یک ردیف کلیک کنید تا شرح آیتم اینجا نمایش داده شود.</span>';
     var it = resolveItem(r.code);
@@ -4236,12 +4262,14 @@ table.mb-grid .op-in{min-width:150px}
     try { var c = curContract(); if (c) { con = c.name || ''; var pr = projOf(c.projectId); if (pr) proj = pr.name || ''; } } catch (e) {}
     var resh = r ? (reshteOf(r.code) || 'ابنیه') : 'ابنیه';
     var fasl = r ? faslOf(r.code) : 0;
+    var _faslNm = fasl ? mbFaslNameFor(r ? mbCodeBank(r.code) : '', fasl) : ''; /* ADDITION 57: نام فصل از نقشهٔ رشتهٔ همان ردیف */
+
     return '<div class="mb-info">' +
       '<span>پروژه: <b>' + E(proj || '—') + '</b></span>' +
       '<span>پیمان: <b>' + E(con || '—') + '</b></span>' +
       '<span>رسته: <b>ساختمان</b></span>' +
       '<span>رشته: <b id="mbInfoResh">' + E(resh) + '</b></span>' +
-      '<span>فصل: <b id="mbInfoFasl">' + (fasl ? 'فصل ' + fmtQ(fasl) + (FASL_NAMES[fasl] ? ' — ' + FASL_NAMES[fasl] : '') : '—') + '</b></span>' +
+      '<span>فصل: <b id="mbInfoFasl">' + (fasl ? 'فصل ' + fmtQ(fasl) + (_faslNm ? ' — ' + _faslNm : '') : '—') + '</b></span>' +
       '<span>سازمان برنامه و بودجه</span>' +
       '<span>سال: <b>۱۴۰۴</b></span></div>' +
       '';
@@ -4261,8 +4289,9 @@ table.mb-grid .op-in{min-width:150px}
     var _allIds = {}; d.rows.forEach(function (r) { _allIds[r.id] = 1; });
     Object.keys(MB.sel).forEach(function (id) { if (!_allIds[id]) delete MB.sel[id]; });
     var _allSel = d.rows.length > 0 && d.rows.every(function (r) { return MB.sel[r.id]; });
-    var fasls = {}; d.rows.forEach(function (r) { var f = faslOf(r.code); if (f) fasls[f] = 1; });
-    Object.keys(BANK_RESH).forEach(function (k) { ((db.mod || {})[k] || []).forEach(function (r) { var f = faslOf(r.code); if (f) fasls[f] = 1; }); });
+    /* ADDITION 57 — فیلتر فصل رشته‌محور: فقط فصل‌های رشتهٔ انتخاب‌شده + نام رشته‌محور فصل */
+    var _mbFb = mbBankShort(MB.bankFilter);
+    var fasls = mbFaslsFor(_mbFb);
     var cols = MB.cols;
     var selR = selMetreRow();
     var rowTr = function (r, i) {
@@ -4334,7 +4363,7 @@ table.mb-grid .op-in{min-width:150px}
       '<button class="btn" onclick="MB10.mPick()">انتخاب از فهرست‌بها</button>' +
       '</div>' +
       '<div class="mb-tools">' +
-      '<label>فصل <select onchange="MB10.mSetF(\'fasl\',this.value)"><option value="">همه فصل‌ها</option>' + Object.keys(fasls).sort(function (a, b) { return a - b; }).map(function (f) { return '<option value="' + f + '" ' + (String(MB.fasl) === String(f) ? 'selected' : '') + '>فصل ' + f + (FASL_NAMES[f] ? ': ' + FASL_NAMES[f] : '') + '</option>'; }).join('') + '</select></label>' +
+      '<label>فصل <select onchange="MB10.mSetF(\'fasl\',this.value)"><option value="">همه فصل‌ها</option>' + Object.keys(fasls).sort(function (a, b) { return a - b; }).map(function (f) { var _fn = mbFaslNameFor(_mbFb, f); return '<option value="' + f + '" ' + (String(MB.fasl) === String(f) ? 'selected' : '') + '>فصل ' + f + (_fn ? ': ' + _fn : '') + '</option>'; }).join('') + '</select></label>' +
       '<label>بخش <select onchange="MB10.mSetF(\'sec\',this.value)"><option value="">همه بخش‌ها</option>' + d.sections.map(function (s) { return '<option value="' + s.id + '" ' + (MB.sec === s.id ? 'selected' : '') + '>' + E(s.name) + '</option>'; }).join('') + '</select></label>' +
       '<label>ف/ج <select onchange="MB10.mSetF(\'fj\',this.value)"><option value="">همه</option>' + ['ف', 'ج', '*'].map(function (x) { return '<option ' + (MB.fj === x ? 'selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
       '<label><input type="checkbox" ' + (MB.starOnly ? 'checked' : '') + ' onchange="MB10.mSetF(\'starOnly\',this.checked)"> فقط ستاره‌دارها</label>' +
@@ -5155,7 +5184,14 @@ table.mb-grid .op-in{min-width:150px}
     }).join('');
     box.style.display = 'block';
   };
-  G.mSetBank = function (v) { MB.bankFilter = v || ''; var el = document.getElementById('mbQCode'); if (el && el.value) G.qSug(el); };
+  G.mSetBank = function (v) {
+    MB.bankFilter = v || '';
+    /* ADDITION 57 — تعویض رشته: فصلِ ناموجود در رشتهٔ تازه پاک می‌شود و صفحه از نو رندر می‌شود تا فیلتر فصل رشته‌محور شود؛ کد تایپ‌شده حفظ می‌شود تا پیشنهادها (qSug) برای رشتهٔ تازه تازه شوند */
+    if (MB.fasl) { var _nf = mbFaslsFor(mbBankShort(MB.bankFilter)); if (!_nf[+MB.fasl]) MB.fasl = ''; }
+    var _qv = ''; var _el0 = document.getElementById('mbQCode'); if (_el0) _qv = _el0.value;
+    metrePage();
+    var el = document.getElementById('mbQCode'); if (el) { if (_qv) el.value = _qv; if (el.value) G.qSug(el); }
+  };
   G.qPick = function (code) {
     var el = document.getElementById('mbQCode'); if (el) el.value = code;
     var box = document.getElementById('mbSug'); if (box) box.style.display = 'none';
