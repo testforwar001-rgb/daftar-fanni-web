@@ -848,9 +848,10 @@ function renderAnalysis(){
     <div id="anBody"></div></div>`;
   anTab(_av.tab)}
 function anTab(t){
+  if(!({items:1,fac:1,coef:1})[t])t='items'; /* ADDITION 76 (SV66 — مریم ۱۵:۳۲: «ضرایب» از منوی اصلی پاک شد): تبِ ذخیره‌شدهٔ قدیمی (cxs/cxe) دیگر ماتریس قدیمیِ ضرایب پیمان را باز نمی‌کند؛ به «۱. آنالیز پروژه» برمی‌گردد. فقط همین سه تب معتبرند؛ anRenderCoef (تب «۳. ضرایب پیمان و گرد کردن») دست‌نخورده می‌ماند. */
   _av.tab=t;document.querySelectorAll('.an2 .an-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   const el=document.getElementById('anBody');if(!el)return;
-  const y=window.scrollY;var _anFn=({items:anRenderItems,fac:anRenderFac,coef:anRenderCoef})[t]||anRenderCoef;_anFn(el);window.scrollTo(0,y)}
+  const y=window.scrollY;var _anFn=({items:anRenderItems,fac:anRenderFac,coef:anRenderCoef})[t];_anFn(el);window.scrollTo(0,y)}
 function anPendBanner(){
   if(!_anDraft||!anDraftCount())return '';
   const A0=anAgg(anCompute(null)),A1=anAgg(anCompute(_anDraft));
@@ -4931,7 +4932,7 @@ table.mb-grid .op-in{min-width:150px}
       if (L.some(function (x) { return (x.title || '') + '|ref' === col.key && hits(x); })) { setTop(col, v); return; }
       L.push(newEnt(name, (v == null || v === '' ? 1 : +v), 'کلی', { raste: [], reshte: [], fasl: [], sec: [] }));
     }
-    return { cx: cx, cols: cols, chaps: chaps, chName: chName, prod: prod, setTop: setTop, setCell: setCell, removeCol: removeCol, addCoef: addCoef, onChange: function () { try { save(); } catch (e) {} } };
+    return { kind: 'list', cx: cx, cols: cols, chaps: chaps, chName: chName, prod: prod, setTop: setTop, setCell: setCell, removeCol: removeCol, addCoef: addCoef, onChange: function () { try { save(); } catch (e) {} } };
   }
   /* صفحهٔ ماتریسیِ ضرایب برآورد (مسیر mb:coefMx): همان فرمت ماتریسِ ضرایب پیمان،
      روی فهرستِ d.coefs. فهرستِ قدیمی (coefPage) از «📋 فهرست ضرایب» در دسترس می‌ماند
@@ -5581,6 +5582,9 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
 .sv-tabs{display:flex;gap:.4rem;flex-wrap:wrap;margin:.5rem 0}
 .sv-tabs .btn.on{background:#8a6d1f;color:#fff;border-color:#8a6d1f}
 .sv-gridwrap{overflow:auto;border:1px solid var(--line,#ddd);border-radius:10px;background:#fff;max-width:100%}
+/* ADDITION 76 (SV66): برجسته‌سازی ردیف فصلِ انتخاب‌شده برای اعمال گروهی + سلول‌های انتخاب‌شدهٔ چسباندن (پیش‌تر کلاس svMxSel بی‌استایل بود). */
+#svMxTbl td.svMxSel{background:#dcefe0!important}
+#svMxTbl tr.svMxRowSel td{background:#e8f3e8}
 .sv-pkrow{background:#fdf6e0}
 .sv-pksep td{background:#f3e5bb;font-weight:700;padding:.42rem .6rem;border-top:2px solid #d9b64a;border-bottom:1px solid #d9b64a}
 .sv-partyrow td{background:#f4f8ff;border-bottom:1.5px solid #b9cdf0;padding:.3rem .6rem}
@@ -7896,7 +7900,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       if (list().some(function (x) { return keyOf(x) === col.key && hits(x); })) { setTop(col, v); return; }
       list().push({ id: svMxNid(), name: name, v: (v == null || v === '' ? 1 : +v), side: 'ref', scope: 'all', bank: '', chap: '', its: cx.kinds.slice(), on: true });
     }
-    return { cx: cx, cols: cols, chaps: chaps, chName: chName, prod: prod, setTop: setTop, setCell: setCell, removeCol: removeCol, addCoef: addCoef, onChange: function () { try { SV(); } catch (e) {} } };
+    return { kind: 'doc', doc: d, cx: cx, cols: cols, chaps: chaps, chName: chName, prod: prod, setTop: setTop, setCell: setCell, removeCol: removeCol, addCoef: addCoef, onChange: function () { try { SV(); } catch (e) {} } };
   }
 
   /* نوع ردیف از روی نشان fj: 'ف'→فهرستی، 'ج'→قیمت جدید، '*'→ستاره‌دار، 'فا'→فاکتوری. */
@@ -9669,6 +9673,141 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
   var SV_MX = null;
   var SV_MX_KIND_ORDER = ['list', 'star', 'new', 'inv'];
   var SV_MX_KIND_LABEL = { list: 'عادی / فهرستی', star: 'ستاره‌دار', new: 'قیمت جدید', inv: 'فاکتوری' };
+  /* ---------- ADDITION 76 (SV66 — مریم ۱۵:۳۰–۱۵:۳۲: ورودی بهتر در سلول‌ها + اعمال گروهی روی فصل‌ها + اکسل + حذف «ضرایب» از منوی اصلی) ---------- */
+  /* (۱) منو: مدخل sv:docCoefs از navPatch حذف شد (دستور صریح مریم: «قرار بود همه پاک بشن» — خوانش «برش دار» از ۱۳:۴۷ منسوخ شد)؛ دسترسی فقط از دکمهٔ «🧮 ضرایب» در صفحهٔ سند یا ماتریس برآورد است. anTab: تبِ ذخیره‌شدهٔ قدیمی (cxs/cxe) به «items» برمی‌گردد.
+     (۲) اعمال گروهی: چک‌باکس روی هر ردیف فصل + انتخاب همه؛ انتخاب در S.svMxSel با کلید kind|tab|bank نگه‌داشته می‌شود (با عوض‌شدن تب/رشته خالی می‌شود). مقدار خالی = حذف ضریب از فصل‌های انتخاب‌شده (همان معنای setCell(col,ch,'')). اعمال گروهی/ورود اکسل از setCell/setTop استفاده می‌کنند؛ در فروشگاه برآورد (svMxStoreList) یک ورودیِ فصلی که چند فصل را پوشش می‌دهد، با ویرایش یک فصلش به‌کلی حذف می‌شود (ویژگیِ ازپیش‌موجود SV65، نه فقط تک‌سلولی).
+     (۳) اکسل: یک شیت برای هر تب (کارکرد/پایکار)؛ ستون‌ها: رشته | فصل | شرح فصل | نام ضریب‌ها؛ یک ردیف «همه» برای هر رشته (مقدار سربرگِ همهٔ فصل‌ها). ورود: تطبیق با (رشته، فصل، نام ضریب، تب)؛ فقط خانه‌های پرِ فایل جایگزین می‌شوند؛ نام ضریبِ ناشناخته → ستون تازه ساخته می‌شود (تصمیم SV66: چون خروجی را خودش ویرایش می‌کند و برمی‌گرداند، ستونِ تازه یعنی ضریبِ تازه؛ ردیف/فصلِ ناشناخته رد می‌شود)؛ ارقام فارسی (۱۲۳۴۵۶۷۸۹۰ و ١٢٣٤٥٦٧٨٩) و ٫ پارس می‌شوند. همان کد هر دو فروشگاه (سند و برآورد) را سرو می‌کند.
+     (۴) ورود سلولی: G.mxCell دیگر SV_MX.render() را صدا نمی‌کند — فقط سلولِ ویرایش‌شده و «حاصل‌ضرب» همان ردیف (یا کل ستون برای ردیف «همهٔ فصل‌ها») درجا به‌روز می‌شوند؛ اگر ستون‌ها عوض شوند (ستون حذف/اضافه شود) به رندر کامل برمی‌گردد. Enter = ذخیره و رفتن به سلولِ پایین (Shift+Enter = بالا)؛ Tab طبق عادت مرورگر به راست می‌رود. ارقام فارسی از num() می‌آیند. */
+  var SV_MX_BANK_NAMES = { abn: 'ابنیه', mech: 'تأسیسات مکانیکی', elec: 'تأسیسات برقی' };
+  var SV_MX_BANK_KEYS = { 'ابنیه': 'abn', 'تأسیسات مکانیکی': 'mech', 'تأسیسات برقی': 'elec' };
+  function svMxSelKey(store) { return (store.kind || 'doc') + '|' + (store.cx && store.cx.tab || 'kk') + '|' + (store.cx && store.cx.bank || 'abn'); }
+  function svMxSelGet(store) {
+    var k = svMxSelKey(store);
+    if (!S.svMxSel || S.svMxSel.key !== k) S.svMxSel = { key: k, chs: {} };
+    return S.svMxSel.chs;
+  }
+  function svMxSelSet(store, ch, on) { var s = svMxSelGet(store); if (on) s[ch] = true; else delete s[ch]; }
+  function svMxSelAllSync() {
+    var all = null; try { all = document.getElementById('svMxSelAll'); } catch (e) { all = null; }
+    if (!all || !SV_MX || !SV_MX.store) return;
+    var chaps = SV_MX.store.chaps(SV_MX.store.cx.bank), sel = svMxSelGet(SV_MX.store), n = 0;
+    chaps.forEach(function (c) { if (sel[c]) n++; });
+    all.checked = (chaps.length > 0 && n === chaps.length);
+    try { all.indeterminate = (n > 0 && n < chaps.length); } catch (e) {}
+  }
+  function svMxNumOk(v) {
+    if (v == null || v === '') return null;
+    if (typeof v === 'number') return isFinite(v) ? v : null;
+    var s = String(v).replace(/[۰-۹]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); }).replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/[,٬\s]/g, '').replace(/٫/g, '.').trim();
+    if (!/^-?\d+(\.\d+)?$/.test(s)) return null;
+    var n = Number(s); return isFinite(n) ? n : null;
+  }
+  function svMxXlsxBuild(store) {
+    var savedTab = store.cx.tab, savedBank = store.cx.bank, savedKinds = (store.cx.kinds || []).slice();
+    var sheets = [];
+    ['kk', 'pk'].forEach(function (tab) {
+      store.cx.tab = tab;
+      store.cx.kinds = ['list', 'star', 'new', 'inv'];
+      var cols = store.cols();
+      var aoa = [['رشته', 'فصل', 'شرح فصل'].concat(cols.map(function (c) { return c.name; }))];
+      ['abn', 'mech', 'elec'].forEach(function (bank) {
+        store.cx.bank = bank;
+        var topRow = [SV_MX_BANK_NAMES[bank] || bank, 'همه', 'همهٔ فصل‌ها'];
+        cols.forEach(function (col) { var v = store.prod(col, bank, null); topRow.push(v === 1 ? '' : v); });
+        aoa.push(topRow);
+        store.chaps(bank).forEach(function (ch) {
+          var row = [SV_MX_BANK_NAMES[bank] || bank, ch, store.chName(bank, ch)];
+          cols.forEach(function (col) { var v = store.prod(col, bank, ch); row.push(v === 1 ? '' : v); });
+          aoa.push(row);
+        });
+      });
+      sheets.push({ name: tab === 'kk' ? 'کارکرد' : 'پایکار', aoa: aoa, widths: [18, 10, 40].concat(cols.map(function () { return 14; })) });
+    });
+    store.cx.tab = savedTab; store.cx.bank = savedBank; store.cx.kinds = savedKinds;
+    return sheets;
+  }
+  function svMxXlsxApply(store, data) {
+    var res = { updated: 0, created: 0, skipped: 0 };
+    if (!data || !data.names || !data.sheets) return res;
+    var savedTab = store.cx.tab, savedBank = store.cx.bank, savedKinds = (store.cx.kinds || []).slice();
+    store.cx.kinds = ['list', 'star', 'new', 'inv'];
+    var tabByName = { 'کارکرد': 'kk', 'پایکار': 'pk' };
+    data.names.forEach(function (shName) {
+      var tab = tabByName[shName];
+      if (!tab) { res.skipped++; return; }
+      var rows = data.sheets[shName] || [];
+      if (!rows.length) return;
+      store.cx.tab = tab;
+      var header = rows[0] || [];
+      var colByIdx = {};
+      for (var ci = 3; ci < header.length; ci++) {
+        var nm = String(header[ci] == null ? '' : header[ci]).trim();
+        if (!nm) continue;
+        var col = store.cols().find(function (c) { return c.name === nm; });
+        if (!col) {
+          store.addCoef(nm, 1);
+          res.created++;
+          col = store.cols().find(function (c) { return c.name === nm; });
+        }
+        if (col) colByIdx[ci] = col;
+      }
+      for (var ri = 1; ri < rows.length; ri++) {
+        var row = rows[ri] || [];
+        var bank = SV_MX_BANK_KEYS[String(row[0] == null ? '' : row[0]).trim()] || null;
+        if (!bank) { res.skipped++; continue; }
+        var fRaw = row[1];
+        var isTop = (fRaw != null && String(fRaw).trim() === 'همه');
+        var ch = isTop ? null : svMxPad2(fRaw);
+        if (!isTop && (!ch || store.chaps(bank).indexOf(ch) < 0)) { res.skipped++; continue; }
+        store.cx.bank = bank;
+        for (var cj in colByIdx) {
+          var v = svMxNumOk(row[cj]);
+          if (v == null) continue;
+          var col2 = colByIdx[cj];
+          if (isTop) store.setTop(col2, v); else store.setCell(col2, ch, v);
+          res.updated++;
+        }
+      }
+    });
+    store.cx.tab = savedTab; store.cx.bank = savedBank; store.cx.kinds = savedKinds;
+    return res;
+  }
+  function svMxRefreshAfterCell(el, col, ch) {
+    var tbl = null; try { tbl = document.getElementById('svMxTbl'); } catch (e) { tbl = null; }
+    if (!tbl || !SV_MX || !SV_MX.store) { if (SV_MX && SV_MX.render) SV_MX.render(); return; }
+    var store = SV_MX.store, cx = store.cx, cols = store.cols();
+    var keys = cols.map(function (c) { return c.key; });
+    var domKeys = [];
+    try {
+      var first = tbl.querySelector('tbody tr');
+      if (first) first.querySelectorAll('td[data-col]').forEach(function (td) { domKeys.push(td.dataset.col); });
+    } catch (e) {}
+    if (domKeys.length !== keys.length || keys.some(function (k) { return domKeys.indexOf(k) < 0; })) { SV_MX.render(); return; }
+    function setInput(tr, colKey, chVal) {
+      var inp = null, inps = tr.querySelectorAll('input[data-col]');
+      for (var i = 0; i < inps.length; i++) { if (inps[i].dataset.col === colKey) { inp = inps[i]; break; } }
+      if (!inp) return;
+      var v = store.prod(G.svMxColOf(colKey), cx.bank, chVal);
+      inp.value = (v === 1 ? '' : svMxNumStr(v));
+    }
+    function setProd(tr) {
+      var tch = tr.getAttribute('data-ch'), p = 1;
+      cols.forEach(function (c) { p *= store.prod(c, cx.bank, tch === '' ? null : tch); });
+      var tds = tr.querySelectorAll('td'), last = tds[tds.length - 1], b = last ? last.querySelector('b') : null;
+      if (b) b.textContent = svMxFmt(p);
+    }
+    var rows = tbl.querySelectorAll('tbody tr');
+    if (ch) {
+      var tr = el; while (tr && tr.tagName !== 'TR') tr = tr.parentNode;
+      if (tr) { setInput(tr, col.key, ch); setProd(tr); }
+    } else {
+      for (var i = 0; i < rows.length; i++) {
+        var rch = rows[i].getAttribute('data-ch');
+        setInput(rows[i], col.key, rch === '' ? null : rch);
+        setProd(rows[i]);
+      }
+    }
+  }
   function svMxHTML(store) {
     var cx = store.cx, lk = !!store.locked;
     var cols = store.cols(), chaps = store.chaps(cx.bank);
@@ -9691,36 +9830,60 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       '<button class="btn"' + dis + ' onclick="SV12.mxPaste()">📋 چسباندن</button>' +
       '<button class="btn"' + dis + ' onclick="SV12.mxClearSel()">✕ پاک کردن انتخاب</button>' +
       '<span class="muted" style="font-size:.85rem">روی سلول‌ها کلیک کنید تا انتخاب شوند، بعد مقدار را وارد و «چسباندن» را بزنید.</span></div>';
-    h += '<div class="sv-gridwrap"><table class="mb-grid" id="svMxTbl" style="min-width:0"><thead><tr><th>فصل</th>';
-    cols.forEach(function (col) {
-      h += '<th>' + E(col.name) + (lk ? '' : ' <button class="btn" style="padding:0 .3rem" title="حذف ستون" onclick="SV12.mxDelCol(this)" data-col="' + E(col.key) + '">✕</button>') + '</th>';
-    });
-    h += '<th>حاصل‌ضرب</th></tr></thead><tbody>';
-    h += '<tr><td><b>همهٔ فصل‌ها</b></td>';
-    cols.forEach(function (col) {
-      var v = store.prod(col, cx.bank, null);
-      h += '<td data-col="' + E(col.key) + '" data-ch="" onclick="SV12.mxSel(this)"><input type="text" class="num" value="' + (v === 1 ? '' : E(svMxNumStr(v))) + '" data-col="' + E(col.key) + '" data-ch="" onchange="SV12.mxCell(this)" onclick="event.stopPropagation()"' + dis + '></td>';
-    });
-    var topP = 1; cols.forEach(function (col) { topP *= store.prod(col, cx.bank, null); });
-    h += '<td><b>' + E(svMxFmt(topP)) + '</b></td></tr>';
-    chaps.forEach(function (ch) {
-      h += '<tr><td><b>فصل ' + E(ch) + '</b> ' + E(store.chName(cx.bank, ch)) + '</td>';
-      cols.forEach(function (col) {
-        var v = store.prod(col, cx.bank, ch);
-        h += '<td data-col="' + E(col.key) + '" data-ch="' + E(ch) + '" onclick="SV12.mxSel(this)"><input type="text" class="num" value="' + (v === 1 ? '' : E(svMxNumStr(v))) + '" data-col="' + E(col.key) + '" data-ch="' + E(ch) + '" onchange="SV12.mxCell(this)" onclick="event.stopPropagation()"' + dis + '></td>';
-      });
-      var rp = 1; cols.forEach(function (col) { rp *= store.prod(col, cx.bank, ch); });
-      h += '<td><b>' + E(svMxFmt(rp)) + '</b></td></tr>';
-    });
-    h += '</tbody></table></div>';
+    h += svMxBulkHTML(store, cols, dis);
+    h += '<div class="mb-tools"><button class="btn"' + dis + ' onclick="SV12.mxXlsxExport()">📥 خروجی اکسل</button>' +
+      '<button class="btn"' + dis + ' onclick="SV12.mxXlsxImport()">📤 ورود از اکسل</button>' +
+      '<span class="muted" style="font-size:.85rem">خروجی را در اکسل ویرایش کنید و با «ورود از اکسل» برگردانید؛ فقط خانه‌های پرِ فایل جایگزین می‌شوند.</span></div>';
+    h += svMxTableHTML(store);
     h += '<div class="mb-tools" style="margin-top:.5rem"><label>نام ضریب <input type="text" id="svMxAddName" placeholder="مثلاً ضریب جدید"' + dis + '></label>' +
       '<label>مقدار <input type="text" class="num" id="svMxAddV" placeholder="۱"' + dis + '></label>' +
       '<button class="btn"' + dis + ' onclick="SV12.mxAdd()">＋ افزودن ضریب</button></div>';
     if (!cols.length) h += '<p class="muted">ضریبی نیست؛ از «نقل از ضرایب دیگر» نقل کنید یا از «افزودن ضریب» بسازید.</p>';
     return h;
   }
+  function svMxTableHTML(store) {
+    var cx = store.cx, lk = !!store.locked;
+    var cols = store.cols(), chaps = store.chaps(cx.bank);
+    var dis = lk ? ' disabled' : '';
+    var sel = svMxSelGet(store);
+    var allOn = chaps.length > 0 && chaps.every(function (c) { return !!sel[c]; });
+    var h = '<div class="sv-gridwrap"><table class="mb-grid" id="svMxTbl" style="min-width:0"><thead><tr><th>' + (lk ? 'فصل' : '<input type="checkbox" id="svMxSelAll" title="انتخاب همهٔ فصل‌های این رشته"' + (allOn ? ' checked' : '') + ' onchange="SV12.mxSelAll(this)"> فصل') + '</th>';
+    cols.forEach(function (col) {
+      h += '<th>' + E(col.name) + (lk ? '' : ' <button class="btn" style="padding:0 .3rem" title="حذف ستون" onclick="SV12.mxDelCol(this)" data-col="' + E(col.key) + '">✕</button>') + '</th>';
+    });
+    h += '<th>حاصل‌ضرب</th></tr></thead><tbody>';
+    h += '<tr data-ch=""><td><b>همهٔ فصل‌ها</b></td>';
+    cols.forEach(function (col) {
+      var v = store.prod(col, cx.bank, null);
+      h += '<td data-col="' + E(col.key) + '" data-ch="" onclick="SV12.mxSel(this)"><input type="text" class="num" value="' + (v === 1 ? '' : E(svMxNumStr(v))) + '" data-col="' + E(col.key) + '" data-ch="" onchange="SV12.mxCell(this)" onkeydown="SV12.mxCellKey(event, this)" onclick="event.stopPropagation()"' + dis + '></td>';
+    });
+    var topP = 1; cols.forEach(function (col) { topP *= store.prod(col, cx.bank, null); });
+    h += '<td><b>' + E(svMxFmt(topP)) + '</b></td></tr>';
+    chaps.forEach(function (ch) {
+      var on = !!sel[ch];
+      h += '<tr data-ch="' + E(ch) + '"' + (on ? ' class="svMxRowSel"' : '') + '><td>' + (lk ? '' : '<input type="checkbox" class="svMxRowCk" data-ch="' + E(ch) + '"' + (on ? ' checked' : '') + ' onchange="SV12.mxRowCk(this)"> ') + '<b>فصل ' + E(ch) + '</b> ' + E(store.chName(cx.bank, ch)) + '</td>';
+      cols.forEach(function (col) {
+        var v = store.prod(col, cx.bank, ch);
+        h += '<td data-col="' + E(col.key) + '" data-ch="' + E(ch) + '" onclick="SV12.mxSel(this)"><input type="text" class="num" value="' + (v === 1 ? '' : E(svMxNumStr(v))) + '" data-col="' + E(col.key) + '" data-ch="' + E(ch) + '" onchange="SV12.mxCell(this)" onkeydown="SV12.mxCellKey(event, this)" onclick="event.stopPropagation()"' + dis + '></td>';
+      });
+      var rp = 1; cols.forEach(function (col) { rp *= store.prod(col, cx.bank, ch); });
+      h += '<td><b>' + E(svMxFmt(rp)) + '</b></td></tr>';
+    });
+    h += '</tbody></table></div>';
+    return h;
+  }
+  function svMxBulkHTML(store, cols, dis) {
+    var sel = svMxSelGet(store), n = 0;
+    Object.keys(sel).forEach(function () { n++; });
+    var h = '<div class="mb-tools"><span>اعمال روی فصل‌های انتخاب‌شده:</span>' +
+      '<select id="svMxBulkCol"' + dis + '>' + cols.map(function (c) { return '<option value="' + E(c.key) + '">' + E(c.name) + '</option>'; }).join('') + '</select>' +
+      '<label>مقدار <input type="text" class="num" id="svMxBulkV" placeholder="مقدار"' + dis + '></label>' +
+      '<button class="btn"' + dis + ' onclick="SV12.mxBulk()">اعمال روی فصل‌های انتخاب‌شده</button>' +
+      '<span class="muted" style="font-size:.85rem">' + (n ? fmtQ(n) + ' فصل انتخاب شده است؛' : 'روی ردیف فصل‌ها تیک بزنید؛') + ' مقدار خالی، ضریب را از فصل‌های انتخاب‌شده حذف می‌کند.</span></div>';
+    return h;
+  }
   function svMxRender(store, render) { SV_MX = { store: store, render: render }; return svMxHTML(store); }
-  G.svMxRender = svMxRender;
+  G.svMxRender = svMxRender; G.svMxXlsxBuild = svMxXlsxBuild; G.svMxXlsxApply = svMxXlsxApply; G.svMxSelGet = svMxSelGet; G.svMxSelKey = svMxSelKey; G.svMxNumOk = svMxNumOk; G.svMxTableHTML = svMxTableHTML; G.svMxBulkHTML = svMxBulkHTML;
   G.svMxStoreDoc = svMxStoreDoc;
   G.svMxKind = svMxKind; G.svMxMarksToKinds = svMxMarksToKinds; G.svMxPad2 = svMxPad2; G.svMxNid = svMxNid; G.svMxFmt = svMxFmt; G.svMxNumStr = svMxNumStr; G.svMxFaslMap = svMxFaslMap; G.svMxCur = function () { return SV_MX; };
   G.svMxColOf = function (key) { var p = String(key || '').split('|'); return { key: String(key || ''), name: p[0] || '', side: p[1] || 'ref' }; };
@@ -9742,7 +9905,82 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     var v = String(el.value || '').trim() === '' ? '' : num(el.value);
     if (ch) SV_MX.store.setCell(col, ch, v); else SV_MX.store.setTop(col, v);
     SV_MX.store.onChange();
+    svMxRefreshAfterCell(el, col, ch); /* ADDITION 76 (SV66): دیگر رندر کاملِ صفحه نیست — فقط سلول و «حاصل‌ضرب» درجا به‌روز می‌شوند تا فوکوس نپرد. */
+  };
+  G.mxCellKey = function (ev, el) {
+    if (!ev || (ev.key !== 'Enter' && ev.key !== 'NumpadEnter')) return;
+    if (!SV_MX || !SV_MX.store || SV_MX.store.locked) return;
+    if (ev.preventDefault) ev.preventDefault();
+    G.mxCell(el);
+    var tbl = null; try { tbl = document.getElementById('svMxTbl'); } catch (e) { tbl = null; }
+    if (!tbl) return;
+    var tr = el; while (tr && tr.tagName !== 'TR') tr = tr.parentNode;
+    if (!tr) return;
+    var next = ev.shiftKey ? tr.previousElementSibling : tr.nextElementSibling;
+    if (!next || next.tagName !== 'TR') return;
+    var inps = next.querySelectorAll('input[data-col]');
+    for (var i = 0; i < inps.length; i++) {
+      if (inps[i].dataset.col === el.dataset.col) { inps[i].focus(); try { inps[i].select(); } catch (e) {} return; }
+    }
+  };
+  G.mxRowCk = function (el) {
+    if (!SV_MX || !SV_MX.store) return;
+    svMxSelSet(SV_MX.store, el.dataset.ch, !!el.checked);
+    var tr = el; while (tr && tr.tagName !== 'TR') tr = tr.parentNode;
+    if (tr) { if (el.checked) tr.classList.add('svMxRowSel'); else tr.classList.remove('svMxRowSel'); }
+    svMxSelAllSync();
+  };
+  G.mxSelAll = function (el) {
+    if (!SV_MX || !SV_MX.store) return;
+    var on = !!el.checked, chaps = SV_MX.store.chaps(SV_MX.store.cx.bank);
+    chaps.forEach(function (c) { svMxSelSet(SV_MX.store, c, on); });
+    var tbl = null; try { tbl = document.getElementById('svMxTbl'); } catch (e) { tbl = null; }
+    if (tbl) {
+      tbl.querySelectorAll('input.svMxRowCk').forEach(function (cb) { cb.checked = on; });
+      tbl.querySelectorAll('tr[data-ch]').forEach(function (tr) {
+        var c = tr.getAttribute('data-ch'); if (!c) return;
+        if (on) tr.classList.add('svMxRowSel'); else tr.classList.remove('svMxRowSel');
+      });
+    }
+    svMxSelAllSync();
+  };
+  G.mxBulk = function () { /* ADDITION 76 (SV66): اعمال گروهی — یک ضریب، روی همهٔ فصل‌های تیک‌خوردهٔ تب/رشتهٔ جاری. */
+    if (!SV_MX || !SV_MX.store || SV_MX.store.locked) return;
+    var colEl = null, vEl = null;
+    try { colEl = document.getElementById('svMxBulkCol'); vEl = document.getElementById('svMxBulkV'); } catch (e) {}
+    if (!colEl || !colEl.value) { T('ستونی برای اعمال انتخاب نشده است.', 1); return; }
+    var col = G.svMxColOf(colEl.value);
+    var sel = svMxSelGet(SV_MX.store), chs = Object.keys(sel);
+    if (!chs.length) { T('فصلی انتخاب نشده است؛ روی ردیف فصل‌ها تیک بزنید.', 1); return; }
+    var v = (vEl && String(vEl.value || '').trim() !== '') ? num(vEl.value) : '';
+    chs.forEach(function (ch) { SV_MX.store.setCell(col, ch, v); });
+    SV_MX.store.onChange();
     if (SV_MX.render) SV_MX.render();
+    T(fmtQ(chs.length) + ' فصل، ضریب «' + col.name + '» را گرفت' + (v === '' ? ' (حذف شد)' : ' (' + svMxFmt(v) + ')') + '.');
+  };
+  G.mxXlsxExport = function () {
+    if (!SV_MX || !SV_MX.store) return;
+    var store = SV_MX.store, sheets = svMxXlsxBuild(store), name = 'zarayeb.xlsx';
+    try {
+      if (store.kind === 'doc' && store.doc) name = 'ضرایب-صورت‌وضعیت-' + (store.doc.no || store.doc.id) + '.xlsx';
+      else if (store.kind === 'list') name = 'ضرایب-برآورد.xlsx';
+    } catch (e) {}
+    dl(name, makeXlsx(sheets), XLSX_T);
+    T('خروجی اکسل ضرایب آماده شد.');
+  };
+  G.mxXlsxImport = function () {
+    if (!SV_MX || !SV_MX.store || SV_MX.store.locked) return;
+    var store = SV_MX.store;
+    pickFile('.xlsx', function (f) {
+      var p = null; try { p = f.arrayBuffer(); } catch (e) { p = null; }
+      if (!p || !p.then) { T('خواندن فایل ناموفق بود.', 1); return; }
+      p.then(function (buf) { return readXlsx(buf); }).then(function (data) {
+        var res = svMxXlsxApply(store, data);
+        store.onChange();
+        if (SV_MX.render) SV_MX.render();
+        T('ورود از اکسل: ' + fmtQ(res.updated) + ' سلول به‌روز شد.' + (res.created ? ' ' + fmtQ(res.created) + ' ستون تازه ساخته شد.' : '') + (res.skipped ? ' ' + fmtQ(res.skipped) + ' ردیف/برگ رد شد.' : ''));
+      }).catch(function (e) { T('خواندن فایل اکسل ناموفق بود.', 1); });
+    });
   };
   G.mxSel = function (td) { if (td && td.classList) td.classList.toggle('svMxSel'); };
   G.mxClearSel = function () { document.querySelectorAll('#svMxTbl td.svMxSel').forEach(function (x) { x.classList.remove('svMxSel'); }); };
@@ -9886,7 +10124,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       window.__sv12nav = true;
       ENG_NAV.forEach(function (g) {
         if (g.t === 'داشبورد و ابزارها' && !g.i.some(function (x) { return x[0] === 'sv:dash' || x[0] === 'v14:dash'; })) g.i.splice(1, 0, ['sv:dash', 'داشبورد صورت‌وضعیت ']);
-        if (g.t === 'صورت وضعیت') g.i = [['sv:docs', 'صورت‌وضعیت و صورت‌جلسه'], ['sv:docCoefs', 'ضرایب'], ['chg', 'تغییر مقادیر']]; /* ساماندهی تب‌ها (دستور کاربر): مدخل‌های فیلتری svf:all/emp/sub و هدرهای بخشی که همه به همان صفحهٔ اسناد (sv:docs) می‌رسیدند از منو حذف شدند؛ هر مقصد فقط یک‌بار، با عنوان خود صفحه. مسیریابی کلیدهای قدیمی (v14:docs/demp/demp2/dsub و svf:*) در engGo و df-fix45 دست‌نخورده است تا لینک‌های ذخیره‌شده خطا ندهند. */
+        if (g.t === 'صورت وضعیت') g.i = [['sv:docs', 'صورت‌وضعیت و صورت‌جلسه'], ['chg', 'تغییر مقادیر']]; /* ADDITION 76 (SV66 — مریم ۱۵:۳۲: «قرار بود همه پاک بشن»): مدخل «ضرایب» (sv:docCoefs) از منوی اصلی حذف شد؛ دسترسی فقط از داخل صورت وضعیت (دکمهٔ «🧮 ضرایب» در نوار ابزار صفحهٔ سند) یا برآورد (ماتریس mb:coefMx) است. مسیر sv:docCoefs و ریدایرکت TABS['sv:coefs'] دست‌نخورده می‌مانند تا لینک‌های ذخیره‌شده خطا ندهند. — ساماندهی تب‌ها (دستور کاربر): مدخل‌های فیلتری svf:all/emp/sub و هدرهای بخشی که همه به همان صفحهٔ اسناد (sv:docs) می‌رسیدند از منو حذف شدند؛ هر مقصد فقط یک‌بار، با عنوان خود صفحه. مسیریابی کلیدهای قدیمی (v14:docs/demp/demp2/dsub و svf:*) در engGo و df-fix45 دست‌نخورده است تا لینک‌های ذخیره‌شده خطا ندهند. */
         if (g.t === 'تعدیل') g.i = [['sv:adj', 'تعدیل']]; /* فقط یک ورودی «تعدیل»: چهار مدخل قدیمی (v14:adj «فهرست بهایی»، x:fx «ارز»، x:tg «هدفمندی»، v14:adj2 «سرجمع») که همه به همین صفحه می‌رسیدند از منوی نمایشی حذف شدند؛ مسیریابی کلیدهای قدیمی در engGo دست‌نخورده است تا لینک‌های ذخیره‌شده خطا ندهند. */
         if (g.t === 'صورت جلسات کارگاهی') g.i = g.i.filter(function (x) { return x[0] !== 'v14:dmin' && x[0] !== 'svf:min'; }); /* «صورت‌جلسه احجام» مقصدش همان صفحهٔ اسناد صورت‌وضعیت است (یک موضوع در یک جا)؛ از گروه جلسات حذف شد و از صفحهٔ اسناد، با فیلتر خودش، در دسترس می‌ماند. */
         /* «ساختار شکست» (sv:wbs) دیگر به گروه «متره و برآورد» افزوده نمی‌شود: آن گروه دقیقاً دو مدخل دارد؛ sv:wbs از داخل صفحات در دسترس است و مسیریابی کلیدش دست‌نخورده می‌ماند. */
