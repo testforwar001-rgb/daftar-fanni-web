@@ -2846,7 +2846,7 @@ function fxHdrDraw(){let d=document.getElementById('fxDlg');if(!d){d=document.cr
  const hid=Object.values(C).filter(c=>c.hide);
  const edt=(id,k,ph,val)=>`<div id="${id}" contenteditable="true" spellcheck="false" data-ph="${ph}" onblur="fxVisT('${k}',this.textContent)" style="outline:1px dashed #9bb;min-height:1.5em;padding:2px 8px;font-size:11px">${esc(val)}</div>`;
  const colsH=isF?['sg0','sg1','sg2','sg3'].filter(k=>C[k]&&!C[k].hide):[];
- const foot=isF?`<div class="fxrow" style="display:grid;grid-template-columns:${colsH.map(k=>C[k].w+'fr').join(' ')||'1fr'};border-top:1px solid #333;min-height:${pad}mm;padding:4px 0;gap:0">${colsH.map((k,i)=>`<div style="position:relative;padding:4px 8px;${i?'border-inline-start:1px dashed #bbb;':''}color:${['#000','#b3261e','#2e7d32','#1a4fb5'][+k.slice(2)]}">${ed(k,C[k])}${x(k)}<div style="color:#999;font-weight:400;font-size:10px">نام و امضا</div>${i<colsH.length-1?`<div onpointerdown="fxHdrDrag(event,this,'${k}','${colsH[i+1]}')" title="بکشید تا عرض ستون امضا تغییر کند" style="position:absolute;left:-5px;top:0;bottom:0;width:10px;cursor:col-resize;z-index:3;background:linear-gradient(90deg,transparent 4px,#2a7be4 4px,#2a7be4 6px,transparent 6px)"></div>`:''}</div>`).join('')}</div>`:`<div style="border-top:1px solid #333;padding:6px 8px;color:#777;text-align:center;font-size:10px">پاورقی امضاها در بخش «پاورقی» تنظیم می‌شود</div>`;
+ const foot=isF?`<div class="fxrow" style="display:grid;grid-template-columns:${colsH.map(k=>C[k].w+'fr').join(' ')||'1fr'};border-top:1px solid #333;min-height:${pad}mm;padding:4px 0;gap:0">${colsH.map((k,i)=>`<div style="position:relative;padding:4px 8px;${i?'border-inline-start:1px dashed #bbb;':''}color:${['#000','#b3261e','#000','#1a4fb5'][+k.slice(2)]}">${ed(k,C[k])}${x(k)}<div style="color:#999;font-weight:400;font-size:10px">نام و امضا</div>${i<colsH.length-1?`<div onpointerdown="fxHdrDrag(event,this,'${k}','${colsH[i+1]}')" title="بکشید تا عرض ستون امضا تغییر کند" style="position:absolute;left:-5px;top:0;bottom:0;width:10px;cursor:col-resize;z-index:3;background:linear-gradient(90deg,transparent 4px,#2a7be4 4px,#2a7be4 6px,transparent 6px)"></div>`:''}</div>`).join('')}</div>`:`<div style="border-top:1px solid #333;padding:6px 8px;color:#777;text-align:center;font-size:10px">پاورقی امضاها در بخش «پاورقی» تنظیم می‌شود</div>`;
  const mockTbl=`<div style="border-top:1px solid #333;padding:6px"><div style="border:1px solid #444;background:#eceff1;text-align:center;padding:2px;font-weight:700">ردیف | کد فهرست | شرح | مقدار | …</div><div style="border:1px solid #444;border-top:0;padding:6px;color:#999;text-align:center">— جدول گزارش —</div></div>`;
  d.innerHTML=`<h3>طراح بصری: ${esc(r.title)}</h3><div class="muted" style="font-size:.8rem;line-height:1.9">${isF?'بخش امضاهای پایین هر صفحه':'سربرگ بالای هر صفحه'} دقیقاً به همان شکل چاپی نمایش داده شده است. روی <b>عنوان هر سلول</b> کلیک و تایپ کنید؛ <b>لبهٔ آبی بین سلول‌ها</b> را بکشید تا عرض آن‌ها تغییر کند؛ ✕ سلول را مخفی می‌کند. ${isF?'ارتفاع بخش امضا را با لغزنده تنظیم کنید.':'ارتفاع سلول‌ها را با لغزنده تنظیم کنید.'} (پس از ذخیره، یک‌بار صفحهٔ دفتر فنی را دوباره باز کنید.)</div>
  <div class="row" style="gap:.5rem;flex-wrap:wrap;align-items:end;margin:.5rem 0"><label>نوع فونت<select onchange="FXD.t.ff=this.value;fxHdrDraw()">${FX_FONTS.map(f=>`<option value="${f[0]}" ${t.ff===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select></label><label>اندازهٔ فونت<input value="${esc(t.fs)}" inputmode="numeric" placeholder="۸ تا ۲۰" style="width:80px" onchange="FXD.t.fs=this.value;fxHdrDraw()"></label>
@@ -6096,12 +6096,13 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     return { w: ww, prev: ww ? g.reduce(function (a, x) { return a + W(x) * (x.prevc || 0); }, 0) / ww * 100 : 0, cum: ww ? g.reduce(function (a, x) { return a + W(x) * (x.cum || 0); }, 0) / ww * 100 : 0, amt: g.reduce(function (a, x) { return a + Math.round(x.count * ((d.snap[x.code] || {}).price || 0)); }, 0), cumAmt: g.reduce(function (a, x) { return a + Math.round((x.cum || 0) * 100 * ((d.snap[x.code] || {}).price || 0)); }, 0), prevAmt: g.reduce(function (a, x) { return a + Math.round((x.prevc || 0) * 100 * ((d.snap[x.code] || {}).price || 0)); }, 0) }; }
 
   /* ---------- امضاکنندگان و کسورات انبار ---------- */
-  var SIGN_COL = ['#000', '#b3261e', '#2e7d32', '#1a4fb5'];
+  /* ADDITION 78 (SV68 — مریم ۱۲:۵۵ «فونت رو هم از سبز به مشکی تبدیل کن»): سبز کارفرما → مشکی. پس از حذف فراخوانی‌های signFooterObj این پالت مصرف‌کنندهٔ چاپی ندارد (signFooter مرده است) — تنها نمایش زنده‌اش پیش‌نمایش طراح است که پالت درون‌خطی‌اش هم مشکی شد. */
+  var SIGN_COL = ['#000', '#b3261e', '#000', '#1a4fb5'];
   function SIGN_DEF() { return [{ id: nid('sg'), title: 'پیمانکار', name: '' }, { id: nid('sg'), title: 'مشاور', name: '' }, { id: nid('sg'), title: 'کارفرما', name: '' }, { id: nid('sg'), title: 'بهره‌بردار', name: '' }]; }
   function getSigners(p) { if (!Array.isArray(p.signers) || !p.signers.length) p.signers = SIGN_DEF(); return p.signers; }
   function signFooter(p) { var sg = getSigners(p);
     return '<div style="display:flex;gap:1rem;flex-wrap:wrap;margin-top:2.2rem">' + sg.map(function (x, i) { return '<div style="flex:1;min-width:130px;text-align:center;color:' + SIGN_COL[i % 4] + '"><div style="border-top:1px solid #555;padding-top:.35rem;font-size:.82rem"><b>' + E(x.title) + ':</b>' + (x.name ? '<div>' + E(x.name) + '</div>' : '') + '</div></div>'; }).join('') + '</div>'; }
-  function signFooterObj(sg) { return '<div style="display:flex;gap:1rem;flex-wrap:wrap;margin-top:2.2rem">' + (sg || []).map(function (x, i) { return '<div style="flex:1;min-width:130px;text-align:center;color:' + SIGN_COL[i % 4] + '"><div style="border-top:1px solid #555;padding-top:.35rem;font-size:.82rem"><b>' + E(x.title) + ':</b>' + (x.name ? '<div>' + E(x.name) + '</div>' : '') + '</div></div>'; }).join('') + '</div>'; }
+  function signFooterObj(sg, cols) { var C = cols || SIGN_COL; /* ADDITION 77 (SV67 — مریم ۱۲:۵۵ «فونت رو هم از سبز به مشکی تبدیل کن»): cols رنگ‌ها را بازنویسی می‌کند — گزارشات تعدیل سبز کارفرما را مشکی می‌دهند؛ repSection (چاپ‌های قدیمی صورت وضعیت) پیش‌فرض SIGN_COL را می‌گیرد و دست نمی‌خورد. */ return '<div style="display:flex;gap:1rem;flex-wrap:wrap;margin-top:2.2rem">' + (sg || []).map(function (x, i) { return '<div style="flex:1;min-width:130px;text-align:center;color:' + C[i % 4] + '"><div style="border-top:1px solid #555;padding-top:.35rem;font-size:.82rem"><b>' + E(x.title) + ':</b>' + (x.name ? '<div>' + E(x.name) + '</div>' : '') + '</div></div>'; }).join('') + '</div>'; }
   /* بازسازی خط «کسورات انبار» در روکش مالی از روی whDed (بخش b از whMarks صورت‌یار) + تلاش برای ثبت ارجاع روی تراکنش انبار */
   function whSyncCoef(d) {
     var sum = (d.whDed || []).reduce(function (a, y) { return a + (y.amt || 0); }, 0);
@@ -7751,7 +7752,8 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     var mk = o.sv ? ' data-sv="1"' : '';
     var hd = o.noHeader ? '' : repHeader(p, d, title, sub);
     /* بخش‌های sv*: جای امضا فقط جای‌نگهدار استاندارد .sig است تا df-fix46 دقیقاً یک بلوک امضای استاندارد بگذارد (رفع G2)؛ signFooterObjِ بدون کلاس و بدون متن «امضا» دیده نمی‌شد و df-fix46 یک بلوک دوم می‌چسباند */
-    var sig = o.sv ? '<div class="sig"></div>' : signFooterObj(b && b.signers && b.signers.length ? b.signers : SIGN_DEF());
+    /* ADDITION 78 (SV68 — مریم ۱۲:۵۲): بخش‌های غیر sv هم دیگر signFooterObj نمی‌گیرند — transform() بلوک استاندارد انتهایی را می‌چسباند؛ نشانگر پنهان .df46-sig اضافه نمی‌شود (بلوک انتها را هم می‌بلعد). */
+    var sig = o.sv ? '<div class="sig"></div>' : '';
     return '<section class="' + cls + '" dir="rtl"' + mk + ' style="font-family:inherit;padding:12mm 10mm;page-break-after:always">' + hd + inner + sig + '</section>';
   }
 
@@ -8947,7 +8949,8 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       }).join('') + '</div>';
   }
 
-  var ADJS_CSS = '.adjs{font-family:inherit;font-size:11px;color:#000}.adjs .adjs-head{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;border-bottom:3px double #000;padding:0 2mm 2mm;margin-bottom:3mm;font-size:11px}.adjs .adjs-head strong{text-align:center;font-size:15px}.adjs .adjs-grid{display:grid;grid-template-columns:1fr 1fr;gap:2mm 2.5mm}.adjs .adjs-box{border:1px solid #000;min-width:0}.adjs .adjs-box h3{margin:0;background:#c9c9c9;border-bottom:1px solid #000;text-align:center;padding:1.5mm;font-size:12px}.adjs table{width:100%;border-collapse:collapse;border-spacing:0;border:1px solid #000;table-layout:fixed}.adjs td,.adjs th{border:1px solid #000;padding:1.2mm 1.5mm;line-height:1.55;font-size:10.5px;vertical-align:middle}.adjs th{background:#eee;font-weight:700}.adjs .adjs-no{width:12%;text-align:center;white-space:nowrap}.adjs .adjs-amount{width:29%;text-align:center;white-space:nowrap;color:#16813b;font-weight:700;direction:ltr}.adjs .adjs-total td{background:#c9c9c9;font-weight:700}.adjs .adjs-duration{color:#16813b;font-weight:700}.adjs .adjs-muted{color:#555}.adjs .adjs-wrap{min-height:170mm;display:flex;flex-direction:column}.adjs .adjs-fill{flex:1}';
+  /* ADDITION 77 (SV67 — مریم ۱۲:۵۵ «فونت رو هم از سبز به مشکی تبدیل کن» + «فونت کل مجموعه رو b naznin کن» + «تیتر ها و هدر و فوتر btitr باشه»): در خلاصهٔ تعدیل (جدول ۱، مشترکِ چاپ و گزارش) مبلغ‌ها و مدت‌ها سبز (#16813b) بودند — مشکی شدند؛ متنِ فرم B Nazanin و سربرگ/تیترهای جعبه/سرستون‌ها/امضای پایین B Titr است (فونت‌های سیستمی ویندوز؛ فایلی جاسازی نمی‌شود). */
+  var ADJS_CSS = '.adjs{font-family:inherit;font-size:11px;color:#000}.adjs .adjs-head{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;border-bottom:3px double #000;padding:0 2mm 2mm;margin-bottom:3mm;font-size:11px}.adjs .adjs-head strong{text-align:center;font-size:15px}.adjs .adjs-grid{display:grid;grid-template-columns:1fr 1fr;gap:2mm 2.5mm}.adjs .adjs-box{border:1px solid #000;min-width:0}.adjs .adjs-box h3{margin:0;background:#c9c9c9;border-bottom:1px solid #000;text-align:center;padding:1.5mm;font-size:12px}.adjs table{width:100%;border-collapse:collapse;border-spacing:0;border:1px solid #000;table-layout:fixed}.adjs td,.adjs th{border:1px solid #000;padding:1.2mm 1.5mm;line-height:1.55;font-size:10.5px;vertical-align:middle}.adjs th{background:#eee;font-weight:700}.adjs .adjs-no{width:12%;text-align:center;white-space:nowrap}.adjs .adjs-amount{width:29%;text-align:center;white-space:nowrap;color:#000;font-weight:700;direction:ltr}.adjs .adjs-total td{background:#c9c9c9;font-weight:700}.adjs .adjs-duration{color:#000;font-weight:700}.adjs .adjs-muted{color:#555}.adjs .adjs-wrap{min-height:170mm;display:flex;flex-direction:column}.adjs .adjs-fill{flex:1}.adjs-wrap{font-family:\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif}.adjs .adjs-head,.adjs .adjs-box h3,.adjs th,.adjs .df46-sig{font-family:\'B Titr\',\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif}';
   function adjSummaryPage(p, A, r, b) {
     /* ADDITION 39 — عددها هم راست‌به‌چپ بودند (مریم ۱۲:۲۸): شمارهٔ پیمان، تاریخ‌ها، سال، نسبت مدت و روزها در span چپ‌به‌راست. مبالغ (.adjs-amount) از قبل direction:ltr دارند. */
     function Ls(v) { return '<span dir="ltr" style="unicode-bidi:embed">' + v + '</span>'; }
@@ -8969,9 +8972,16 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       '<tr><td class="adjs-no">۶-۱</td><td colspan="2">مدت پیمان با تمدید: ' + Ls(fmtQ(A.monthsExt == null ? (A.months == null ? p.months : A.months) : A.monthsExt)) + ' ماه</td></tr>' +
       '<tr><td class="adjs-no">۷-۱</td><td colspan="2">دوره مبنای پیمان: سه‌ماهه ' + E(AQ[(A.baseQ || 1) - 1]) + ' سال ' + Ls(fmtQ(A.baseY || '')) + '</td></tr>' +
       '<tr><td class="adjs-no">۸-۱</td><td>تاریخ پیمان: ' + Ls(E(p.contractDate || '')) + '</td><td>تاریخ شروع به کار: ' + Ls(E(A.start || p.start || '')) + '</td></tr>';
+    /* ADDITION 77 (SV67 — مریم ۱۴۰۵/۰۹/۱۳: «تاریخ صورت‌وضعیت قبلی شماره emp ۲»): prev اینجا r.prevDoc است، یعنی سند SV12 قبلی که typeاش کدِ نوع سند است (emp/sub/min)، نه واژهٔ وضعیت تعدیل (موقت/قطعی). نوعِ آیتم تعدیلِ همان سند قبلی را از A.list می‌خوانیم — آیتمی که docIdsاش شامل prev.id است؛ اگر نبود، آیتمِ قبلی در A.list؛ اگر هیچ‌کدام نبود، «موقت». */
+    var prevIt77 = null;
+    if (prev && A && A.list) {
+      for (var pi77 = 0; pi77 < A.list.length; pi77++) { if ((A.list[pi77].docIds || []).indexOf(prev.id) >= 0) prevIt77 = A.list[pi77]; }
+      if (!prevIt77 && r.it) { for (var pj77 = 1; pj77 < A.list.length; pj77++) { if (A.list[pj77].id === r.it.id) { prevIt77 = A.list[pj77 - 1]; break; } } }
+    }
+    var prevType77 = prevIt77 ? (prevIt77.type || 'موقت') : 'موقت';
     var docRows =
       '<tr><td class="adjs-no">۱-۲</td><td colspan="3">تاریخ صورت‌وضعیت فعلی ' + E(r.it.type || 'موقت') + ' شماره ' + Ls(E(r.it.no || '')) + ': <b>' + Ls(E(currentDate)) + '</b></td></tr>' +
-      '<tr><td class="adjs-no">۲-۲</td><td colspan="3">تاریخ صورت‌وضعیت قبلی ' + E(prev ? (prev.type || 'موقت') : '') + (prev ? ' شماره ' + Ls(E(prev.no || '')) : '') + ': <b>' + Ls(E(prevDate)) + '</b></td></tr>' +
+      '<tr><td class="adjs-no">۲-۲</td><td colspan="3">تاریخ صورت‌وضعیت قبلی ' + E(prev ? prevType77 : '') + (prev ? ' شماره ' + Ls(E(prev.no || '')) : '') + ': <b>' + Ls(E(prevDate)) + '</b></td></tr>' +
       '<tr><td class="adjs-no">۳-۲</td><td colspan="3"><b>مدت کارکرد در دوره‌های سه‌ماهه مربوط به صورت‌وضعیت</b></td></tr>' +
       '<tr><td class="adjs-no">۴-۲</td><td colspan="3">مدت کارکرد (کارفرما): <b class="adjs-duration">' + Ls(fmtQ(r.sp ? r.sp.T : 0)) + ' روز</b></td></tr>' +
       periodRows;
@@ -9011,7 +9021,8 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     '.adjr tr.grp-first>td{border-top:2px solid #000}.adjr tr.grp-alt>td{background:#f4f6f7}' +
     DF_PAGE_CSS +
     /* ADDITION 39 — سربرگ و امضا در همهٔ صفحه‌های چاپ تعدیل (مثل صورت وضعیت، ADDITION 8/11): سربرگ در thead و امضا در tfoot تا مرورگر در هر صفحه تکرار کند. */
-    '.adjr tfoot{display:table-footer-group}.adjr tr.uni-rep-h>td,.adjr tr.uni-rep-f>td{border:0!important;padding:0!important;background:none!important;overflow:visible!important}.adjr tr.uni-rep-f .df46-sig{width:100%;margin-top:4mm}.adjr tr.uni-rep-f .df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}.adjr tr.uni-rep-f>td{padding-bottom:8mm!important}';
+    /* ADDITION 77 (SV67 — مریم ۱۲:۵۵): فرم محاسباتِ چاپ (جدول ۳) هم B Nazanin می‌شود؛ سربرگِ thead (عنوان + اطلاعات + سرستون‌ها) و امضای tfoot B Titr. */
+    '.adjr tfoot{display:table-footer-group}.adjr tr.uni-rep-h>td,.adjr tr.uni-rep-f>td{border:0!important;padding:0!important;background:none!important;overflow:visible!important}.adjr tr.uni-rep-f .df46-sig{width:100%;margin-top:4mm}.adjr tr.uni-rep-f .df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}.adjr tr.uni-rep-f>td{padding-bottom:8mm!important}.adjr-frame{font-family:\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif}.adjr thead,.adjr tr.uni-rep-f .df46-sig{font-family:\'B Titr\',\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif}';
   G.adjPrint = function (id, ver) {
     var b = B(); if (!b) return; var p = P(), A = ADJ(); if (!A) return;
     var docs = empDocs(b), results = adjAll(p, docs), r = results.find(function (x) { return x.it.id === id; });
@@ -9073,10 +9084,11 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
         '<tr><th>سال</th><th>سه‌ماهه</th></tr></thead>';
       /* ADDITION 39 — هشدار شاخص ناقص یک‌بار در ابتدای بدنهٔ جدول (نه در سربرگِ تکراری)؛ امضا در tfoot تا در پایین هر صفحه (از جمله صفحهٔ آخر) بنشیند. */
       var missRow = r.miss ? '<tr><td colspan="13" style="color:#b3261e;font-weight:700;text-align:right">⚠ شاخص ' + fmtQ(r.miss) + ' فصل کامل نیست؛ مبلغ آن فصل‌ها در این چاپ ناقص است. از صفحهٔ تعدیل، پنل «شاخص‌های موردنیاز» را کامل کنید.</td></tr>' : '';
+      /* ADDITION 77 (SV67 — مریم ۱۴۰۵/۰۹/۱۳: ستون «مبلغ تعدیل» در چاپ بریده می‌شد — عدد ۱۵رقمی ≈۲۶٫۹mm در ستون ۹٫۵٪ (≈۲۲٫۳mm در قاب چرخیدهٔ ۲۳۵mm) جا نداشت و رقم اول زیر خط قاب گم می‌شد؛ در پیش‌نمایش همان ستون ≈۳۷mm بود): سهم «مبلغ تعدیل» ۹٫۵٪ → ۱۳٪ (≈۳۰٫۵mm در ۲۳۵mm، ≈۳۴٫۵mm در افقی واقعی ۲۶۵mm — عدد ۱۵رقمی + padding جا می‌شود) و همان ۳٫۵ واحد درصد از «نسبت مدت» (۱۱٪ → ۸٫۵٪، محتوایش «۱۰/۱۶۰» کوتاه است) و «فصل ارشد» (۹٪ → ۸٪، متن می‌شکند) گرفته شد؛ جمع colgroup همچنان ۱۰۰٪. */
       return '<section class="page ls an27 adjr" dir="rtl" style="font-family:inherit;padding:7mm;page-break-after:always">' +
         (bi === 0 ? '<style>' + ADJR_CSS + '</style>' : '') +
         '<div class="adjr-frame">' +
-        '<table style="width:100%;border-collapse:collapse"><colgroup><col style="width:4.5%"><col style="width:5.5%"><col style="width:3.5%"><col style="width:9.5%"><col style="width:9.5%"><col style="width:9.5%"><col style="width:11%"><col style="width:9.5%"><col style="width:6.5%"><col style="width:7.5%"><col style="width:5%"><col style="width:9%"><col style="width:9.5%"></colgroup>' + thead + '<tbody>' + missRow + rows + '</tbody><tfoot><tr class="uni-rep-f"><td colspan="13">' + adjSignFooter() + '</td></tr></tfoot></table>' +
+        '<table style="width:100%;border-collapse:collapse"><colgroup><col style="width:4.5%"><col style="width:5.5%"><col style="width:3.5%"><col style="width:9.5%"><col style="width:9.5%"><col style="width:9.5%"><col style="width:8.5%"><col style="width:9.5%"><col style="width:6.5%"><col style="width:7.5%"><col style="width:5%"><col style="width:8%"><col style="width:13%"></colgroup>' + thead + '<tbody>' + missRow + rows + '</tbody><tfoot><tr class="uni-rep-f"><td colspan="13">' + adjSignFooter() + '</td></tr></tfoot></table>' +
         '</div></section>';
     }).join('');
     try { showPreview('<div dir="rtl" style="font-family:inherit">' + secs + '</div>', 'تعدیل'); } catch (e) { T('پیش‌نمایش چاپ آماده نشد.', 1); }
@@ -9089,13 +9101,15 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
      جدول جداگانهٔ بیمه/مالیات وجود ندارد) — آخرین تعریف هر عنوان ملاک و نرخ درصدی روی جمع (کارکرد + تعدیل) اعمال می‌شود؛
      خطوط خودکار کسورات انبار (wh) چون نرخ نیستند و مبلغ واقعی سندند، در این بازاعمال نمی‌آیند. */
   var ADJRPT = ['محاسبات تعدیل', 'خلاصه تعدیل', 'خلاصه تعدیل + کسورات', 'تعدیل هر سه ماهه', 'تطبیق مصالح پایکار', 'جدول تفکیک فصول', 'دوره های صورت وضعیت'];
-  var ADJX_CSS = '.adjx table{width:100%;border-collapse:collapse;font-size:11.5px}.adjx th,.adjx td{border:1px solid #000;padding:3px 5px;line-height:1.45}.adjx th{background:#eee}.adjx tr.sum td{font-weight:700;background:#eef1f2}.adjx tr.grp td{font-weight:700;background:#f7f3ea}.adjx h4{margin:.7rem 0 .3rem;font-size:12.5px}';
-  function adjxSec(p, b, title, sub, inner, ls, first) {
-    return '<section class="page' + (ls ? ' ls' : '') + '" dir="rtl" style="font-family:inherit;padding:10mm;page-break-after:always">' +
+  /* ADDITION 77 (SV67 — مریم ۱۲:۵۵): بخش‌های گزارش تعدیل (محاسبات ۷ستونه، خلاصه، کسورات، سه‌ماهه، دوره‌ها) B Nazanin می‌شوند؛ تیتر (.adjx-t)، زیرعنوان (.adjx-s) و بلوک امضا (.adjx-foot) B Titr. */
+  var ADJX_CSS = '.adjx table{width:100%;border-collapse:collapse;font-size:11.5px}.adjx th,.adjx td{border:1px solid #000;padding:3px 5px;line-height:1.45}.adjx th{background:#eee}.adjx tr.sum td{font-weight:700;background:#eef1f2}.adjx tr.grp td{font-weight:700;background:#f7f3ea}.adjx h4{margin:.7rem 0 .3rem;font-size:12.5px}.adjx{font-family:\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif}.adjx .adjx-t,.adjx .adjx-s,.adjx .adjx-foot{font-family:\'B Titr\',\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif}';
+  function adjxSec(p, b, title, sub, inner, ls, first, xcls) {
+    return '<section class="page' + (ls ? ' ls' : '') + (xcls ? ' ' + xcls : '') + '" dir="rtl" style="font-family:inherit;padding:10mm;page-break-after:always">' +
       (first ? '<style>' + ADJX_CSS + '</style>' : '') +
-      '<div class="adjx"><div style="text-align:center;font-weight:700;font-size:15px">' + E(title) + '</div>' +
-      '<div style="text-align:center;font-size:11.5px;margin:1mm 0 3mm">' + E(sub) + '</div>' + inner +
-      signFooterObj(b.signers && b.signers.length ? b.signers : SIGN_DEF()) + '</div></section>';
+      '<div class="adjx"><div class="adjx-t" style="text-align:center;font-weight:700;font-size:15px">' + E(title) + '</div>' +
+      '<div class="adjx-s" style="text-align:center;font-size:11.5px;margin:1mm 0 3mm">' + E(sub) + '</div>' + inner +
+      /* ADDITION 78 (SV68 — مریم ۱۲:۵۲ «از فرم برشون دار اون امضا های که روی فرم نشسته»): خط‌های وسط صفحه (signFooterObj) از گزارشات تعدیل برداشته شدند — transform() بلوک استاندارد انتهایی (مشکی، طرف‌های تیک‌دار AN20) را می‌چسباند؛ پالت override سبز→مشکیِ ADDITION 77 هم با همین فراخوانی رفت. */
+      '</div></section>';
   }
   function adjxTbl(cols, rowsHtml) { return '<table><thead><tr>' + cols.map(function (c) { return '<th>' + E(c) + '</th>'; }).join('') + '</tr></thead><tbody>' + rowsHtml + '</tbody></table>'; }
   function faslName(ch) { return ADJ_FASL[Number(ch)] ? ' — ' + ADJ_FASL[Number(ch)] : ''; }
@@ -9205,6 +9219,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       return '<tr class="tb-grp"><td colspan="8">' + title + '</td></tr>' + rowsH + totRows;
     }
     var banks = []; groups.forEach(function (g) { if (banks.indexOf(g.bank) < 0) banks.push(g.bank); });
+    /* ADDITION 79 (SV69 — مریم ۱۳:۱۲ «تعدیل معمولا افقی چاپ میشه»): برگه‌های تطبیق هم پیش‌فرض افقی‌اند (۸ ستون — سلول زیاد) + 'ori-l' تا measure() نچرخاندشان؛ انتخاب عمودی در دیالوگ برمی‌داردشان. بخش «ردیف‌های حل‌نشده» (uns) پایین همین تابع هم همین کلاس را می‌گیرد. */
     var out = '', first = firstSec;
     var verLbl = (typeof VERS !== 'undefined' && VERS[ver]) || 'کارفرما';
     var sigHtml = '';
@@ -9216,12 +9231,12 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
         '<div style="display:flex;justify-content:space-between"><span>نام پروژه : ' + E(p.title || '') + '</span><span>نام دستگاه اجرایی : ' + E(p.employer || '') + '</span><span>تاریخ : ' + HL(E(todayJ())) + '</span></div>' +
         '<div style="display:flex;justify-content:space-between"><span>نام پیمانکار: ' + E(p.contractor || '') + '</span><span>نام مهندس مشاور : ' + E(p.consultant || '') + '</span><span></span></div></div>';
       var bodyH = groups.filter(function (g) { return g.bank === bank; }).map(groupRows).join('');
-      out += '<section class="page" data-tatbigh="1" dir="rtl" style="font-family:inherit;padding:10mm;page-break-after:always">' + (first ? '<style>' + ADJX_CSS + TB_CSS + '</style>' : '') + '<div class="adjx">' +
+      out += '<section class="page ls ori-l" data-tatbigh="1" dir="rtl" style="font-family:inherit;padding:10mm;page-break-after:always">' + (first ? '<style>' + ADJX_CSS + TB_CSS + '</style>' : '') + '<div class="adjx">' +
         '<table class="tb"><thead><tr class="uni-rep-h"><td colspan="8">' + hdRep + '</td></tr><tr><th>ردیف</th><th>*</th><th>شماره</th><th>شرح کامل</th><th>واحد</th><th>بهای واحد</th><th>مقدار</th><th>جمع بریال</th></tr></thead><tbody>' + bodyH + '</tbody><tfoot><tr class="uni-rep-f"><td colspan="8">' + sigHtml + '</td></tr></tfoot></table>' +
         '</div></section>';
       first = false;
     });
-    if (uns.length) out += '<section class="page" data-tatbigh="1" dir="rtl" style="font-family:inherit;padding:10mm;page-break-after:always">' + (first ? '<style>' + ADJX_CSS + TB_CSS + '</style>' : '') + '<div class="adjx">' +
+    if (uns.length) out += '<section class="page ls ori-l" data-tatbigh="1" dir="rtl" style="font-family:inherit;padding:10mm;page-break-after:always">' + (first ? '<style>' + ADJX_CSS + TB_CSS + '</style>' : '') + '<div class="adjx">' +
       '<table class="tb"><thead><tr class="uni-rep-h"><td colspan="4"><div class="tb-title">ردیف‌های فصل ۴۱ بدون «فصل مرتبط» — در این برگه نیامده‌اند (فصل مرتبط‌شان را در ریز متره یا در بخش «تطبیق مصالح پایکار» صفحهٔ تعدیل مشخص کنید)</div></td></tr><tr><th>کد آیتم</th><th>شرح</th><th>مقدار</th><th>مبلغ (ریال)</th></tr></thead><tbody>' +
       uns.map(function (u) { return '<tr><td><span dir="ltr" style="unicode-bidi:embed">' + E(u.code) + '</span></td><td>' + descLtr(u.desc || '') + '</td><td><span dir="ltr" style="unicode-bidi:embed">' + fmtQ(u.qty) + '</span></td><td><span dir="ltr" style="unicode-bidi:embed">' + fmtM(u.amt) + '</span></td></tr>'; }).join('') +
       '</tbody><tfoot><tr class="uni-rep-f"><td colspan="4">' + sigHtml + '</td></tr></tfoot></table></div></section>';
@@ -9244,7 +9259,8 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
             '<td>' + (w.adj == null ? '—' : fmtM(w.adj)) + '</td></tr>'; });
         rows += '<tr class="sum"><td>جمع فصل</td><td>' + fmtM(g.sumAmt) + '</td><td colspan="4"></td><td>' + fmtM(g.sumAdj) + '</td></tr>'; });
       rows += '<tr class="sum"><td>جمع کل</td><td>' + fmtM(r.groups.reduce(function (s, g) { return s + g.sumAmt; }, 0)) + '</td><td colspan="4"></td><td>' + fmtM(r.total) + '</td></tr>';
-      return adjxSec(p, b, 'محاسبات تعدیل', sub, adjxTbl(['دورهٔ کارکرد', 'مبلغ کارکرد در دوره (ریال)', 'شاخص مبنا', 'شاخص دوره', 'ضریب تعدیل', 'فصل ارشد', 'مبلغ تعدیل (ریال)'], rows), true, true);
+      /* ADDITION 77 (SV67 — مریم ۱۴۰۵/۰۹/۱۳ ۱۲:۴۹ «محاسبات گزارش با محاسبات قسمت چاپ فرمش یکی نیست» + چاپ تازه 03-02.pdf (۱۲:۴۱): جدول ۷ستونهٔ گزارش روی کاغذ عمودی با جدول چرخیده آمد): فرم محاسباتِ گزارش (۷ ستون) با فرم محاسباتِ چاپ (جدول ۳، ۱۴ ستون، adjr) یکی نیست؛ این بخش با کلاس 'adjcalc' نشانه‌گذاری می‌شود تا measure() آن را هم مثل adjr از چرخش .df47-rot معاف کند و روی کاغذ افقی واقعی چاپ شود. ستون «مبلغ تعدیل» این فرم بریده نمی‌شود (اعداد 03-02.pdf کامل‌اند) پس colgroup آن دست نمی‌خورد. */
+      return adjxSec(p, b, 'محاسبات تعدیل', sub, adjxTbl(['دورهٔ کارکرد', 'مبلغ کارکرد در دوره (ریال)', 'شاخص مبنا', 'شاخص دوره', 'ضریب تعدیل', 'فصل ارشد', 'مبلغ تعدیل (ریال)'], rows), true, true, 'adjcalc');
     }
     if (n === 2 || n === 3) {
       var rows2 = r.groups.map(function (g, i) { return '<tr><td>' + fmtQ(i + 1) + '</td><td>' + E(BN[g.bank] || g.bank) + '</td><td>' + (g.ch === '*' ? 'شاخص رشته‌ای' : 'فصل ' + E(g.ch) + faslName(g.ch)) + '</td><td>' + fmtM(g.diff) + '</td><td>' + fmtM(g.sumAdj) + '</td></tr>'; }).join('') +
@@ -9256,7 +9272,8 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
           '<tr class="sum"><td>تعدیل تجمعی تا این سند</td><td>' + fmtM(r.cum) + '</td></tr>');
       var h3src = Object.keys(r.haul3Src || {}).filter(function (k) { return r.haul3Src[k]; });
       if (h3src.length) inner += '<p style="font-size:10.5px">تفکیک «بخش حمل / سایر» (بند ۷ بخشنامه شاخص نیمه اول ۱۳۹۹): ' + h3src.map(function (k) { var pp = k.split('|'); return 'از ' + (BN[pp[0]] || pp[0]) + ' فصل ' + pp[1] + ' مبلغ ' + fmtM(r.haul3Src[k]) + ' ریال (ردیف‌های مترمکعب‌کیلومتر) با شاخص فصل ۲۸ تعدیل شده است'; }).join('؛ ') + '.</p>';
-      if (n === 2) return adjxSec(p, b, 'خلاصه تعدیل', sub, inner, false, true);
+      /* ADDITION 79 (SV69 — مریم ۱۴۰۵/۰۹/۱۳ ۱۳:۱۲–۱۳:۱۳ «هر دو حالت باید بشه» + «قابلیت انتخاب داشته باشه» + «ولی تعدیل معمولا بدیلی زیاد بودن سل ها به صورت افقی چاپ میشه» + «مثل خلاصه تعدیل»): گزارش‌های تعدیل پیش‌فرض افقی‌اند — مثل خلاصهٔ چاپ (page ls an27 adjs). خلاصهٔ گزارش (#۲)، خلاصه+کسورات (#۳)، سه‌ماهه (#۴) و دوره‌ها (#۷) با ls + نشانگر 'ori-l' ساخته می‌شوند تا measure() نچرخاندشان؛ انتخاب «عمودی» در دیالوگ هر دو را برمی‌دارد و بخش عمودی می‌ماند. #۵ (تطبیق، tatbighForm — ۸ ستون) هم همین‌طور. #۱ از قبل ls + adjcalc است؛ #۶ فرم‌های چاپ‌اند و دست نمی‌خورند. */
+      if (n === 2) return adjxSec(p, b, 'خلاصه تعدیل', sub, inner, true, true, 'ori-l');
       var base = totWork + r.total, dedMap = {}, dedOrder = [];
       (r.sel || []).forEach(function (d) { var vd = vOf(d, r.ver); (vd.coef || []).forEach(function (c) { if (c.wh) return;
         var isDed = (c.amt != null && c.amt !== '' && num(c.amt) < 0) || (c.amt == null || c.amt === '') && c.pct != null && num(c.pct) < 0;
@@ -9275,7 +9292,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
           '<tr><td>جمع کسورات</td><td>' + fmtM(dedTot) + '</td></tr>' +
           '<tr class="sum"><td>خالص قابل پرداخت</td><td>' + fmtM(base + dedTot) + '</td></tr>') +
         '<p style="font-size:10.5px">کسورات از خطوط منفی روکش مالی صورت‌وضعیت‌های منتخب گرفته شده است (آخرین تعریف هر عنوان ملاک است) و نرخ درصدی آن‌ها روی جمع «کارکرد + تعدیل» اعمال شده؛ خطوط خودکار کسورات انبار در این بازاعمال نیامده‌اند. استهلاک پیش‌پرداخت از تعدیل کسر نمی‌شود و از ترکیب کسورات این گزارش کنار گذاشته شده است؛ تضمین حسن انجام کار (۱۰٪ هر پرداخت، ماده ۳۵ شرایط عمومی پیمان) به تعدیل هم تعلق می‌گیرد و در ترکیب بالا منظور شده است.</p>';
-      return adjxSec(p, b, 'خلاصه تعدیل + کسورات', sub, inner3, false, true);
+      return adjxSec(p, b, 'خلاصه تعدیل + کسورات', sub, inner3, true, true, 'ori-l');
     }
     if (n === 4) {
       var byQ = {}, ord = [];
@@ -9286,14 +9303,14 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       var rows4 = ord.map(function (k) { var v = byQ[k]; tA += v.amt; tJ += v.adj;
         return '<tr><td>' + fmtQ(v.y) + '</td><td>' + E(AQ[v.q - 1]) + '</td><td>' + fmtM(v.amt) + '</td><td>' + fmtM(v.adj) + '</td></tr>'; }).join('') +
         '<tr class="sum"><td colspan="2">جمع</td><td>' + fmtM(tA) + '</td><td>' + fmtM(tJ) + '</td></tr>';
-      return adjxSec(p, b, 'تعدیل هر سه ماهه', sub, adjxTbl(['سال', 'سه‌ماهه', 'مبلغ کارکرد دوره (ریال)', 'مبلغ تعدیل دوره (ریال)'], rows4), false, true);
+      return adjxSec(p, b, 'تعدیل هر سه ماهه', sub, adjxTbl(['سال', 'سه‌ماهه', 'مبلغ کارکرد دوره (ریال)', 'مبلغ تعدیل دوره (ریال)'], rows4), true, true, 'ori-l');
     }
     if (n === 5) {
       /* برگهٔ مالی تطبیق پایکار عین فرم نمونه (TATBIGH-SPEC): برای هر صورت‌وضعیت منتخب یک برگهٔ کامل؛
          بخش‌هایش امضای استاندارد نمی‌گیرند و سند جمع کل ندارد */
       var forms = '', fFirst = true;
       (r.sel || []).forEach(function (d) { var f = tatbighForm(vOf(d, r.ver), d, p, A, b, fFirst, r.ver); if (f) { forms += f; fFirst = false; } });
-      if (!forms) return adjxSec(p, b, 'تطبیق مصالح پایکار', sub, '<p>در صورت‌وضعیت‌های منتخب ردیفی برای این برگه نیست.</p>', false, true);
+      if (!forms) return adjxSec(p, b, 'تطبیق مصالح پایکار', sub, '<p>در صورت‌وضعیت‌های منتخب ردیفی برای این برگه نیست.</p>', true, true, 'ori-l');
       return forms;
     }
     if (n === 7) {
@@ -9303,7 +9320,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
         var prevD = i > 0 ? docs[i - 1] : null;
         var fromD = d.from || (prevD ? addDay(prevD.date, 1) : (A.start || ''));
         return '<tr><td>' + fmtQ(i + 1) + '</td><td>' + E(d.no || '') + '</td><td>' + E(d.status || '') + '</td><td>' + E(fromD || '') + '</td><td>' + E(d.date || '') + '</td><td>' + fmtM(nd.net) + '</td><td>' + fmtM(run) + '</td><td>' + (selIds[d.id] ? '✓ داخل این تعدیل' : '—') + '</td></tr>'; }).join('');
-      return adjxSec(p, b, 'دوره های صورت وضعیت', sub, adjxTbl(['ردیف', 'شمارهٔ صورت‌وضعیت', 'وضعیت', 'از تاریخ', 'تا تاریخ', 'مبلغ کارکرد دوره (ریال)', 'مبلغ تجمعی (ریال)', 'در این تعدیل'], rows7), false, true);
+      return adjxSec(p, b, 'دوره های صورت وضعیت', sub, adjxTbl(['ردیف', 'شمارهٔ صورت‌وضعیت', 'وضعیت', 'از تاریخ', 'تا تاریخ', 'مبلغ کارکرد دوره (ریال)', 'مبلغ تجمعی (ریال)', 'در این تعدیل'], rows7), true, true, 'ori-l');
     }
     return '';
   }
@@ -14418,8 +14435,25 @@ input,select,textarea{max-width:100%}
   window.AN43 = W;
   function applyOri(html, mode) {
     if (!html || mode === 'auto') return html;
-    if (mode === 'l') return html.replace(/class="page( an27)?"/g, 'class="page ls$1"');
-    return html.replace(/class="page ls( an27)?"/g, 'class="page$1"');
+    /* ADDITION 77 (SV67 — مریم ۱۴۰۵/۰۹/۱۳: انتخاب جهت در «گزارشات تعدیل» هیچ‌کاری نمی‌کرد): regexهای قدیمی فقط class="page" / "page an27" / "page ls" / "page ls an27"ِ دقیق را می‌شناختند؛ بخش‌های تعدیل class="page ls an27 adjs" / "… adjr" هستند و هیچ‌کدام match نمی‌شد — applyOri برای تعدیل همیشه HTML را دست‌نخورده برمی‌گرداند. حالا لیست کلاس پارس می‌شود و 'ls' روی هر section.page جابه‌جا می‌شود؛ فقط شکل‌هایی که بعد از page فقط ls/an27/adjs/adjr دارند (پس t5p و an26p6 — که عمودیِ صریح‌اند — دست نمی‌خورند). کلاس 'adjcalc' (محاسبات گزارش، ۷ ستون) هم در فهرست است. روی شکل‌های قدیمی رفتار عین قبل است. */
+    /* ADDITION 79 (SV69 — مریم ۱۳:۱۲ «هر دو حالت باید بشه» + «قابلیت انتخاب داشته باشه»): نشانگر 'ori-l' (بخشِ افقیِ مشخص‌شده — پیش‌فرض گزارش‌های تعدیل) در فهرست مجاز است تا applyOri بخش‌های حامل آن را رد نکند؛ انتخاب «عمودی» هم 'ls' و هم 'ori-l' را برمی‌دارد تا بخش کاملاً عمودی شود و عمودی بماند. انتخاب «افقی» 'ori-l' اضافه نمی‌کند — نشانگر فقط در ساخت گذاشته می‌شود (adjRepFrag/tatbighForm)؛ برای بخش‌های قدیمیِ بدون نشانگر رفتار عین قبل است (D2/D4/D9/D11) و تلهٔ افقیِ دیالوگ برای SV41/AN23 دست نمی‌خورد (تصمیم جداگانه). */
+    return html.replace(/class="([^"]*)"/g, function (m, cls) {
+      var parts = cls.split(/\s+/);
+      if (parts[0] !== 'page') return m;
+      for (var j = 1; j < parts.length; j++) { if (parts[j] !== 'ori-l' && ['ls', 'an27', 'adjs', 'adjr', 'adjcalc'].indexOf(parts[j]) === -1) return m; }
+      var ix = parts.indexOf('ls');
+      if (mode === 'l') {
+        if (ix === -1) parts.splice(1, 0, 'ls');
+        else return m;
+      } else if (mode === 'p') {
+        var ch79 = false;
+        if (ix !== -1) { parts.splice(ix, 1); ch79 = true; }
+        var io79 = parts.indexOf('ori-l');
+        if (io79 !== -1) { parts.splice(io79, 1); ch79 = true; }
+        if (!ch79) return m;
+      } else return m;
+      return 'class="' + parts.join(' ') + '"';
+    });
   }
   W.applyOri = applyOri;
   function oriRow(name, cur) {
@@ -14876,7 +14910,11 @@ input,select,textarea{max-width:100%}
     clone(1085, function (cd) {
       cd.querySelectorAll('section.page.ls:not(.t5p)').forEach(function (sec, i) {
         if (!sec.offsetHeight) return;
-        if (sec.offsetHeight <= 642) { res.rot.push(i); res.flexL.push(i); }
+        /* ADDITION 77 (SV67 — مریم ۱۴۰۵/۰۹/۱۳ «توی پیشنمایش افقی هست ولی توی چاپ عمودی میشه» + «نچرخیدن کاغذ هست در هنگام چاپ» + ۱۲:۴۷ «قسمت چاپ در تعدیل 2 فرم دارد که یکیش محاسبات هست یکیش هم خلاصه تعدیل»): چاپ تعدیل دو فرم جدا دارد — خلاصه تعدیل (جدول ۱، adjs) که از قبل افقیِ واقعی است و جا می‌شود و دست نمی‌خورد (min-height:170mm روی .adjs-wrap به‌علاوهٔ padding بخش ≈۶۹۵px است، پس هرگز به آستانهٔ ۶۴۲px نمی‌رسد و عملاً هم هیچ‌وقت نمی‌چرخید)، و محاسبات (جدول ۳، adjr) که کوتاه است و measure() تا امروز فقط از روی ارتفاع (≤۶۴۲px) آن را می‌چرخاند؛ صفحهٔ ۲ PDF عمودی با محتوای چرخیده می‌آمد و ستون «مبلغ تعدیل» بریده می‌شد. فقط فرم محاسبات از چرخش معاف می‌شود تا مثل پیش‌نمایش روی کاغذ افقی (page:ls) چاپ شود و هرگز در قاب چرخیدهٔ .df47-rot روی کاغذ عمودی نیفتد. ریسک ثبت‌شده (ADDITION 14): چاپگرهایی که @page نام‌دار را نادیده می‌گیرند (Microsoft Print to PDF) این صفحات را عمودیِ نچرخیده چاپ می‌کنند؛ مسیر واقعی مریم Chrome ← Save as PDF است که @page نام‌دار را رعایت می‌کند (صفحهٔ ۱ همان PDF افقی است) و چاپ باید با پیش‌نمایش برابر باشد، پس افقی واقعی انتخاب شد. */
+        /* ADDITION 77 — ادامه (مریم ۱۲:۴۹ + 03-02.pdf): فرم محاسباتِ گزارش (۷ ستون، adjcalc) هم از چرخش معاف است؛ خلاصهٔ گزارش بدون ls است و هرگز در فهرست چرخش measure() نیست. */
+        /* ADDITION 79 (SV69 — مریم ۱۴۰۵/۰۹/۱۳ ۱۳:۱۲–۱۳:۱۳ «هر دو حالت باید بشه» + «قابلیت انتخاب داشته باشه» + «تعدیل معمولا بدیلی زیاد بودن سل ها به صورت افقی چاپ میشه» + «مثل خلاصه تعدیل»): بخش‌های گزارش تعدیل پیش‌فرض افقی‌اند و نشانگر 'ori-l' (افقیِ مشخص‌شده) را می‌گیرند — مثل adjr/adjcalc هرگز در .df47-rot نمی‌چرخند و صفحهٔ افقیِ واقعی (page:ls) می‌گیرند. 'ori-l' نشانگرِ ساخت است (در adjRepFrag/tatbighForm گذاشته می‌شود)، نه کلاس CSS — هیچ قاعدهٔ ظاهری ندارد؛ شاخهٔ fitL برای data-sv دست نمی‌خورد (خارج از محدوده). */
+        var noRot = sec.classList.contains('adjr') || sec.classList.contains('adjcalc') || sec.classList.contains('ori-l');
+        if (sec.offsetHeight <= 642) { if (!noRot) res.rot.push(i); res.flexL.push(i); }
         /* an official form (برگه مالی…) that overflows its page by a modest
            amount is one page by design — shrink it slightly to fit instead
            of spilling its totals/signatures onto a second sheet */
