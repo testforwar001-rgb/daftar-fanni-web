@@ -524,7 +524,8 @@ function lumpRefresh(d){const ar=pn((d.querySelector('[data-k="area"]')||{}).val
  L.rows.forEach((r,i)=>{const pc=pn(r.pct),rt=pn(r.rate),c0=d.querySelector(`[data-lc="lumpRows:${i}:0"]`),c1=d.querySelector(`[data-lc="lumpRows:${i}:1"]`);
   if(c0)c0.textContent=ar&&pc&&(basis==='area'||rt)?fa(Math.round(r.q*100)/100):'';if(c1)c1.textContent=ar&&pc&&rt?faR(r.a):''});
  const f=d.querySelector('[data-foot="lumpRows"]');
- if(f)f.innerHTML=`<b>جمع درصد: ${fa(Math.round(sp*1e6)/1e6)}٪</b>${Math.abs(sp-100)>1e-6?' <span class="bad">(باید ۱۰۰ شود)</span>':' ✓'} &nbsp;·&nbsp; <b>مبلغ کل: ${faR(am)} ریال</b> &nbsp;·&nbsp; <b>نرخ میانگین وزنی: ${ar?fa(Math.round(am/ar*100)/100):'—'} ریال بر ${esc(un)}</b>`;
+ /* ADDITION 80 (SV70): پله‌ای → نرخ هر پله جدا؛ تک‌پله‌ای → همان میانگین وزنی قبلی */
+ if(f)f.innerHTML=`<b>جمع درصد: ${fa(Math.round(sp*1e6)/1e6)}٪</b>${Math.abs(sp-100)>1e-6?' <span class="bad">(باید ۱۰۰ شود)</span>':' ✓'} &nbsp;·&nbsp; <b>مبلغ کل: ${faR(am)} ریال</b> &nbsp;·&nbsp; <b>${R.length>1?'نرخ پله‌ها: '+L.rows.map(function(r){return esc(r.desc||'پله')+' '+faR(pn(r.rate))}).join(' · ')+' ریال':'نرخ میانگین وزنی: '+(ar?fa(Math.round(am/ar*100)/100):'—')+' ریال بر '+esc(un)}</b>`;
  const ps=P.filter(r=>r.kind!=='محوطه').reduce((s,r)=>s+pn(r.area),0),pf=d.querySelector('[data-foot="lumpParts"]');
  if(pf)pf.innerHTML=P.length?`<b>جمع تفکیک: ${fa(ps)}</b> از ${fa(ar)} ${esc(un)}${Math.abs(ps-ar)>0.005?` <span class="bad">(مغایرت ${fa(Math.round((ar-ps)*100)/100)})</span>`:' ✓'}`:''}
 function metricRefresh(d){const m=d.querySelector('[data-k="_mx"]');if(!m)return;m.readOnly=true;const a=pn((d.querySelector('[data-k="area"]')||{}).value)*pn((d.querySelector('[data-k="unitRate"]')||{}).value);m.value=a?faR(Math.round(a)):''}
@@ -543,7 +544,8 @@ const CSPEC=[
  {k:'area',l:'متراژ کل / مبنا',t:'num',attr:'data-ar="1"',onInput:(d,t)=>{lumpRefresh(d);metricRefresh(d)}},
  {k:'areaUnit',l:'واحد محاسبه',t:'select',o:LUMP_UNITS,attr:'data-ar="1"',onInput:lumpRefresh},{k:'pctBasis',l:'مبنای درصدها در جدول نرخ‌ها',t:'select',o:[['area','درصد از متراژ'],['amount','درصد از مبلغ']],attr:'data-lump="1"',onInput:(d,t)=>{if(t.dataset.k==='pctBasis')lumpRefresh(d)}},{k:'unitRate',l:'نرخ هر واحد (ریال)',t:'num',money:1,attr:'data-metric="1"',onInput:(d,t)=>metricRefresh(d)},{k:'_mx',l:'مبلغ محاسبه‌شده‌ی پیمان (ریال)',attr:'data-metric="1"'},
  {k:'lumpParts',l:'تفکیک متراژ بر اساس بلوک، ساختمان، طبقه یا بخش اجرایی (اختیاری؛ جمع بخش‌ها — به‌جز «محوطه» — باید برابر متراژ کل باشد؛ متراژ محوطه اختیاری است)',t:'rows',add:'بخش جدید',attr:'data-lump="1"',cols:[{k:'kind',l:'نوع',t:'select',o:PART_KINDS,w:'120px'},{k:'name',l:'نام (مثلاً بلوک A / طبقه ۳)',w:'200px'},{k:'area',l:'متراژ',t:'num',w:'110px'}],refresh:lumpRefresh,blank:()=>({kind:'بلوک'})},
- {k:'lumpRows',l:'جدول نرخ‌ها — هر ردیف: شرح، درصد سهم، نرخ واحد (مقدار و مبلغ خودکار محاسبه می‌شود)',t:'rows',add:'ردیف نرخ',attr:'data-lump="1"',cols:[{k:'desc',l:'شرح',w:'170px'},{k:'pct',l:'درصد سهم',t:'num',w:'90px'},{k:'rate',l:'نرخ واحد (ریال)',t:'num',w:'120px'}],calcHead:['مقدار','مبلغ (ریال)'],refresh:lumpRefresh,
+ /* ADDITION 80 (SV70 — مریم ۱۴۰۵/۰۹/۱۴: مبنای شاخص هر پله (سال + سه‌ماهه) در تعریف پیمان، کنار نرخ هر پله؛ خالی = مبنای تنظیمات تعدیل) */
+ {k:'lumpRows',l:'جدول نرخ‌ها — هر ردیف: شرح، درصد سهم، نرخ واحد، سال و سه‌ماههٔ مبنا (مقدار و مبلغ خودکار محاسبه می‌شود)',t:'rows',add:'ردیف نرخ',attr:'data-lump="1"',cols:[{k:'desc',l:'شرح',w:'170px'},{k:'pct',l:'درصد سهم',t:'num',w:'90px'},{k:'rate',l:'نرخ واحد (ریال)',t:'num',w:'120px'},{k:'baseY',l:'سال مبنا',t:'num',w:'80px'},{k:'baseQ',l:'سه‌ماههٔ مبنا',t:'select',o:['','1','2','3','4'],w:'95px'}],calcHead:['مقدار','مبلغ (ریال)'],refresh:lumpRefresh,
   blank:d=>{const s=(d._rows.lumpRows||[]).reduce((a,r)=>a+pn(r.pct),0);return{desc:'',pct:s<100?Math.round((100-s)*1e6)/1e6:'',rate:''}}},
  {k:'mixRows',l:'اجزای پیمان ترکیبی — هر جزء: شرح، روش، (مقدار × نرخ) یا مبلغ مقطوع',t:'rows',add:'جزء جدید',attr:'data-comb="1"',cols:[{k:'desc',l:'شرح',w:'170px'},{k:'method',l:'روش',t:'select',o:MIX_M,w:'110px'},{k:'qty',l:'مقدار',t:'num',w:'90px'},{k:'rate',l:'نرخ',t:'num',w:'110px'},{k:'lump',l:'مبلغ مقطوع/فهرستی',t:'num',w:'130px'}],calcHead:['مبلغ (ریال)'],refresh:d=>mixRefresh(d),blank:()=>({method:'مقطوع'})},
  {sec:'کسورات قرارداد'},{k:'deductions',l:'کسورات (بیمه، مالیات، حسن انجام کار، استهلاک پیش‌پرداخت …) — درصد یا مبلغ ثابت؛ درصد از مبلغ به‌روز پیمان محاسبه می‌شود',t:'rows',add:'کسر جدید',cols:[{k:'title',l:'عنوان',w:'190px'},{k:'type',l:'نوع',t:'select',o:['درصد','مبلغ ثابت'],w:'110px'},{k:'value',l:'مقدار',t:'num',w:'110px'}],blank:()=>({type:'درصد'})},
@@ -573,12 +575,13 @@ function contractForm(id,pid){const c0=id?db.contracts.find(x=>x.id===id):null;i
   if(same.some(x=>normTxt(x.name)===normTxt(o.name)))return'در این پروژه پیمانی با همین موضوع ثبت شده است.';
   const KEEP=['pricingRows','pricing','wavgRate','lumpParts','mixRows'];
   if(o.kind==='lump'){const ar=pn(o.area),R=o.lumpRows||[];if(!(ar>0))return'برای پیمان سرجمع، متراژ کل را وارد کنید.';if(!R.length)return'حداقل یک ردیف نرخ لازم است.';
-   let sum=0;for(const r of R){const pc=pn(r.pct),rt=pn(r.rate);if(!(pc>0)||!(rt>0))return'درصد سهم و نرخ واحد همه‌ی ردیف‌های جدول نرخ‌ها را وارد کنید.';sum+=pc}
+   let sum=0;for(const r of R){const pc=pn(r.pct),rt=pn(r.rate);if(!(pc>0)||!(rt>0))return'درصد سهم و نرخ واحد همه‌ی ردیف‌های جدول نرخ‌ها را وارد کنید.';if(r.baseY!==''&&r.baseY!=null&&!(pn(r.baseY)>=1300&&pn(r.baseY)<=1500))return'سال مبنای پلهٔ «'+(r.desc||'')+'» باید یک سال معتبر باشد (مثلاً ۱۴۰۴).';if(r.baseQ!==''&&r.baseQ!=null&&!([1,2,3,4].indexOf(+r.baseQ)>=0))return'سه‌ماههٔ مبنای پلهٔ «'+(r.desc||'')+'» باید ۱ تا ۴ باشد.';sum+=pc}
    if(Math.abs(sum-100)>1e-6)return'جمع درصد سهم باید ۱۰۰ شود (اکنون '+fa(Math.round(sum*1e6)/1e6)+').';
    const P=o.lumpParts||[];if(P.length){const ps=P.filter(r=>r.kind!=='محوطه').reduce((s,r)=>s+pn(r.area),0);if(Math.abs(ps-ar)>0.005)return'جمع متراژ تفکیک‌شده ('+fa(ps)+') با متراژ کل ('+fa(ar)+') برابر نیست.'}
    const L=lumpCalc(ar,R,o.pctBasis);if(!(L.am>0))return'مبلغ پیمان محاسبه نشد؛ نرخ‌ها را کنترل کنید.';
-   o.pricingRows=L.rows.map(r=>({desc:r.desc||'',pct:pn(r.pct),rate:pn(r.rate),q:Math.round(r.q*1e6)/1e6,a:Math.round(r.a)}));
-   o.pricing=L.rows.map(r=>(ar?Math.round(r.q/ar*1e8)/1e6:0)+'|'+pn(r.rate)).join('\n');o.amount=Math.round(L.am);o.wavgRate=L.am/ar;o.area=ar;delete o.mixRows;delete o.unitRate}
+   /* ADDITION 80 (SV70): مبنای هر پله (سال/سه‌ماهه) همراه ردیف نرخ ذخیره می‌شود؛ در رشتهٔ pricing ستون‌های ۳ و ۴ هستند */
+   o.pricingRows=L.rows.map(r=>({desc:r.desc||'',pct:pn(r.pct),rate:pn(r.rate),q:Math.round(r.q*1e6)/1e6,a:Math.round(r.a),baseY:(r.baseY===''||r.baseY==null)?null:Math.round(pn(r.baseY)),baseQ:(r.baseQ===''||r.baseQ==null)?null:+r.baseQ}));
+   o.pricing=L.rows.map(r=>(ar?Math.round(r.q/ar*1e8)/1e6:0)+'|'+pn(r.rate)+'|'+(r.baseY==null||r.baseY===''?'':Math.round(pn(r.baseY)))+'|'+(r.baseQ==null||r.baseQ===''?'':+r.baseQ)).join('\n');o.amount=Math.round(L.am);o.wavgRate=L.am/ar;o.area=ar;delete o.mixRows;delete o.unitRate}
   else if(o.kind==='metric'){const ar=pn(o.area),ur=pn(o.unitRate);if(!(ar>0))return'متراژ مبنای پیمان مترمربعی را وارد کنید.';if(!(ur>0))return'نرخ هر واحد را وارد کنید.';o.amount=Math.round(ar*ur);o.area=ar;o.unitRate=ur;delete o.lumpParts;delete o.pricingRows;delete o.pricing;delete o.wavgRate;delete o.mixRows}
   else if(o.kind==='combined'){const M=o.mixRows||[];if(!M.length)return'برای پیمان ترکیبی حداقل یک جزء ثبت کنید.';for(const r of M){if(r.method==='مترمربعی'){if(!(pn(r.qty)>0)||!(pn(r.rate)>0))return'برای جزء مترمربعی، مقدار و نرخ را وارد کنید.'}else if(!(pn(r.lump)>0))return'برای هر جزء «مبلغ مقطوع/فهرستی» را وارد کنید.'}
    o.amount=Math.round(M.reduce((s,r)=>s+mixAmt(r),0));delete o.area;delete o.areaUnit;delete o.lumpParts;delete o.pricingRows;delete o.pricing;delete o.wavgRate;delete o.unitRate}
@@ -647,7 +650,8 @@ function xlNewWorks(){const c=db.contracts.find(x=>x.id===view.cid),L=nwOf(c.id)
  dl('کارهای-جدید.xlsx',makeXlsx([{name:'کارهای جدید',aoa,widths:[36,12,12,14,16,18,16,14,28,16,28]}]),XLSX_T);toast('فایل Excel آماده شد.')}
 function printContract(id){const c=db.contracts.find(x=>x.id===id),t=cTotals(c),dos=projOf(c.projectId)||{},ar=pn(c.area),R=c.pricingRows||[];
  let b=kvBox([['پروژه',dos.name],['نوع قرارداد',kindName(c)],['شماره قرارداد',c.contractNo],['موضوع',c.name],['کارفرما',c.employer],['پیمانکار',c.contractor],['مشاور',c.consultant],['تاریخ عقد',c.contractDate],['شروع',c.start],['پایان',c.end],['مدت (ماه)',t.months||''],['مبلغ اولیه (ریال)',faR(t.init)],['کارهای جدید تأییدشده',faR(t.ok)],['الحاقیه‌ها',faR(t.add)],['مبلغ به‌روز (ریال)',faR(t.upd)]]);
- if(c.kind==='lump'&&R.length)b+='<h4>جدول نرخ‌های سرجمع (متراژ کل '+fa(ar)+' '+esc(c.areaUnit||'مترمربع')+' — نرخ میانگین وزنی '+fa(c.wavgRate)+' ریال)</h4>'+ptab(R,[['desc','شرح'],['pct','درصد',r=>fa(r.pct)+'٪',1],['q','مقدار',r=>fa(r.q??ar*r.pct/100),1],['rate','نرخ واحد',r=>faR(r.rate),1],['a','مبلغ',r=>faR(r.a??ar*r.pct/100*r.rate),1]]);
+ /* ADDITION 80 (SV70): در چاپ پیمان هم نرخ پله‌ها جدا می‌آید، نه میانگین */
+ if(c.kind==='lump'&&R.length)b+='<h4>جدول نرخ‌های سرجمع (متراژ کل '+fa(ar)+' '+esc(c.areaUnit||'مترمربع')+(R.length>1?' — نرخ پله‌ها: '+R.map(function(r){return esc(r.desc||'')+' '+faR(r.rate)}).join(' · ')+' ریال':' — نرخ میانگین وزنی '+fa(c.wavgRate)+' ریال')+')</h4>'+ptab(R,[['desc','شرح'],['pct','درصد',r=>fa(r.pct)+'٪',1],['q','مقدار',r=>fa(r.q??ar*r.pct/100),1],['rate','نرخ واحد',r=>faR(r.rate),1],['a','مبلغ',r=>faR(r.a??ar*r.pct/100*r.rate),1],['baseY','سال مبنا',r=>r.baseY==null?'—':fa(r.baseY),1],['baseQ','سه‌ماههٔ مبنا',r=>r.baseQ==null?'—':['','اول','دوم','سوم','چهارم'][r.baseQ]||'—']]);
  if(c.kind==='metric')b+='<h4>پیمان مترمربعی</h4><div>متراژ مبنا: '+fa(ar)+' '+esc(c.areaUnit||'مترمربع')+' × نرخ '+faR(c.unitRate)+' ریال</div>';
  if(c.kind==='combined')b+='<h4>اجزای پیمان ترکیبی</h4>'+ptab(c.mixRows||[],[['desc','شرح'],['method','روش'],['qty','مقدار',r=>r.qty===''?'':fa(r.qty),1],['rate','نرخ',r=>r.rate===''?'':faR(r.rate),1],['a','مبلغ',r=>faR(mixAmt(r)),1]]);
  if((c.deductions||[]).length)b+='<h4>کسورات (بر مبنای مبلغ به‌روز)</h4>'+ptab(t.dd,[['title','عنوان'],['type','نوع'],['value','مقدار',r=>fa(r.value)+(r.type==='درصد'?'٪':''),1],['amt','مبلغ کسر (ریال)',r=>faR(r.amt),1]])+'<div>جمع کسورات: '+faR(t.ded)+' — خالص قابل پرداخت (قبل از سایر موارد): '+faR(t.net)+'</div>';
@@ -657,7 +661,8 @@ function printContract(id){const c=db.contracts.find(x=>x.id===id),t=cTotals(c),
  showPreview(printShell('پیمان — '+c.name,'تاریخ چاپ: '+today(),b),'پیمان')}
 function xlContract(id){const c=db.contracts.find(x=>x.id===id),t=cTotals(c),dos=projOf(c.projectId)||{},ar=pn(c.area);
  const S=[{name:'پیمان',aoa:[['عنوان','مقدار'],['پروژه',dos.name||''],['نوع قرارداد',kindName(c)],['شماره قرارداد',c.contractNo||''],['موضوع',c.name||''],['کارفرما',c.employer||''],['پیمانکار',c.contractor||''],['مشاور',c.consultant||''],['تاریخ عقد',c.contractDate||''],['شروع',c.start||''],['پایان',c.end||''],['مدت (ماه)',t.months||''],['مبلغ اولیه',t.init],['کارهای جدید تأییدشده',t.ok],['الحاقیه‌ها',t.add],['مبلغ به‌روز',t.upd],['شرایط پرداخت',c.payTerms||''],['توضیحات',c.note||'']],widths:[26,50]}];
- if(c.kind==='lump'&&(c.pricingRows||[]).length)S.push({name:'نرخ‌های سرجمع',aoa:[['شرح','درصد سهم','مقدار','نرخ واحد','مبلغ'],...c.pricingRows.map(r=>[r.desc,r.pct,r.q??ar*r.pct/100,r.rate,Math.round(r.a??ar*r.pct/100*r.rate)]),[],['متراژ کل',ar,'','نرخ میانگین وزنی',c.wavgRate||'']],widths:[30,12,14,16,18]});
+ /* ADDITION 80 (SV70): در خروجی اکسل پیمان هم ستون‌های مبنای هر پله می‌آیند */
+ if(c.kind==='lump'&&(c.pricingRows||[]).length)S.push({name:'نرخ‌های سرجمع',aoa:[['شرح','درصد سهم','مقدار','نرخ واحد','مبلغ','سال مبنا','سه‌ماههٔ مبنا'],...c.pricingRows.map(r=>[r.desc,r.pct,r.q??ar*r.pct/100,r.rate,Math.round(r.a??ar*r.pct/100*r.rate),r.baseY||'',r.baseQ||'']),[],['متراژ کل',ar,'','','','',''],((c.pricingRows||[]).length>1?['نرخ پله‌ها',(c.pricingRows||[]).map(function(r){return (r.desc||'')+' '+faR(r.rate)}).join(' · '),'','','','','']:['نرخ میانگین وزنی',c.wavgRate||'','','','',''])],widths:[30,12,14,16,18,12,14]});
  if((c.lumpParts||[]).length)S.push({name:'تفکیک متراژ',aoa:[['نوع','نام','متراژ'],...c.lumpParts.map(r=>[r.kind,r.name,pn(r.area)])],widths:[14,30,14]});
  if((c.guarantees||[]).length)S.push({name:'تضامین',aoa:[['نوع','مبلغ','شماره','صادرکننده','انقضا'],...c.guarantees.map(r=>[r.type,r.amount===''?'':pn(r.amount),r.number||'',r.bank||'',r.expiry||''])],widths:[18,16,14,20,14]});
  if((c.addenda||[]).length)S.push({name:'الحاقیه‌ها',aoa:[['شماره','تاریخ','موضوع','تغییر مبلغ','تغییر مدت'],...c.addenda.map(r=>[r.no||'',r.date||'',r.subject||'',r.amount===''?'':pn(r.amount),r.months===''?'':pn(r.months)])],widths:[10,14,34,16,12]});
@@ -2945,7 +2950,7 @@ function importV14(b){const out={projects:[],contracts:[],records:b.records||{},
  (b.projects||[]).forEach(p=>{const pid=uid('p');
   out.projects.push({id:pid,name:p.name||'پروژه',code:p.code||'',employer:p.employer||'',consultant:p.consultant||'',status:p.status||'در حال اجرا',start:p.start||'',months:p.months||'',end:p.end||'',version:1,createdAt:new Date().toISOString(),partners:[],keyPeople:[],docs:[],note:''});
   const c=Object.assign({},p,{id:p.id,projectId:pid,name:p.contractSubject||p.name||'پیمان',kind:p.kind==='lump'?'lump':'list',version:1,createdAt:new Date().toISOString()});
-  if(c.kind==='lump'&&c.pricing){c.pricingRows=String(c.pricing).split('\n').map((l,i)=>{const a=l.split('|');return{desc:'ردیف '+(i+1),pct:+a[0]||0,rate:+a[1]||0}});c.area=Number(toEn(String(c.area||'')).replace(/[,٬]/g,''))||0;const am=c.pricingRows.reduce((s,r)=>s+c.area*r.pct/100*r.rate,0);if(c.area>0)c.wavgRate=am/c.area}
+  if(c.kind==='lump'&&c.pricing){c.pricingRows=String(c.pricing).split('\n').map((l,i)=>{const a=l.split('|');return{desc:'ردیف '+(i+1),pct:+a[0]||0,rate:+a[1]||0,baseY:+a[2]||null,baseQ:+a[3]||null}});c.area=Number(toEn(String(c.area||'')).replace(/[,٬]/g,''))||0;const am=c.pricingRows.reduce((s,r)=>s+c.area*r.pct/100*r.rate,0);if(c.area>0)c.wavgRate=am/c.area}
   out.contracts.push(c)});return out}
 
 /* ═══ دفتر فنی و مهندسی: منوی سرفصل‌دار (برآورد / پیشنهاد قیمت / صورت وضعیت / تعدیل / صورت جلسات کارگاهی) ═══
@@ -3498,7 +3503,7 @@ function pgContract(c){const t=cTotals(c),d=projOf(c.projectId)||{},tab=view.tab
  if(tab==='nw'){const L=nwOf(c.id),bd=s=>s==='تأیید شده'?'':s==='رد شده'?' b':' w';
   return head+'<div class="notice">کارهای جدید از مبلغ اولیه‌ی قرارداد جدا نگهداری می‌شوند؛ فقط ردیف‌های «تأیید شده» در مبلغ به‌روز لحاظ می‌شوند.</div>'+nwFormHtml(c)+`<div class="panel"><div class="row" style="justify-content:space-between"><h3>فهرست کارهای جدید</h3><div class="row"><button class="btn" onclick="xlNewWorks()">خروجی Excel</button><button class="btn" onclick="printNewWorks()">چاپ</button></div></div><div class="tablewrap"><table><thead><tr><th>#</th><th>شرح</th><th>روش</th><th>مقدار</th><th>نرخ / مقطوع</th><th>مبلغ (ریال)</th><th>دستور کار</th><th>مستندات</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>${L.length?L.map((r,i)=>`<tr><td>${faR(i+1)}</td><td>${esc(r.desc)}${r.note?`<div style="color:var(--text3);font-size:.7rem">${esc(r.note)}</div>`:''}</td><td>${esc(r.method)}</td><td>${r.method==='مترمربع'?fa(pn(r.qty)):'—'}</td><td>${faR(r.method==='مترمربع'?pn(r.rate):pn(r.lump))}</td><td><b>${faR(nwAmount(r))}</b></td><td>${esc(r.orderNo||'')}${r.meetingNo?`<div style="color:var(--text3);font-size:.7rem">صورت‌جلسه ${esc(r.meetingNo)}</div>`:''}${r.orderDate?`<div style="color:var(--text3);font-size:.7rem">${esc(r.orderDate)}</div>`:''}</td><td>${esc(r.docs||'')}</td><td><select style="min-width:130px" class="nwst" onchange="nwSetStatus('${r.id}',this.value)">${NW_STATUS.map(s=>`<option ${r.status===s?'selected':''}>${s}</option>`).join('')}</select></td><td><div class="row" style="flex-wrap:nowrap"><button class="btn" onclick="nwEdit('${r.id}')">ویرایش</button><button class="btn danger" onclick="nwDel('${r.id}')">حذف</button></div></td></tr>`).join(''):'<tr><td colspan="10" class="empty">کار جدیدی ثبت نشده است.</td></tr>'}</tbody>${L.length?`<tfoot><tr><td colspan="5">جمع کل (همه‌ی وضعیت‌ها)</td><td colspan="5">${faR(L.reduce((s,r)=>s+nwAmount(r),0))} — تأییدشده: ${faR(t.ok)}</td></tr></tfoot>`:''}</table></div></div>`}
  return head+`<div class="panel"><dl class="kv">${kv('پروژه',d.name)}${kv('نوع قرارداد',kindName(c))}${c.kind==='list'?kv('سال فهرست‌بها',String((c.adj&&c.adj.plYear)||'')):''}${kv('شماره قرارداد',c.contractNo)}${kv('کارفرما',c.employer)}${kv('پیمانکار',c.contractor)}${kv('مشاور',c.consultant)}${kv('پیمانکاران جزء',c.subs)}${kv('تاریخ عقد',c.contractDate)}${kv('شروع / پایان',[c.start,c.end].filter(Boolean).join('  تا  '))}${kv('مدت',t.months?faR(t.months)+' ماه'+(t.addM?' (به‌روز: '+faR(t.updMonths)+' ماه)':''):'',1)}</dl></div>
- ${c.kind==='lump'?`<div class="panel"><h3>ساختار سرجمع</h3><p>مبنای درصدها: <b>${c.pctBasis==='amount'?'درصد از مبلغ':'درصد از متراژ'}</b> · متراژ کل: <b>${fa(ar)} ${esc(c.areaUnit||'مترمربع')}</b> · نرخ میانگین وزنی: <b>${fa(c.wavgRate)} ریال</b></p><h4>جدول نرخ‌ها</h4>${tbl(R,[['desc','شرح'],['pct','درصد سهم',r=>fa(r.pct)+'٪'],['q','مقدار',r=>fa(r.q??ar*(+r.pct)/100)],['rate','نرخ واحد',r=>faR(r.rate)],['a','مبلغ',r=>faR(r.a??ar*(+r.pct)/100*(+r.rate))]])}${(c.lumpParts||[]).length?'<h4>تفکیک متراژ</h4>'+tbl(c.lumpParts,[['kind','نوع'],['name','نام'],['area','متراژ',r=>fa(r.area)]]):''}</div>`:''}
+ ${c.kind==='lump'?`<div class="panel"><h3>ساختار سرجمع</h3><p>مبنای درصدها: <b>${c.pctBasis==='amount'?'درصد از مبلغ':'درصد از متراژ'}</b> · متراژ کل: <b>${fa(ar)} ${esc(c.areaUnit||'مترمربع')}</b> · ${(c.pricingRows||[]).length>1?'نرخ پله‌ها: <b>'+(c.pricingRows||[]).map(r=>esc(r.desc||'')+' '+faR(r.rate)).join(' · ')+' ریال</b>':'نرخ میانگین وزنی: <b>'+fa(c.wavgRate)+' ریال</b>'}</p><h4>جدول نرخ‌ها</h4>${tbl(R,[['desc','شرح'],['pct','درصد سهم',r=>fa(r.pct)+'٪'],['q','مقدار',r=>fa(r.q??ar*(+r.pct)/100)],['rate','نرخ واحد',r=>faR(r.rate)],['a','مبلغ',r=>faR(r.a??ar*(+r.pct)/100*(+r.rate))],['baseY','سال مبنا',r=>r.baseY==null?'—':fa(r.baseY)],['baseQ','سه‌ماههٔ مبنا',r=>r.baseQ==null?'—':['','اول','دوم','سوم','چهارم'][r.baseQ]||'—']])}${(c.lumpParts||[]).length?'<h4>تفکیک متراژ</h4>'+tbl(c.lumpParts,[['kind','نوع'],['name','نام'],['area','متراژ',r=>fa(r.area)]]):''}</div>`:''}
  ${c.kind==='metric'?`<div class="panel"><h3>پیمان مترمربعی</h3><p>متراژ مبنا: <b>${fa(ar)} ${esc(c.areaUnit||'مترمربع')}</b> × نرخ <b>${faR(c.unitRate)}</b> ریال = <b>${faR(c.amount)}</b> ریال</p></div>`:''}${c.kind==='combined'?`<div class="panel"><h3>اجزای پیمان ترکیبی</h3>${tbl(c.mixRows,[['desc','شرح'],['method','روش'],['qty','مقدار',r=>r.qty===''?'—':fa(r.qty)],['rate','نرخ',r=>r.rate===''?'—':faR(r.rate)],['a','مبلغ',r=>faR(mixAmt(r))]])}</div>`:''}${(c.deductions||[]).length?`<div class="panel"><h3>کسورات قرارداد</h3>${tbl(t.dd,[['title','عنوان'],['type','نوع'],['value','مقدار',r=>fa(r.value)+(r.type==='درصد'?'٪':'')],['amt','مبلغ کسر (ریال)',r=>faR(r.amt)]])}<p>جمع کسورات: <b>${faR(t.ded)}</b> · مبلغ به‌روز پس از کسورات: <b>${faR(t.net)}</b> ریال</p></div>`:''}
  <div class="panel"><h3>شرایط پرداخت، تضامین و الحاقیه‌ها</h3>${c.payTerms?`<div style="white-space:pre-line">${esc(c.payTerms)}</div>`:'<div style="color:var(--text3);font-size:.78rem">شرایط پرداخت ثبت نشده است.</div>'}<h4>تضامین</h4>${tbl(c.guarantees,[['type','نوع'],['amount','مبلغ',r=>r.amount===''?'':faR(r.amount)],['number','شماره'],['bank','صادرکننده'],['expiry','انقضا']])}<h4>الحاقیه‌ها</h4>${tbl(c.addenda,[['no','شماره'],['date','تاریخ'],['subject','موضوع'],['amount','تغییر مبلغ',r=>r.amount===''?'':faR(r.amount)],['months','تغییر مدت (ماه)']])}${c.note?`<h4>شرایط و توضیحات تکمیلی</h4><div style="white-space:pre-line">${esc(c.note)}</div>`:''}</div>`}
 /* ═══ تنظیمات: ظاهر، کاربران، داده‌ها ═══ */
@@ -5666,7 +5671,8 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     if (!c) { try { c = (db.contracts || []).find(function (x) { return x.id === cid; }); } catch (e) {} }
     if (c) { try { pr = projOf(c.projectId); } catch (e) {} }
     var cfg = b.lumpCfg;
-    var pricing = cfg.pricing || (c && c.lumpRows ? c.lumpRows.map(function (r) { return (r.pct || '') + '|' + (r.rate || ''); }).join('\n') : '');
+    /* ADDITION 80 (SV70 — علت اصلی باگ: P فقط cfg.pricing (متن دستی صفحهٔ ساختار شکست) را می‌خواند و جدول نرخ‌های پیمان هرگز به موتور نمی‌رسید؛ حالا پیمان منبع اول است) */
+    var pricing = (c && c.pricing) || cfg.pricing || (c && c.lumpRows ? c.lumpRows.map(function (r) { return (r.pct || '') + '|' + (r.rate || '') + '|' + (r.baseY || '') + '|' + (r.baseQ || ''); }).join('\n') : '');
     var blocks = (cfg.blocks && cfg.blocks.length) ? cfg.blocks : ((c && c.lumpParts) || (pr && pr.sections) || []);
     return {
       id: cid,
@@ -5944,9 +5950,18 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     if (prvC) addMap37(prvM, prvC.out);
     /* سرجمع + رشته‌ای: docChap ردیف‌های سرجمع را رد می‌کند؛ پس کل مبلغ با شاخص رشتهٔ مشخص‌شده در یک گروه «*» می‌آید.
        docNet هر سند سرجمع مبلغ همان دورهٔ خودش است (lumpSync: count=(cum−prevc)×۱۰۰)؛ پس مثل فصل‌ها: diff=جمع اسناد انتخابی، prev=جمع اسناد قبلی، cur=prev+diff */
+    /* ADDITION 80 (SV70): تعدیل سرجمع پله‌ای — هر پله گروه جداگانه با مبنای خودش می‌گیرد (پلهٔ ۱ مبنای ۱۴۰۴-۱، پلهٔ ۲ مبنای ۱۴۰۴-۴)؛ مابه‌التفاوت هر پله از lumpSegs همان سندها می‌آید، نه از docNet */
+    var tierBase80 = {};
     if (isLump(p) && A.mode === 'reshte' && A.reshte) { var lk = A.reshte + '|*';
-      sel.forEach(function (d) { diffM[lk] = (diffM[lk] || 0) + docNet(vOf(d, ver)).net; });
-      prevDocs.forEach(function (d) { prvM[lk] = (prvM[lk] || 0) + docNet(vOf(d, pver)).net; }); }
+      var probe80 = (typeof lumpSegs === 'function' && sel.length) ? lumpSegs(vOf(sel[0], ver), p) : null;
+      if (probe80 && probe80.length > 1) {
+        probe80.forEach(function (sg80, ti80) { var lk80 = A.reshte + '|*|T' + (ti80 + 1);
+          tierBase80[lk80] = { tier: ti80 + 1, from: sg80.from, to: sg80.to, rate: sg80.rate, baseY: sg80.baseY, baseQ: sg80.baseQ };
+          sel.forEach(function (d) { var s80 = lumpSegs(vOf(d, ver), p)[ti80]; diffM[lk80] = (diffM[lk80] || 0) + (s80 ? s80.amt : 0); });
+          prevDocs.forEach(function (d) { var s80 = lumpSegs(vOf(d, pver), p)[ti80]; prvM[lk80] = (prvM[lk80] || 0) + (s80 ? s80.amt : 0); }); });
+      } else {
+        sel.forEach(function (d) { diffM[lk] = (diffM[lk] || 0) + docNet(vOf(d, ver)).net; });
+        prevDocs.forEach(function (d) { prvM[lk] = (prvM[lk] || 0) + docNet(vOf(d, pver)).net; }); } }
     R.to = it.to ? (addDay(it.to, 0) || it.to) : (last.date ? (addDay(last.date, 0) || last.date) : '');
     R.fromExcl = it.from ? addDay(it.from, -1) : (R.prevDoc ? (addDay(R.prevDoc.date, 0)) : (A.start ? addDay(A.start, -1) : ''));
     R.from = it.from ? (addDay(it.from, 0) || it.from) : (R.fromExcl ? addDay(R.fromExcl, 1) : '');
@@ -5975,6 +5990,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       if (mo) { cur = man[key]; diff = cur - prev; }
       if (!cur && !prev && !diff) return;
       var g = { bank: bank, ch: ch, key: key, cur: cur, prev: prev, diff: diff, rows: [], sumAmt: 0, sumAdj: 0, bad: false, manual: mo, pkAmt: pkDiffM[key] || 0, pkPrev: pkPrvM[key] || 0, haul3: haul3Diff[key] || 0 }, tb = idxMerged(A, bank, ch);
+      if (typeof tierBase80 !== 'undefined' && tierBase80[key]) { var tb80 = tierBase80[key]; g.baseY = tb80.baseY; g.baseQ = tb80.baseQ; g.tier80 = tb80; }
       /* تجهیز و برچیدن کارگاه (بند ۸ بخشنامه ۱۰۰/۳۵۱۷): شاخص = میانگین شاخص رشته‌ای فهرست منضم به پیمان و شاخص رشته‌ای ابنیه —
          هم مبنا و هم دوره. برای خود ابنیه به همان شاخص رشته‌ای ابنیه برمی‌گردد (tbT تهی می‌ماند و مسیر عادی می‌رود) */
       var tbT = null;
@@ -5982,8 +5998,8 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
         tbT = {}; Object.keys(allK).forEach(function (k) { var v1 = t1[k], v2 = t2[k]; tbT[k] = (v1 > 0 && v2 > 0) ? (v1 + v2) / 2 : (v1 > 0 ? v1 : v2); }); }
       var mkRow = function (q, amt, srcDiff, ratio) {
         var w = { q: q, amt: amt, ratio: ratio || '', A: null, B: null, use: null, prov: false, kk: null, adj: null, src: 'fasl' };
-        if (R.sp && q) { var sh = qShift(q.y, q.q, calcLag), uy = q.lookupY == null ? sh[0] : q.lookupY, uq = q.lookupQ == null ? sh[1] : q.lookupQ, a = q.indexResolved ? q.indexResult : idxForQuarter(A, bank, ch, q, tbT, calcLag), bv = tb[qk(A.baseY, A.baseQ)];
-          if (tbT) { bv = tbT[qk(A.baseY, A.baseQ)]; w.src = 'reshte'; }
+        if (R.sp && q) { var bY80 = (g.baseY != null ? g.baseY : A.baseY), bQ80 = (g.baseQ != null ? g.baseQ : A.baseQ), sh = qShift(q.y, q.q, calcLag), uy = q.lookupY == null ? sh[0] : q.lookupY, uq = q.lookupQ == null ? sh[1] : q.lookupQ, a = q.indexResolved ? q.indexResult : idxForQuarter(A, bank, ch, q, tbT, calcLag), bv = tb[qk(bY80, bQ80)];
+          if (tbT) { bv = tbT[qk(bY80, bQ80)]; w.src = 'reshte'; }
           w.use = a ? { y: a.y, q: a.q } : { y: uy, q: uq }; w.A = a ? a.v : null; w.prov = !!(a && a.prov) || !!q.provisional; w.workPeriods = q.workPeriods || [{ y: q.y, q: q.q, days: q.days }]; w.B = bv > 0 ? bv : null;
           /* منبع شاخص: اگر جست‌وجوی صرفاً فصلی (با همان fb) در دورهٔ به‌کاررفته یا مبنا خالی است ولی مقدار مؤثر از سری رشته‌ای «*» آمده، src='reshte' است (مثل تجهیز که شاخص فصلی ندارد) */
           if (A.mode === 'reshte') w.src = 'reshte';
@@ -6048,9 +6064,10 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   function isLump(p) { return !!p && p.kind === 'lump'; }
   function lumpOf(p) { var L = p.lump = p.lump || {}; L.wbs = L.wbs || []; L.mul = L.mul || []; L.add = L.add || []; L.seq = L.seq || 0; return L; }
   function parseTiers(t) { return String(t || '').split(/[\n;؛]+/).map(function (l) { return l.split('|').map(function (x) { return x.trim(); }); }).filter(function (a) { return a.length >= 2 && a[0]; }).map(function (a) { return { from: Number(digits(a[0]).replace(/[,٬٪%]/g, '')) || 0, rate: Number(digits(a[1]).replace(/[,٬]/g, '')) || 0 }; }).filter(function (a) { return a.from > 0 && a.from < 100 && a.rate > 0; }).sort(function (a, b) { return a.from - b.from; }); }
-  function lumpTiers(p) { var R = String(p.pricing || '').split('\n').map(function (l) { return l.split('|'); }).map(function (a) { return { pct: Number(a[0]) || 0, rate: Number(a[1]) || 0 }; }).filter(function (a) { return a.pct > 0 && a.rate > 0; });
-    if (R.length) { var c = 0; return R.map(function (r) { var t = { from: r6(c), rate: r.rate }; c += r.pct; return t; }); }
-    return [{ from: 0, rate: Number(p.unitRate) || 0 }].concat(parseTiers(p.parts)); }
+  /* ADDITION 80 (SV70): رشتهٔ pricing ستون‌های «درصد|نرخ|سال مبنا|سه‌ماههٔ مبنا» دارد؛ خالی = null (در تعدیل به مبنای تنظیمات برمی‌گردد) */
+  function lumpTiers(p) { var R = String(p.pricing || '').split('\n').map(function (l) { return l.split('|'); }).map(function (a) { return { pct: Number(a[0]) || 0, rate: Number(a[1]) || 0, baseY: (a[2] == null || String(a[2]).trim() === '') ? null : (Number(digits(String(a[2]))) || null), baseQ: (a[3] == null || String(a[3]).trim() === '') ? null : (Number(digits(String(a[3]))) || null) }; }).filter(function (a) { return a.pct > 0 && a.rate > 0; });
+    if (R.length) { var c = 0; return R.map(function (r) { var t = { from: r6(c), rate: r.rate, baseY: r.baseY, baseQ: r.baseQ }; c += r.pct; return t; }); }
+    return [{ from: 0, rate: Number(p.unitRate) || 0, baseY: null, baseQ: null }].concat(parseTiers(p.parts)); }
   function lumpF(p, x) { var T = lumpTiers(p), s = 0; T.forEach(function (t, i) { var e = i + 1 < T.length ? T[i + 1].from : 100, a = t.from, b = Math.min(e, x); if (b > a) s += (b - a) * t.rate; }); return (Number(p.area) || 0) * s / 100; }
   function lumpRateAt(p, x) { var T = lumpTiers(p), r = T[0].rate; T.forEach(function (t) { if (x >= t.from) r = t.rate; }); return r; }
   function lumpBase(p) { return Math.round(lumpF(p, 100)); }
@@ -6070,9 +6087,14 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   }
   function lumpLeaves(p) { var t = wbsTree(p); return t.length ? t.filter(function (x) { return x.leaf; }) : [{ n: { id: 'ALL', title: 'کل پروژه' }, no: '', leaf: true, w: 100, depth: 0 }]; }
   function lumpWSum(p) { var t = wbsTree(p); return t.length ? r6(t.filter(function (x) { return x.depth === 0; }).reduce(function (s, o) { return s + o.w; }, 0)) : 100; }
-  function lumpPrice(d, p) { var W = function (r) { return ((d.snap[r.code] || {}).w) || 0; }, prev = d.rows.reduce(function (s, r) { return s + W(r) * (r.prevc || 0); }, 0), cum = d.rows.reduce(function (s, r) { return s + W(r) * (r.cum || 0); }, 0), m = lumpMul(p), dl = cum - prev;
-    var avg = Math.abs(dl) > 1e-9 ? (lumpF(p, cum) - lumpF(p, prev)) * m / dl : lumpRateAt(p, prev) * (Number(p.area) || 0) * m / 100;
-    d.rows.forEach(function (r) { var s = d.snap[r.code]; if (s) s.price = r6(avg * W(r) / 100); }); }
+  /* ADDITION 80 (SV70 — مریم: «باید درصد ضرب در قیمت واحد بشه»): قیمت تک‌نرخیِ میانگینِ سند (avg) حذف شد؛ حالا ردیف‌ها به‌ترتیب ساختار شکست روی پیشرفت تجمعی قدم می‌زنند و هر ردیف از پله‌ای که در آن است قیمت می‌گیرد (ردیفِ مرز در ۲۰٪ می‌شکند)؛ جمع سند با قبل برابر می‌ماند (تلسکوپی). snap.cumAmt/prevAmt مبلغ دقیق تجمعی/قبلی هر ردیف‌اند. */
+  function lumpPrice(d, p) { var W = function (r) { return ((d.snap[r.code] || {}).w) || 0; }, m = lumpMul(p), A = Number(p.area) || 0, sC = 0, sP = 0;
+    d.rows.forEach(function (r) { var s = d.snap[r.code]; if (!s) return; var w = W(r), cumR = (r.cum || 0) * w, prevR = (r.prevc || 0) * w;
+      var cumAmt = (lumpF(p, sC + cumR) - lumpF(p, sC)) * m, prevAmt = (lumpF(p, sP + prevR) - lumpF(p, sP)) * m;
+      sC += cumR; sP += prevR;
+      var cnt = (r.count || 0);
+      s.price = Math.abs(cnt) > 1e-9 ? r6((cumAmt - prevAmt) / cnt) : r6(lumpRateAt(p, sC) * A * m / 10000 * w);
+      s.cumAmt = Math.round(cumAmt); s.prevAmt = Math.round(prevAmt); }); }
   function lumpSync(d, p, AD) {
     var before = JSON.stringify([d.rows, d.snap, d.coef, d.lump]), leaves = lumpLeaves(p);
     var prevDoc = AD.filter(function (x) { return x.type === 'emp' && x.id !== d.id && (x.seq || 0) < (d.seq || 0); }).sort(function (a, b) { return (b.seq || 0) - (a.seq || 0); })[0], pc = {};
@@ -6083,17 +6105,20 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     leaves.forEach(function (l) { var id = l.n.id, o = old[id], prevc = pc[id] != null ? pc[id] : (o ? o.prevc || 0 : 0), cum = o ? (o.cum || 0) : prevc;
       rows.push({ id: id, code: id, lump: true, cum: cum, prevc: prevc, count: r6((cum - prevc) * 100), sub: (l.no ? l.no + ' ' : '') + l.n.title, note: o ? o.note : '' });
       snap[id] = { bank: 'lump', desc: l.n.title, unit: '٪', price: 0, w: l.w, blk: l.blk || '', blkTitle: l.blkTitle || '' }; });
-    d.rows = rows; d.snap = snap; lumpPrice(d, p);
+    d.rows = rows; d.snap = snap; lumpPrice(d, p); d._tierFP = tierFP80(p);
     return JSON.stringify([d.rows, d.snap, d.coef, d.lump]) !== before;
   }
+  /* ADDITION 80 (SV70): اثر انگشت پله‌های قیمتی — با هر تغییر پله/متراژ/ضریب ضربی، سند در بازشدنِ بعدی یک‌بار همگام می‌شود */
+  function tierFP80(p) { return String(p.pricing || '') + '|' + (Number(p.area) || 0) + '|' + lumpMul(p); }
   function lumpSegs(d, p) { var W = function (r) { return ((d.snap[r.code] || {}).w) || 0; }, prev = d.rows.reduce(function (s, r) { return s + W(r) * (r.prevc || 0); }, 0), cum = d.rows.reduce(function (s, r) { return s + W(r) * (r.cum || 0); }, 0), T = lumpTiers(p), m = lumpMul(p), A = Number(p.area) || 0, out = [];
     var ov = function (a, b, x) { return Math.max(0, Math.min(b, x) - a); };
     T.forEach(function (t, i) { var e = i + 1 < T.length ? T[i + 1].from : 100, k = A * t.rate / 100 * m, pv = ov(t.from, e, prev), cu = ov(t.from, e, cum), th = Math.max(0, cu - pv);
-      out.push({ from: r6(t.from), to: r6(e), pct: r6(e - t.from), rate: t.rate, tierAmt: Math.round(k * (e - t.from)), prevAmt: Math.round(k * pv), amt: Math.round(k * th), cumAmt: Math.round(k * cu), remAmt: Math.round(k * (e - t.from - cu)), len: r6(th) }); });
+      out.push({ from: r6(t.from), to: r6(e), pct: r6(e - t.from), rate: t.rate, tier: i + 1, baseY: t.baseY != null ? t.baseY : null, baseQ: t.baseQ != null ? t.baseQ : null, tierAmt: Math.round(k * (e - t.from)), prevAmt: Math.round(k * pv), amt: Math.round(k * th), cumAmt: Math.round(k * cu), remAmt: Math.round(k * (e - t.from - cu)), len: r6(th) }); });
     return out; }
   function blkStat(d, k) { var g = d.rows.filter(function (x) { return ((d.snap[x.code] || {}).blk || '') === k; }), W = function (x) { return (d.snap[x.code] || {}).w || 0; }, ww = g.reduce(function (a, x) { return a + W(x); }, 0);
     /* ADDITION 28: مبلغ تجمعی و مبلغ تا قبل (ریال) برای خلاصه مترهٔ سرجمع — count مبلغ این دوره است، cum/prevc کسر ۰ تا ۱ هستند */
-    return { w: ww, prev: ww ? g.reduce(function (a, x) { return a + W(x) * (x.prevc || 0); }, 0) / ww * 100 : 0, cum: ww ? g.reduce(function (a, x) { return a + W(x) * (x.cum || 0); }, 0) / ww * 100 : 0, amt: g.reduce(function (a, x) { return a + Math.round(x.count * ((d.snap[x.code] || {}).price || 0)); }, 0), cumAmt: g.reduce(function (a, x) { return a + Math.round((x.cum || 0) * 100 * ((d.snap[x.code] || {}).price || 0)); }, 0), prevAmt: g.reduce(function (a, x) { return a + Math.round((x.prevc || 0) * 100 * ((d.snap[x.code] || {}).price || 0)); }, 0) }; }
+    /* ADDITION 80 (SV70): مبلغ‌ها از snap.cumAmt/prevAmt دقیق خوانده می‌شوند (قیمتِ ردیفِ مرز، میانگین دو پله است و count×price گرد می‌شود)؛ برای snapهای قدیمیِ بدون این دو فیلد، همان فرمول قبلی */
+    return { w: ww, prev: ww ? g.reduce(function (a, x) { return a + W(x) * (x.prevc || 0); }, 0) / ww * 100 : 0, cum: ww ? g.reduce(function (a, x) { return a + W(x) * (x.cum || 0); }, 0) / ww * 100 : 0, amt: g.reduce(function (a, x) { var sn80 = (d.snap[x.code] || {}); return a + (sn80.cumAmt != null ? Math.round(sn80.cumAmt - (sn80.prevAmt || 0)) : Math.round(x.count * (sn80.price || 0))); }, 0), cumAmt: g.reduce(function (a, x) { var sn80 = (d.snap[x.code] || {}); return a + (sn80.cumAmt != null ? sn80.cumAmt : Math.round((x.cum || 0) * 100 * (sn80.price || 0))); }, 0), prevAmt: g.reduce(function (a, x) { var sn80 = (d.snap[x.code] || {}); return a + (sn80.prevAmt != null ? sn80.prevAmt : Math.round((x.prevc || 0) * 100 * (sn80.price || 0))); }, 0) }; }
 
   /* ---------- امضاکنندگان و کسورات انبار ---------- */
   /* ADDITION 78 (SV68 — مریم ۱۲:۵۵ «فونت رو هم از سبز به مشکی تبدیل کن»): سبز کارفرما → مشکی. پس از حذف فراخوانی‌های signFooterObj این پالت مصرف‌کنندهٔ چاپی ندارد (signFooter مرده است) — تنها نمایش زنده‌اش پیش‌نمایش طراح است که پالت درون‌خطی‌اش هم مشکی شد. */
@@ -6177,6 +6202,25 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     return counts;
   }
   var migPromise = null;
+  /* ADDITION 80 (SV70 — بذر یک‌باره و برگشت‌پذیر: پیمان سرجمع حجازی (۲۰٪/۹۵M + ۸۰٪/۳۲۰M) مبنای پلهٔ اول سه‌ماههٔ اول ۱۴۰۴ و پلهٔ دوم سه‌ماههٔ چهارم ۱۴۰۴ می‌گیرد؛ فقط ردیف‌هایی که مبنا ندارند پر می‌شوند و مقدار موجود هرگز بازنویسی نمی‌شود) */
+  function svMigrateTiers80() {
+    var changed = false;
+    try {
+      (db.contracts || []).forEach(function (c) {
+        if (!c || c.kind !== 'lump' || !Array.isArray(c.pricingRows) || c.pricingRows.length !== 2) return;
+        var r0 = c.pricingRows[0], r1 = c.pricingRows[1];
+        if (!(num(r0.pct) === 20 && num(r0.rate) === 95000000 && num(r1.pct) === 80 && num(r1.rate) === 320000000)) return;
+        var ch0 = (r0.baseY == null), ch1 = (r1.baseY == null);
+        if (!ch0 && !ch1) return;
+        if (ch0) { r0.baseY = 1404; r0.baseQ = 1; }
+        if (ch1) { r1.baseY = 1404; r1.baseQ = 4; }
+        changed = true;
+        var ar = num(c.area) || 0;
+        c.pricing = c.pricingRows.map(function (r) { var sh = ar ? Math.round((num(r.q) || ar * num(r.pct) / 100) / ar * 1e8) / 1e6 : num(r.pct); return sh + '|' + num(r.rate) + '|' + (r.baseY || '') + '|' + (r.baseQ || ''); }).join('\n');
+      });
+    } catch (e) {}
+    return changed;
+  }
   function migReady() { if (!migPromise) migPromise = runMigration(); return migPromise; }
   async function runMigration() {
     var total = { docs: 0, parties: 0, prices: 0, buckets: 0 };
@@ -6195,6 +6239,8 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       }
       if (total.docs || total.parties || total.prices) { SV(); T('مهاجرت از صورت‌یار انجام شد: ' + fmtQ(total.docs) + ' سند، ' + fmtQ(total.parties) + ' پیمانکار جزء، ' + fmtQ(total.prices) + ' ردیف قیمت به بانک مرجع افزوده شد.'); }
     } catch (e) {}
+    /* ADDITION 80 (SV70): بذر مبنای پله‌های حجازی — یک‌بار، فقط وقتی مبنا خالی است */
+    try { if (svMigrateTiers80()) { SV(); T('پله‌های قیمتی حجازی به‌روز شد: مبنای پلهٔ اول سه‌ماههٔ اول ۱۴۰۴ و مبنای پلهٔ دوم سه‌ماههٔ چهارم ۱۴۰۴.'); } } catch (e) {}
     S.migDone = true;
     return total;
   }
@@ -6429,7 +6475,8 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     var d = curDoc();
     if (!d) { docsPage(); return; }
     var p = P(), lk = locked(d);
-    if (d.type === 'emp' && isLump(p) && S.ver === 'k' && !lk) { if (lumpSync(d, p, b.docs)) SV(); }
+    /* ADDITION 80 (SV70): اگر پله‌های پیمان عوض شده باشند، سند قفل‌نشده در بازشدن یک‌بار خودکار همگام می‌شود (قیمت‌های ردیف‌ها از snap فریز شده‌اند وگرنه با تغییر پله به‌روز نمی‌شدند)؛ در غیر این صورت همان همگام‌سازیِ ساختار شکستِ قبلی */
+    if (d.type === 'emp' && isLump(p) && S.ver === 'k' && !lk) { if (d._tierFP !== tierFP80(p)) { lumpSync(d, p, b.docs); SV(); try { T('سند با پله‌های قیمتی جدید همگام شد.'); } catch (e) {} } else if (lumpSync(d, p, b.docs)) SV(); }
     var vd = VD(d);
     var dis = lk ? ' disabled' : '';
     var prev = prevDocOf(b, d), cum = cumNet(b, d);
@@ -6629,7 +6676,21 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       trs += grpHead('l:', k, k || 'بدون بخش', fmtQ(g.length) + ' فعالیت · وزن: ' + fmtQ(r6(tw)) + '٪ · مبلغ دوره: ' + fmtM(ta) + ' ریال', 8);
       trs += g.map(function (r) { return grpTr(lumpRow(r, rowIdx[r.id]), 'l:', k); }).join('');
     });
-    return GRP_CSS + (useGrp ? grpTools('l:') : '') + '<h4 style="margin:.7rem 0 .3rem">پیشرفت فعالیت‌ها (ساختار شکست)</h4>' +
+    /* ADDITION 80 (SV70 — مریم ۲۱:۰۶: «در برگه مالی میزنه کارکرد بخش 1 20درصد در 9500 ضرب میشه 5درصد هم در 3200»): دو پایهٔ مالی بالای جدول پیشرفت — هر پله با قیمت واحد خودش، مبلغ این دوره و تجمعی؛ جمع کل کارکرد (تجمعی) هم اینجاست */
+    var tierBlk80 = '';
+    try {
+      var segs80 = (typeof lumpSegs === 'function') ? lumpSegs(vd, p) : [];
+      if (segs80 && segs80.length > 1) {
+        var cumP80 = 0, perP80 = 0;
+        (vd.rows || []).forEach(function (r) { var w80 = ((vd.snap || {})[r.code] || {}).w || 0; cumP80 += w80 * (r.cum || 0); perP80 += w80 * ((r.cum || 0) - (r.prevc || 0)); });
+        var totCum80 = segs80.reduce(function (s, x) { return s + (x.cumAmt || 0); }, 0), totAmt80 = segs80.reduce(function (s, x) { return s + (x.amt || 0); }, 0);
+        tierBlk80 = '<div class="mb-card" style="margin:.7rem 0"><h4 style="margin:0 0 .3rem">دو پایهٔ مالی (پله‌های قیمتی) — جمع کل کارکرد (تجمعی): <b>' + fmtQ(r6(cumP80)) + '٪</b> · پیشرفت این دوره: <b>' + fmtQ(r6(perP80)) + '٪</b> · مبلغ تجمعی: <b>' + fmtM(totCum80) + ' ریال</b> · مبلغ این دوره: <b>' + fmtM(totAmt80) + ' ریال</b></h4>' +
+          '<div class="sv-gridwrap"><table class="mb-grid" style="min-width:0"><thead><tr><th>پله</th><th>قیمت واحد (ریال)</th><th>پیشرفت این دوره ٪</th><th>مبلغ این دوره (ریال)</th><th>تجمعی (ریال)</th><th>مانده (ریال)</th></tr></thead><tbody>' +
+          segs80.map(function (x) { return '<tr><td>پلهٔ ' + fmtQ(x.tier || 0) + ' (' + fmtQ(x.from) + '٪ تا ' + fmtQ(x.to) + '٪)</td><td class="res">' + fmtM(x.rate) + '</td><td class="res">' + fmtQ(x.len || 0) + '</td><td class="res">' + fmtM(x.amt || 0) + '</td><td class="res">' + fmtM(x.cumAmt || 0) + '</td><td class="res">' + fmtM(x.remAmt || 0) + '</td></tr>'; }).join('') +
+          '</tbody></table></div></div>';
+      }
+    } catch (e) {}
+    return GRP_CSS + (useGrp ? grpTools('l:') : '') + tierBlk80 + '<h4 style="margin:.7rem 0 .3rem">پیشرفت فعالیت‌ها (ساختار شکست)</h4>' +
       (lk ? '' : '<div class="mb-tools"><button class="btn" onclick="SV12.lumpResync()">🔄 همگام‌سازی با ساختار شکست</button><button class="btn" onclick="SV12.go(\'sv:wbs\')">🌳 ویرایش ساختار شکست</button></div>') +
       '<div class="sv-gridwrap"><table class="mb-grid"><thead><tr><th>ردیف</th><th>فعالیت</th><th>وزن ٪</th><th>پیشرفت قبلی ٪</th><th>پیشرفت تجمعی ٪</th><th>پیشرفت دوره ٪</th><th>مبلغ دوره (ریال)</th><th>ملاحظات</th></tr></thead><tbody>' + trs + '</tbody></table></div>';
   }
@@ -7130,8 +7191,10 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       (!isLump(p) ? '<div class="sv-warn">این پیمان در حال حاضر <b>فهرست‌بهایی</b> است. برای کار با ساختار شکست و صورت‌وضعیت سرجمع، نوع پیمان را سرجمع کنید: <button class="btn primary" onclick="SV12.setLump()">تبدیل به سرجمع</button></div>' : '') +
       '<div class="mb-card"><h4>مشخصات سرجمع پیمان</h4>' +
       '<div class="mb-frow"><label>متراژ کل (مترمربع) <input type="text" value="' + (cfg.area || '') + '" onchange="SV12.cfgF(\'area\',this)"></label>' +
-      '<label>قیمت هر مترمربع پایه (ریال) <input type="text" value="' + (cfg.unitRate || '') + '" onchange="SV12.cfgF(\'unitRate\',this)"></label></div>' +
+      '<label>قیمت هر مترمربع پایه (ریال) <input type="text" value="' + (cfg.unitRate || '') + '" onchange="SV12.cfgF(\'unitRate\',this)"></label>' + (lumpTiers(p).length > 1 ? '<span class="muted" style="font-size:.78rem">با وجود پله‌های قیمتی، این نرخ به‌کار نمی‌رود.</span>' : '') + '</div>' +
       '<label style="display:block;font-size:.85rem;margin:.4rem 0">پله‌های قیمتی — هر خط: «درصد طول پله | قیمت هر مترمربع»<textarea rows="3" style="width:100%" onchange="SV12.cfgF(\'pricing\',this)">' + E(cfg.pricing || '') + '</textarea></label>' +
+      /* ADDITION 80 (SV70): پله‌ها از جدول نرخ‌های پیمان خوانده می‌شوند؛ این متن فقط وقتی به‌کار می‌رود که پیمان پله نداشته باشد */
+      '<div class="muted" style="font-size:.78rem">پله‌ها از جدول نرخ‌های پیمان خوانده می‌شوند؛ این متن فقط وقتی به‌کار می‌رود که پیمان پله نداشته باشد.</div>' +
       '<label style="display:block;font-size:.85rem">پله‌ها به‌صورت «از درصد | قیمت» (جایگزین، وقتی پله‌های بالا خالی است)<textarea rows="2" style="width:100%" onchange="SV12.cfgF(\'parts\',this)">' + E(cfg.parts || '') + '</textarea></label>' +
       '<div class="mb-kpi"><div class="k">مبلغ پایه پیمان<b>' + fmtM(lumpBase(p)) + ' ریال</b></div><div class="k">ضریب ضربی کل<b>' + fmtQ(lumpMul(p)) + '</b></div><div class="k">مبلغ نهایی پیمان<b>' + fmtM(lumpTotal(p)) + ' ریال</b></div><div class="k">جمع وزن‌های ریشه<b>' + fmtQ(wsum) + '٪</b>' + (Math.abs(wsum - 100) > 0.001 ? ' <span style="color:#c8463c">⚠ باید ۱۰۰ شود</span>' : ' ✅') + '</div></div></div>' +
       '<div class="mb-card" style="margin-top:.7rem"><h4>🌳 ساختار شکست (WBS)</h4>' +
@@ -7550,7 +7613,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   function adjDetailHTML(p, A, r) {
     var kosNet47d = (r && r.kosNet) || 0;
     var rows = r.groups.map(function (g) {
-      var head = '<tr class="adj-grp"><td colspan="8"><b>' + E(BN[g.bank] || g.bank) + (g.ch === '*' ? ' — شاخص رشته‌ای' : ' — فصل ' + E(g.ch)) + '</b>' + (g.manual ? ' (مبلغ تجمعی دستی)' : '') + (g.bad ? ' <span style="color:#c8463c">⚠ شاخص ناقص</span>' : '') + ' — فعلی: ' + fmtM(g.cur) + ' | قبلی: ' + fmtM(g.prev) + ' | مابه‌التفاوت: ' + fmtM(g.diff) + ' | جمع تعدیل فصل: <b>' + fmtM(g.sumAdj) + '</b></td></tr>';
+      var head = '<tr class="adj-grp"><td colspan="8"><b>' + E(BN[g.bank] || g.bank) + (g.ch === '*' ? ' — شاخص رشته‌ای' : ' — فصل ' + E(g.ch)) + '</b>' + (g.tier80 ? ' — پلهٔ ' + fmtQ(g.tier80.tier) + ' (' + fmtQ(g.tier80.from) + '٪ تا ' + fmtQ(g.tier80.to) + '٪) · قیمت واحد ' + fmtM(g.tier80.rate) + ' · مبنا: سه‌ماههٔ ' + E(AQ[((g.tier80.baseQ != null ? g.tier80.baseQ : A.baseQ) || 1) - 1]) + ' سال ' + fmtQ(g.tier80.baseY != null ? g.tier80.baseY : A.baseY) : '') + (g.manual ? ' (مبلغ تجمعی دستی)' : '') + (g.bad ? ' <span style="color:#c8463c">⚠ شاخص ناقص</span>' : '') + ' — فعلی: ' + fmtM(g.cur) + ' | قبلی: ' + fmtM(g.prev) + ' | مابه‌التفاوت: ' + fmtM(g.diff) + ' | جمع تعدیل فصل: <b>' + fmtM(g.sumAdj) + '</b></td></tr>';
       var qrows = g.rows.map(function (w) {
         var qLabel = w.q ? (w.q.y + ' — ' + AQ[w.q.q - 1]) : '—';
         if (w.q && w.workPeriods && w.workPeriods.some(function (x) { return x.y !== w.q.y || x.q !== w.q.q; })) qLabel += ' (کارکرد ' + w.workPeriods.map(function (x) { return x.y + ' — ' + AQ[x.q - 1]; }).join(' + ') + ')';
@@ -8868,6 +8931,8 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
         } else { st = blkStat(dd, b0.key); amtP = st.amt || 0; amtC = st.cumAmt || 0; }
         return '<tr>' + td(fmtQ(i + 1), 1) + td(E(b0.title)) + td(fmtQ(st.w || 0), 1) + td(fmtQ(st.prev || 0), 1) + td(fmtQ(r6((st.cum || 0) - (st.prev || 0))), 1) + td(fmtQ(st.cum || 0), 1) + td(fmtM(amtP), 1) + td(fmtM(amtC), 1) + '</tr>';
       }).join('');
+      /* ADDITION 80 (SV70 — مریم ۲۱:۰۶: «آخرش میزنه جمع کل کارکرد 25 درصد»): ردیف «جمع کل کارکرد» — جمع وزنی پیشرفت‌ها + مبلغ این دوره و تجمعی؛ عنوان «جمع» دارد تا در قالب واحد ردیف جمع شناخته شود */
+      (function () { var tw80 = 0, tpv80 = 0, tcu80 = 0, tap80 = 0, tac80 = 0; (dd.rows || []).forEach(function (r) { var sn80 = (dd.snap || {})[r.code] || {}, w80 = sn80.w || 0; tw80 += w80; tpv80 += w80 * (r.prevc || 0); tcu80 += w80 * (r.cum || 0); if (sn80.cumAmt != null) { tap80 += sn80.cumAmt - (sn80.prevAmt || 0); tac80 += sn80.cumAmt; } else { tap80 += Math.round((r.count || 0) * (sn80.price || 0)); tac80 += Math.round((r.cum || 0) * 100 * (sn80.price || 0)); } }); lumpSummaryRows += '<tr>' + td('', 1) + td('<b>جمع کل کارکرد</b>') + td(fmtQ(tw80), 1) + td(fmtQ(tw80 ? tpv80 / tw80 * 100 : 0), 1) + td(fmtQ(tw80 ? (tcu80 - tpv80) / tw80 * 100 : 0), 1) + td('<b>' + fmtQ(tw80 ? tcu80 / tw80 * 100 : 0) + '</b>', 1) + td('<b>' + fmtM(tap80) + '</b>', 1) + td('<b>' + fmtM(tac80) + '</b>', 1) + '</tr>'; })();
       khol = tblHtml(['ردیف', 'سربخش', 'وزن ٪', 'پیشرفت قبلی ٪', 'پیشرفت این دوره ٪', 'پیشرفت تجمعی ٪', 'مبلغ این دوره (ریال)', 'مبلغ تجمعی (ریال)'], lumpSummaryRows);
     } else {
       var mK = {}, mP = {}; (dd.rows || []).forEach(function (r) { if (!r.code) return; var mm = (d.type === 'emp' && r.pk) ? mP : mK; mm[r.code] = r6((mm[r.code] || 0) + partial(r)); });
@@ -8885,6 +8950,8 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     kholSec = repSection(p, d, 'خلاصه متره', sub, khol);
     if (d.type !== 'min') {
       var n = docNet(dd), cvs = coefVals(dd.coef, n.total);
+      /* ADDITION 80 (SV70 — مریم: «مبلغ صورت وضعیت 27 میلارد است که در خلاصه مالی و مالی 18 میلیارد ذکر شده»): برای سرجمع، روکش مبلغ تجمعی را نشان می‌دهد (نه فقط مبلغ این دوره)؛ مابه‌التفاوتِ دوره در جدول پله‌ها و خلاصه متره می‌ماند و تعدیل از همان‌جا می‌خواند */
+      if (dd.lump) { var sg80 = lumpSegs(dd, p), ct80 = sg80.reduce(function (s, x) { return s + (x.cumAmt || 0); }, 0), cv80 = coefVals(dd.coef, ct80); n = { total: ct80, net: ct80 + cv80.reduce(function (s, v) { return s + (v || 0); }, 0) }; cvs = cv80; }
       var spP = d.type === 'emp' ? pkSplit(dd) : null;
       var fr = '<tr>' + td('مبلغ ناخالص صورت‌وضعیت') + td(fmtM(n.total), 1) + '</tr>' +
         (dd.coef || []).map(function (c, i) { return '<tr>' + td(E(c.name || '')) + td(fmtM(cvs[i] || 0), 1) + '</tr>'; }).join('') +
@@ -8963,6 +9030,9 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       return '<tr><td>' + E(AQ[q.q - 1] || '') + '</td><td>' + Ls(fmtQ(q.y)) + '</td><td class="adjs-duration">' + Ls(fmtQ(q.days)) + '</td><td class="adjs-duration">' + Ls(fmtQ(q.days) + ':' + fmtQ(r.sp.T)) + '</td></tr>';
     }).join('');
     if (!periodRows) periodRows = '<tr><td colspan="4" class="adjs-muted">دورهٔ کارکرد ثبت نشده است.</td></tr>';
+    /* ADDITION 80 (SV70): دورهٔ مبنای پیمان برای سرجمع پله‌ای — هر پله مبنای خودش را دارد */
+    var baseLine80 = 'سه‌ماهه ' + E(AQ[(A.baseQ || 1) - 1]) + ' سال ' + Ls(fmtQ(A.baseY || ''));
+    try { var tiers80 = (typeof lumpTiers === 'function') ? lumpTiers(p) : []; if (tiers80 && tiers80.length > 1) { baseLine80 = tiers80.map(function (t80, i80) { var to80 = i80 + 1 < tiers80.length ? tiers80[i80 + 1].from : 100; return 'پلهٔ ' + fmtQ(i80 + 1) + ' (' + fmtQ(t80.from) + '٪ تا ' + fmtQ(to80) + '٪): سه‌ماههٔ ' + E(AQ[((t80.baseQ != null ? t80.baseQ : A.baseQ) || 1) - 1]) + ' سال ' + Ls(fmtQ(t80.baseY != null ? t80.baseY : A.baseY)); }).join(' · '); } } catch (e) {}
     var contractRows =
       '<tr><td class="adjs-no">۱-۱</td><td colspan="2">موضوع پیمان: ' + E(p.title || '') + '</td></tr>' +
       '<tr><td class="adjs-no">۲-۱</td><td colspan="2">نام کارفرما: ' + E(p.employer || '') + '</td></tr>' +
@@ -8970,7 +9040,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       '<tr><td class="adjs-no">۴-۱</td><td colspan="2">نام پیمانکار: ' + E(p.contractor || '') + '</td></tr>' +
       '<tr><td class="adjs-no">۵-۱</td><td>شماره پیمان: ' + Ls(E(p.contractNo || '')) + '</td><td>مدت مندرج در پیمان: ' + Ls(fmtQ(A.months == null ? p.months : A.months)) + ' ماه</td></tr>' +
       '<tr><td class="adjs-no">۶-۱</td><td colspan="2">مدت پیمان با تمدید: ' + Ls(fmtQ(A.monthsExt == null ? (A.months == null ? p.months : A.months) : A.monthsExt)) + ' ماه</td></tr>' +
-      '<tr><td class="adjs-no">۷-۱</td><td colspan="2">دوره مبنای پیمان: سه‌ماهه ' + E(AQ[(A.baseQ || 1) - 1]) + ' سال ' + Ls(fmtQ(A.baseY || '')) + '</td></tr>' +
+      '<tr><td class="adjs-no">۷-۱</td><td colspan="2">دوره مبنای پیمان: ' + baseLine80 + '</td></tr>' +
       '<tr><td class="adjs-no">۸-۱</td><td>تاریخ پیمان: ' + Ls(E(p.contractDate || '')) + '</td><td>تاریخ شروع به کار: ' + Ls(E(A.start || p.start || '')) + '</td></tr>';
     /* ADDITION 77 (SV67 — مریم ۱۴۰۵/۰۹/۱۳: «تاریخ صورت‌وضعیت قبلی شماره emp ۲»): prev اینجا r.prevDoc است، یعنی سند SV12 قبلی که typeاش کدِ نوع سند است (emp/sub/min)، نه واژهٔ وضعیت تعدیل (موقت/قطعی). نوعِ آیتم تعدیلِ همان سند قبلی را از A.list می‌خوانیم — آیتمی که docIdsاش شامل prev.id است؛ اگر نبود، آیتمِ قبلی در A.list؛ اگر هیچ‌کدام نبود، «موقت». */
     var prevIt77 = null;
@@ -15977,7 +16047,8 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
 
   /* df-fix57: ریز متره گروه‌بندی‌شده — هر آیتم یک بار (سطر عنوان)، ردیف‌های مرتبط زیرش، و جمع جزئی آیتم در پایان */
   function cellTxt55(h) { var t = document.createElement('div'); t.innerHTML = h || ''; return t.textContent.trim(); }
-  function numTxt55(h) { var s = cellTxt55(h); try { var v = pn(s); if (isFinite(v)) return v; } catch (e) {} return N(s); }
+  /* ADDITION 80 (SV70): numTxt55 به pnای ارجاع می‌داد که هیچ‌جا تعریف نشده است (پس همیشه به N/parseFloat می‌افتاد و عدد فارسی را ۰ می‌کرد)؛ حالا رقم‌های فارسی/عربی و جداکننده‌های ٬/٫ را خودش می‌خواند — مسیر سرجمع (۸ ستونه) مبلغ‌ها را از متن سلول می‌خواند و بدون این اصلاح همه صفر می‌شدند */
+  function numTxt55(h) { var s = cellTxt55(h); var t = String(s == null ? '' : s).replace(/[۰-۹]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); }).replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/[٬,]/g, '').replace(/٫/g, '.').replace(/[^\d.\-]/g, ''); var v = parseFloat(t); return isFinite(v) ? v : 0; }
   function rizGrouped55(trs, vis) {
     try {
       vis = vis.filter(function (c) { return c.k !== 'code' && c.k !== 'desc'; }); /* آیتم یک بار در سطر عنوان نوشته می‌شود */
@@ -16023,29 +16094,35 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
     var BKN = { abn: 'ابنیه', mech: 'مکانیک', elec: 'برق', unk: 'نامشخص' }, BO = ['abn', 'mech', 'elec', 'unk'];
     var cfg = colCfg('kholase', uniRec('kholase')).filter(function (c) { return !c.hide; });
     function fx(list) { return list.map(function (c) { return { k: c[0], l: c[1], w: c[2] }; }); }
-    var qtyCols = cumOk ? cfg.filter(function (c) { return c.k !== 'price' && c.k !== 'amt'; }) : fx([['row', 'ردیف', 6], ['bank', 'رشته', 12], ['code', 'کد', 12], ['desc', 'شرح', 44], ['unit', 'واحد', 10], ['qty', 'مقدار', 16]]);
+    /* ADDITION 80 (SV70): خلاصه مترهٔ سرجمع هم ستون‌های تا قبل/این دوره/تجمعی را دارد (مثل فهرست‌بهاییِ تجمعی) تا «جمع کل کارکرد» با درصد تجمعی‌اش جا بیفتد */
+    var isLumpParts80 = items.some(function (it) { return it.amtCum != null; });
+    var qtyCols = (cumOk || isLumpParts80) ? cfg.filter(function (c) { return c.k !== 'price' && c.k !== 'amt'; }) : fx([['row', 'ردیف', 6], ['bank', 'رشته', 12], ['code', 'کد', 12], ['desc', 'شرح', 44], ['unit', 'واحد', 10], ['qty', 'مقدار', 16]]);
     var maliCols = cumOk ? cfg.filter(function (c) { return ['row', 'bank', 'code', 'desc', 'unit', 'qtyCum', 'price', 'amt'].indexOf(c.k) >= 0; }) : fx([['row', 'ردیف', 5], ['bank', 'رشته', 10], ['code', 'کد', 10], ['desc', 'شرح', 31], ['unit', 'واحد', 8], ['qty', 'مقدار کل', 11], ['price', 'بهای واحد (ریال)', 12], ['amt', 'مبلغ (ریال)', 13]]);
-    function vals(it, i) { return { row: fmtQ55(i + 1), bank: E(it.bankTxt), code: E(it.code), desc: it.desc, unit: E(it.unit || ''), qtyPrev: it.qtyPrev == null ? '' : fmtQ55(it.qtyPrev), qty: fmtQ55(it.qtyPer), qtyCum: it.qtyCum == null ? '' : fmtQ55(it.qtyCum), price: fmtM55(it.price), amt: fmtM55(it.amt) }; }
+    function vals(it, i) { return { row: fmtQ55(i + 1), bank: E(it.bankTxt), code: E(it.code), desc: it.desc, unit: E(it.unit || ''), qtyPrev: it.qtyPrev == null ? '' : fmtQ55(it.qtyPrev), qty: fmtQ55(it.qtyPer), qtyCum: it.qtyCum == null ? '' : fmtQ55(it.qtyCum), price: it.priceTxt != null ? it.priceTxt : fmtM55(it.price), amt: fmtM55(it.amt) }; }
     function rowsOf(cols) { return items.map(function (it, i) { var v = vals(it, i); return '<tr>' + cols.map(function (c) { return '<td>' + (v[c.k] != null ? v[c.k] : '') + '</td>'; }).join('') + '</tr>'; }).join(''); }
-    var parts = [{ part: 'qty', title: 'خلاصه متره', rowsHtml: rowsOf(qtyCols), vis: qtyCols, extra: '' }];
+    /* ADDITION 80 (SV70 — مریم ۲۱:۰۶: «آخرش میزنه جمع کل کارکرد 25 درصد»): ردیف «جمع کل کارکرد» تهِ خلاصه مترهٔ سرجمع؛ درصدها از ردیف جمعِ جدول خام (totItem80) می‌آیند */
+    var qtyRows80 = rowsOf(qtyCols);
+    if (built.totItem80) { var ti80 = built.totItem80; qtyRows80 += '<tr class="uni-tot">' + qtyCols.map(function (c) { if (c.k === 'desc') return '<td><b>جمع کل کارکرد</b></td>'; if (c.k === 'qtyPrev') return '<td><b>' + fmtQ55(ti80.qtyPrev) + '</b></td>'; if (c.k === 'qty') return '<td><b>' + fmtQ55(ti80.qtyPer) + '</b></td>'; if (c.k === 'qtyCum') return '<td><b>' + fmtQ55(ti80.qtyCum) + '٪</b></td>'; return '<td></td>'; }).join('') + '</tr>'; }
+    var parts = [{ part: 'qty', title: 'خلاصه متره', rowsHtml: qtyRows80, vis: qtyCols, extra: '' }];
     if (isMin) return parts;
-    var tot = 0; items.forEach(function (it) { tot += it.amt || 0; });
-    var mRows = rowsOf(maliCols) + '<tr class="uni-tot">' + maliCols.map(function (c) { return '<td>' + (c.k === 'desc' ? '<b>جمع کل</b>' : c.k === 'amt' ? '<b>' + fmtM55(tot) + '</b>' : '') + '</td>'; }).join('') + '</tr>';
+    /* ADDITION 80 (SV70): برای سرجمع، جمعِ نمایشی تجمعی است (amtCum) و مابه‌التفاوتِ دوره هم کنارش می‌ماند؛ برای فهرست‌بهایی amtCum نیست و totCum همان tot است */
+    var tot = 0, totCum = 0; items.forEach(function (it) { tot += it.amt || 0; totCum += (it.amtCum != null ? it.amtCum : it.amt) || 0; });
+    var mRows = rowsOf(maliCols) + '<tr class="uni-tot">' + maliCols.map(function (c) { return '<td>' + (c.k === 'desc' ? '<b>جمع کل</b>' : c.k === 'amt' ? '<b>' + fmtM55(totCum) + '</b>' + (totCum !== tot ? '<div style="font-size:.78em;color:#666">این دوره: ' + fmtM55(tot) + '</div>' : '') : '') + '</td>'; }).join('') + '</tr>';
     parts.push({ part: 'mali', title: 'خلاصه مالی', rowsHtml: mRows, vis: maliCols, extra: extraHtml });
-    var pc = function (a) { return tot ? fmtQ55(Math.round(a / tot * 10000) / 100) + '٪' : '—'; };
+    var pc = function (a) { return totCum ? fmtQ55(Math.round(a / totCum * 10000) / 100) + '٪' : '—'; };
     var fm = {}, fOrd = [];
-    items.forEach(function (it) { var k = it.bk + '|' + it.ch; if (!fm[k]) { fm[k] = { bk: it.bk, ch: it.ch, amt: 0 }; fOrd.push(k); } fm[k].amt += it.amt || 0; });
+    items.forEach(function (it) { var k = it.bk + '|' + it.ch; if (!fm[k]) { fm[k] = { bk: it.bk, ch: it.ch, amt: 0 }; fOrd.push(k); } fm[k].amt += (it.amtCum != null ? it.amtCum : it.amt) || 0; });
     fOrd.sort(function (a, b) { var x = fm[a], y = fm[b]; return (BO.indexOf(x.bk) - BO.indexOf(y.bk)) || String(x.ch).localeCompare(String(y.ch)); });
     var fCols = fx([['row', 'ردیف', 7], ['bank', 'رشته', 28], ['ch', 'فصل', 15], ['amt', 'مبلغ (ریال)', 30], ['pct', 'درصد از کل', 20]]);
     var fRows = fOrd.map(function (k, i) { var g = fm[k]; return '<tr><td>' + fmtQ55(i + 1) + '</td><td>' + E(BKN[g.bk]) + '</td><td>' + E(g.ch ? 'فصل ' + g.ch : '—') + '</td><td>' + fmtM55(g.amt) + '</td><td>' + pc(g.amt) + '</td></tr>'; }).join('') +
-      '<tr class="uni-tot"><td></td><td><b>جمع کل</b></td><td></td><td><b>' + fmtM55(tot) + '</b></td><td>' + (tot ? '۱۰۰٪' : '—') + '</td></tr>';
+      '<tr class="uni-tot"><td></td><td><b>جمع کل</b></td><td></td><td><b>' + fmtM55(totCum) + '</b></td><td>' + (totCum ? '۱۰۰٪' : '—') + '</td></tr>';
     parts.push({ part: 'fosul', title: 'خلاصه فصول', rowsHtml: fRows, vis: fCols, extra: '' });
     var rm = {}, rOrd = [];
-    items.forEach(function (it) { if (!rm[it.bk]) { rm[it.bk] = 0; rOrd.push(it.bk); } rm[it.bk] += it.amt || 0; });
+    items.forEach(function (it) { if (!rm[it.bk]) { rm[it.bk] = 0; rOrd.push(it.bk); } rm[it.bk] += (it.amtCum != null ? it.amtCum : it.amt) || 0; });
     rOrd.sort(function (a, b) { return BO.indexOf(a) - BO.indexOf(b); });
     var rCols = fx([['row', 'ردیف', 8], ['bank', 'رشته', 42], ['amt', 'مبلغ (ریال)', 30], ['pct', 'درصد از کل', 20]]);
     var rRows = rOrd.map(function (k, i) { return '<tr><td>' + fmtQ55(i + 1) + '</td><td>' + E(BKN[k]) + '</td><td>' + fmtM55(rm[k]) + '</td><td>' + pc(rm[k]) + '</td></tr>'; }).join('') +
-      '<tr class="uni-tot"><td></td><td><b>جمع کل</b></td><td><b>' + fmtM55(tot) + '</b></td><td>' + (tot ? '۱۰۰٪' : '—') + '</td></tr>';
+      '<tr class="uni-tot"><td></td><td><b>جمع کل</b></td><td><b>' + fmtM55(totCum) + '</b></td><td>' + (totCum ? '۱۰۰٪' : '—') + '</td></tr>';
     parts.push({ part: 'reshte', title: 'خلاصه رشته', rowsHtml: rRows, vis: rCols, extra: '' });
     return parts;
   }
@@ -16112,23 +16189,33 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
     if (!cumOk) { /* بازگشت امن: همان ستون‌های دوره‌ای قبلی + واحد */
       useVis = [['row', 'ردیف', 5], ['bank', 'رشته', 10], ['code', 'کد', 10], ['desc', 'شرح', 31], ['unit', 'واحد', 8], ['qty', 'مقدار کل', 11], ['price', 'بهای واحد (ریال)', 12], ['amt', 'مبلغ (ریال)', 13]].map(function (c) { return { k: c[0], l: c[1], w: c[2], hide: false }; });
     }
+    /* ADDITION 80 (SV70): خلاصهٔ سرجمع جدول ۸ ستونه است (سربخش/وزن/پیشرفت قبلی/این دوره/تجمعی/مبلغ این دوره/تجمعی)؛ ستون دوم «وزن» است نه کد آیتم، پس تطبیقِ کد جواب نمی‌دهد و مسیر fallback پیشرفت تجمعی را به‌جای بهای واحد می‌گذاشت — اینجا مسیر جداگانهٔ سرجمع است */
+    var isLump80 = dataRows.length > 0 && dataRows[0].children.length === 8;
+    var tierPriceTxt80 = null;
+    if (isLump80) { try { var c80 = contract55(); var pr80 = (c80 && c80.pricingRows) || []; if (pr80.length > 1) tierPriceTxt80 = pr80.map(function (r) { return fmtM55(r.rate); }).join(' / '); else if (pr80.length === 1) tierPriceTxt80 = fmtM55(pr80[0].rate); } catch (e) {} }
     var out = prep.map(function (rc) {
       var cells = rc.cells;
       var vals = { row: cells[0] || '', bank: cells[1] || '', code: cells[2] || '', desc: cells[3] || '', qty: cells[4] || '', price: cells[5] || '', amt: cells[6] || '', unit: rc.sn ? E(rc.sn.unit || '') : '', qtyPrev: '', qtyCum: '' };
       if (cumOk) { vals.qtyPrev = fmtQ55(rc.pv); vals.qty = fmtQ55(rc.pq); vals.qtyCum = fmtQ55(rc.cum); vals.amt = fmtM55(rc.amtCum); }
+      if (isLump80) { vals.desc = cells[1] || ''; vals.qtyPrev = cells[3] || ''; vals.qty = cells[4] || ''; vals.qtyCum = cells[5] || ''; vals.price = tierPriceTxt80 || '—'; vals.amt = cells[6] || ''; }
       return '<tr>' + useVis.map(function (c) { return '<td>' + (vals[c.k] != null ? vals[c.k] : '') + '</td>'; }).join('') + '</tr>';
     }).join('');
     if (totRow) {
       var tc = cellsOf(totRow);
       var tv = { row: '', bank: '', code: '', desc: '<b>جمع</b>', unit: '', price: '', qtyPrev: cumOk ? '<b>' + fmtQ55(sPrev) + '</b>' : '', qty: cumOk ? '<b>' + fmtQ55(sQty) + '</b>' : (tc[4] || ''), qtyCum: cumOk ? '<b>' + fmtQ55(sCum) + '</b>' : '', amt: cumOk ? '<b>' + fmtM55(sAmt) + '</b>' : (tc[6] || '') };
+      if (isLump80) { tv.desc = '<b>جمع کل کارکرد — ' + fmtQ55(numTxt55(tc[5] || '')) + '٪</b>'; tv.qty = tc[4] || ''; tv.amt = tc[6] || ''; }
       out += '<tr class="uni-tot">' + useVis.map(function (c) { return '<td>' + (tv[c.k] != null ? tv[c.k] : '') + '</td>'; }).join('') + '</tr>';
     }
     var items = prep.map(function (rc) { var cells = rc.cells, sn = rc.sn || {};
       var it = { bankTxt: cellTxt55(cells[1]), code: rc.code, desc: cells[3] || '', unit: sn.unit || '' };
-      if (cumOk && rc.hit) { it.qtyPrev = rc.pv; it.qtyPer = rc.pq; it.qtyCum = rc.cum; it.price = N(sn.price); it.amt = rc.amtCum; }
+      if (isLump80) { it.desc = cells[1] || ''; it.qtyPrev = numTxt55(cells[3]); it.qtyPer = numTxt55(cells[4]); it.qtyCum = numTxt55(cells[5]); it.priceTxt = tierPriceTxt80; it.price = null; it.amt = numTxt55(cells[6]); it.amtCum = numTxt55(cells[7]); }
+      else if (cumOk && rc.hit) { it.qtyPrev = rc.pv; it.qtyPer = rc.pq; it.qtyCum = rc.cum; it.price = N(sn.price); it.amt = rc.amtCum; }
       else { it.qtyPrev = null; it.qtyPer = numTxt55(cells[4]); it.qtyCum = null; it.price = numTxt55(cells[5]); it.amt = numTxt55(cells[6]); }
       return it; });
-    return { rowsHtml: out, vis: useVis, zipOk: cumOk, items: items };
+    /* ADDITION 80 (SV70): ردیف جمع سرجمع (E20) را به‌صورت عددی هم برمی‌گردانیم تا kholParts55 آن را تهِ بخش خلاصه متره بگذارد — درصد تجمعی از ردیف جمعِ جدول خام می‌آید، نه میانگین سادهٔ بلوک‌ها */
+    var totItem80 = null;
+    if (isLump80 && totRow) { var tc80 = cellsOf(totRow); totItem80 = { desc: 'جمع کل کارکرد', qtyPrev: numTxt55(tc80[3] || ''), qtyPer: numTxt55(tc80[4] || ''), qtyCum: numTxt55(tc80[5] || ''), amt: numTxt55(tc80[6] || ''), amtCum: numTxt55(tc80[7] || '') }; }
+    return { rowsHtml: out, vis: useVis, zipOk: cumOk, items: items, totItem80: totItem80 };
   }
   function inferDoc(secTitle, docNo) {
     var b = bucket55(); if (!b || !docNo) return null;
@@ -16166,7 +16253,8 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
         /* محتوای اضافه بعد از جدول اصلی (مثلاً جدول پله‌ای سرجمع در بخش خلاصه) */
         var extraHtml = '';
         var after = false;
-        kids.forEach(function (el) { if (el === table) { after = true; return; } if (after && el !== sigDiv) extraHtml += el.outerHTML; });
+        /* ADDITION 80 (SV70 — علت خالی‌ماندن جدول پله‌ها در روکشِ چاپی: آخرین فرزند بخش همیشه از extraHtml حذف می‌شد، چون «امضا» فرض می‌شد؛ در روکشِ سرجمع آخرین فرزند خودِ جدول پله‌هاست، نه امضا — حالا فقط وقتی حذف می‌شود که واقعاً بلوک امضای قدیمی باشد) */
+        kids.forEach(function (el) { if (el === table) { after = true; return; } if (after && (!hasSigDiv || el !== sigDiv)) extraHtml += el.outerHTML; });
         /* سند و توکن‌ها */
         var d = (ctx && ctx.doc) || null;
         if (!d) {
@@ -16178,6 +16266,8 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
         if (ctx && ctx.ver) T.tk['doc.ver'] = T.verLbl[ctx.ver] || '';
         var isMin55 = !!(d && d.type === 'min');
         var built = buildRows(kind, table, { variant: variant, ver: ctx && ctx.ver, noMoney: isMin55 }, d);
+        /* ADDITION 80 (SV70): خلاصهٔ سرجمع (جدول ۸ ستونه با مبلغ تجمعی) در چاپ افقیِ واقعی می‌آید، نه چرخیده روی کاغذ عمودی */
+        var isLumpKhol80 = kind === 'kholase' && !!(built.items && built.items.some(function (it) { return it.amtCum != null; }));
         var parts55 = (kind === 'kholase' && built.items) ? kholParts55(built, extraHtml, isMin55) : [{ part: '', title: titleTxt, rowsHtml: built.rowsHtml, vis: built.vis, extra: extraHtml }];
         var lastNew = null;
         parts55.forEach(function (pt) {
@@ -16186,6 +16276,7 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
           var tmp = doc.createElement('div'); tmp.innerHTML = uniRender(kind, model);
           var newSec = tmp.firstChild;
           if (pt.part) newSec.setAttribute('data-uni-part', pt.part);
+          if (isLumpKhol80) { newSec.classList.add('ls'); newSec.classList.add('ori-l'); }
           if (!styleDone) { var sty = doc.createElement('style'); sty.textContent = UNI_CSS; newSec.insertBefore(sty, newSec.firstChild); styleDone = true; }
           if (!lastNew) sec.replaceWith(newSec); else lastNew.after(newSec);
           lastNew = newSec;
