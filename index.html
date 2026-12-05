@@ -6115,6 +6115,20 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     T.forEach(function (t, i) { var e = i + 1 < T.length ? T[i + 1].from : 100, k = A * t.rate / 100 * m, pv = ov(t.from, e, prev), cu = ov(t.from, e, cum), th = Math.max(0, cu - pv);
       out.push({ from: r6(t.from), to: r6(e), pct: r6(e - t.from), rate: t.rate, tier: i + 1, baseY: t.baseY != null ? t.baseY : null, baseQ: t.baseQ != null ? t.baseQ : null, tierAmt: Math.round(k * (e - t.from)), prevAmt: Math.round(k * pv), amt: Math.round(k * th), cumAmt: Math.round(k * cu), remAmt: Math.round(k * (e - t.from - cu)), len: r6(th) }); });
     return out; }
+  /* ADDITION 81 (SV71 — مریم ۱۴۰۵/۰۹/۱۳، PDF صورت ۳ حجازی: روکش ۲۷۲٬۵۱۱٬۸۹۰٬۷۴۹ و خلاصه فصول/رشته ۲۷۲٬۵۱۱٬۸۹۰٬۷۵۰ — یک ریال اختلاف گرد کردن: روکش از lumpSegs می‌آمد (گرد کردن به‌ازای هر پله، زنده از پیشرفت تجمعی) و خلاصه‌ها از Σ snap.cumAmt (گرد کردن به‌ازای هر ردیف، فریز شده در lumpSync)؛ هر دو همان تجمعیِ پله‌ای‌اند ولی دو مسیر گرد کردنِ متفاوت گاهی ۱ ریال اختلاف می‌دهند. پس روکش همان تجمعیِ معتبرِ خلاصه‌ها (Σ snap.cumAmt) را نشان می‌دهد و جدول پله‌ها هم با همان عدد بسته می‌شود — باقیمانده‌ گرد کردن (در حد خطای گرد کردن) روی آخرین پله‌ در حال پیشرفت می‌نشیند. */
+  function lumpCumSnap81(dd) { var t = 0; (dd.rows || []).forEach(function (r) { var sn = (dd.snap || {})[r.code] || {}; if (sn.cumAmt != null) t += sn.cumAmt; else t += Math.round((r.cum || 0) * 100 * (sn.price || 0)); }); return t; }
+  function lumpAlignCum81(segs, cumA, nRows) {
+    if (!segs || !segs.length || cumA == null || !(cumA >= 0)) return segs;
+    var sum = 0, last = -1, i;
+    for (i = 0; i < segs.length; i++) { sum += segs[i].cumAmt || 0; if ((segs[i].cumAmt || 0) > 0) last = i; }
+    if (last < 0) return segs;
+    var res = Math.round(cumA) - sum;
+    var bound = Math.ceil(((nRows || 0) + segs.length) / 2) + 1;
+    if (!res || Math.abs(res) > bound) return segs;
+    segs[last].cumAmt = (segs[last].cumAmt || 0) + res;
+    segs[last].remAmt = (segs[last].remAmt || 0) - res;
+    return segs;
+  }
   function blkStat(d, k) { var g = d.rows.filter(function (x) { return ((d.snap[x.code] || {}).blk || '') === k; }), W = function (x) { return (d.snap[x.code] || {}).w || 0; }, ww = g.reduce(function (a, x) { return a + W(x); }, 0);
     /* ADDITION 28: مبلغ تجمعی و مبلغ تا قبل (ریال) برای خلاصه مترهٔ سرجمع — count مبلغ این دوره است، cum/prevc کسر ۰ تا ۱ هستند */
     /* ADDITION 80 (SV70): مبلغ‌ها از snap.cumAmt/prevAmt دقیق خوانده می‌شوند (قیمتِ ردیفِ مرز، میانگین دو پله است و count×price گرد می‌شود)؛ برای snapهای قدیمیِ بدون این دو فیلد، همان فرمول قبلی */
@@ -8951,7 +8965,8 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     if (d.type !== 'min') {
       var n = docNet(dd), cvs = coefVals(dd.coef, n.total);
       /* ADDITION 80 (SV70 — مریم: «مبلغ صورت وضعیت 27 میلارد است که در خلاصه مالی و مالی 18 میلیارد ذکر شده»): برای سرجمع، روکش مبلغ تجمعی را نشان می‌دهد (نه فقط مبلغ این دوره)؛ مابه‌التفاوتِ دوره در جدول پله‌ها و خلاصه متره می‌ماند و تعدیل از همان‌جا می‌خواند */
-      if (dd.lump) { var sg80 = lumpSegs(dd, p), ct80 = sg80.reduce(function (s, x) { return s + (x.cumAmt || 0); }, 0), cv80 = coefVals(dd.coef, ct80); n = { total: ct80, net: ct80 + cv80.reduce(function (s, v) { return s + (v || 0); }, 0) }; cvs = cv80; }
+      /* ADDITION 81 (SV71): روکش تجمعی را از اسنپ می‌خواند (همان عدد خلاصه‌ها) */
+      if (dd.lump) { var ct80 = lumpCumSnap81(dd), cv80 = coefVals(dd.coef, ct80); n = { total: ct80, net: ct80 + cv80.reduce(function (s, v) { return s + (v || 0); }, 0) }; cvs = cv80; }
       var spP = d.type === 'emp' ? pkSplit(dd) : null;
       var fr = '<tr>' + td('مبلغ ناخالص صورت‌وضعیت') + td(fmtM(n.total), 1) + '</tr>' +
         (dd.coef || []).map(function (c, i) { return '<tr>' + td(E(c.name || '')) + td(fmtM(cvs[i] || 0), 1) + '</tr>'; }).join('') +
@@ -8962,10 +8977,13 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
         '<tr>' + td('<b>مبلغ قابل پرداخت</b>') + td('<b>' + fmtM(spP ? spP.maliTotal : n.net) + '</b>', 1) + '</tr>';
       var frHTML = tblHtml(['شرح', 'مبلغ (ریال)'], fr);
       if (dd.lump) {
-        var segs = lumpSegs(dd, p), SS = function (k) { return segs.reduce(function (s, x) { return s + x[k]; }, 0); };
+        /* ADDITION 81 (SV71): جدول پله‌ها با همان تجمعی بسته می‌شود */
+        var segs = lumpAlignCum81(lumpSegs(dd, p), lumpCumSnap81(dd), (dd.rows || []).length), SS = function (k) { return segs.reduce(function (s, x) { return s + x[k]; }, 0); };
         var segRows = segs.map(function (x) { return '<tr>' + td(fmtQ(x.from) + ' تا ' + fmtQ(x.to), 1) + td(fmtM(x.rate), 1) + td(fmtM(x.tierAmt), 1) + td(fmtM(x.prevAmt), 1) + td(x.len ? fmtQ(x.len) : '—', 1) + td(fmtM(x.amt), 1) + td(fmtM(x.cumAmt), 1) + td(fmtM(x.remAmt), 1) + '</tr>'; }).join('') +
           '<tr>' + td('<b>جمع قرارداد</b>', 1) + td('', 1) + td('<b>' + fmtM(SS('tierAmt')) + '</b>', 1) + td('<b>' + fmtM(SS('prevAmt')) + '</b>', 1) + td('', 1) + td('<b>' + fmtM(SS('amt')) + '</b>', 1) + td('<b>' + fmtM(SS('cumAmt')) + '</b>', 1) + td('<b>' + fmtM(SS('remAmt')) + '</b>', 1) + '</tr>';
-        frHTML += '<h4 style="margin:.8rem 0 .3rem">روکش مالی به تفکیک پله‌های قیمتی قرارداد</h4>' + tblHtml(['پله (از ٪ تا ٪)', 'قیمت واحد (ریال)', 'مبلغ پله', 'تا صورت‌وضعیت قبل', 'پیشرفت این دوره ٪', 'مبلغ این صورت‌وضعیت', 'تجمعی', 'مانده'], segRows);
+        /* ADDITION 82 (SV72 — جعبه‌های جدول پله‌ها به عددهای ۱۳ رقمی نمی‌رسید: ستون‌های مبلغ عریض‌تر و فونت کوچک‌تر؛ کلاس uni-cg جلوی حذف colgroup در fixDom را می‌گیرد) */
+        var _tierTbl82 = tblHtml(['پله (از ٪ تا ٪)', 'قیمت واحد (ریال)', 'مبلغ پله', 'تا صورت‌وضعیت قبل', 'پیشرفت این دوره ٪', 'مبلغ این صورت‌وضعیت', 'تجمعی', 'مانده'], segRows, ['10%', '13%', '14%', '13%', '8%', '14%', '14%', '14%']).replace('<colgroup>', '<colgroup class="uni-cg">');
+        frHTML += '<h4 style="margin:.8rem 0 .3rem">روکش مالی به تفکیک پله‌های قیمتی قرارداد</h4><div class="uni-tier82">' + _tierTbl82 + '</div>';
       }
       frSec = repSection(p, d, 'روکش مالی', sub, frHTML);
     }
@@ -9017,7 +9035,8 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
   }
 
   /* ADDITION 77 (SV67 — مریم ۱۲:۵۵ «فونت رو هم از سبز به مشکی تبدیل کن» + «فونت کل مجموعه رو b naznin کن» + «تیتر ها و هدر و فوتر btitr باشه»): در خلاصهٔ تعدیل (جدول ۱، مشترکِ چاپ و گزارش) مبلغ‌ها و مدت‌ها سبز (#16813b) بودند — مشکی شدند؛ متنِ فرم B Nazanin و سربرگ/تیترهای جعبه/سرستون‌ها/امضای پایین B Titr است (فونت‌های سیستمی ویندوز؛ فایلی جاسازی نمی‌شود). */
-  var ADJS_CSS = '.adjs{font-family:inherit;font-size:11px;color:#000}.adjs .adjs-head{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;border-bottom:3px double #000;padding:0 2mm 2mm;margin-bottom:3mm;font-size:11px}.adjs .adjs-head strong{text-align:center;font-size:15px}.adjs .adjs-grid{display:grid;grid-template-columns:1fr 1fr;gap:2mm 2.5mm}.adjs .adjs-box{border:1px solid #000;min-width:0}.adjs .adjs-box h3{margin:0;background:#c9c9c9;border-bottom:1px solid #000;text-align:center;padding:1.5mm;font-size:12px}.adjs table{width:100%;border-collapse:collapse;border-spacing:0;border:1px solid #000;table-layout:fixed}.adjs td,.adjs th{border:1px solid #000;padding:1.2mm 1.5mm;line-height:1.55;font-size:10.5px;vertical-align:middle}.adjs th{background:#eee;font-weight:700}.adjs .adjs-no{width:12%;text-align:center;white-space:nowrap}.adjs .adjs-amount{width:29%;text-align:center;white-space:nowrap;color:#000;font-weight:700;direction:ltr}.adjs .adjs-total td{background:#c9c9c9;font-weight:700}.adjs .adjs-duration{color:#000;font-weight:700}.adjs .adjs-muted{color:#555}.adjs .adjs-wrap{min-height:170mm;display:flex;flex-direction:column}.adjs .adjs-fill{flex:1}.adjs-wrap{font-family:\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif}.adjs .adjs-head,.adjs .adjs-box h3,.adjs th,.adjs .df46-sig{font-family:\'B Titr\',\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif}';
+  /* ADDITION 81 (SV71 — مریم ۱۴۰۵/۰۹/۱۳: موضوع پیمان از کادر زده بود بیرون؛ عنوانِ زنده فاصله‌های ناشکن (NBSP) دارد و تک‌خط می‌ماند — فاصله‌ها در چاپ به فاصله‌ معمولی برگردانده می‌شوند و .adjs td هم overflow-wrap می‌گیرد تا هر متنِ ناشکنِ دیگری هم داخل سلول بشکند) */
+  var ADJS_CSS = '.adjs{font-family:inherit;font-size:11px;color:#000}.adjs .adjs-head{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;border-bottom:3px double #000;padding:0 2mm 2mm;margin-bottom:3mm;font-size:11px}.adjs .adjs-head strong{text-align:center;font-size:15px}.adjs .adjs-grid{display:grid;grid-template-columns:1fr 1fr;gap:2mm 2.5mm}.adjs .adjs-box{border:1px solid #000;min-width:0}.adjs .adjs-box h3{margin:0;background:#c9c9c9;border-bottom:1px solid #000;text-align:center;padding:1.5mm;font-size:12px}.adjs table{width:100%;border-collapse:collapse;border-spacing:0;border:1px solid #000;table-layout:fixed}.adjs td,.adjs th{border:1px solid #000;padding:1.2mm 1.5mm;line-height:1.55;font-size:10.5px;vertical-align:middle}.adjs th{background:#eee;font-weight:700}.adjs .adjs-no{width:12%;text-align:center;white-space:nowrap}.adjs .adjs-amount{width:29%;text-align:center;white-space:nowrap;color:#000;font-weight:700;direction:ltr}.adjs .adjs-total td{background:#c9c9c9;font-weight:700}.adjs .adjs-duration{color:#000;font-weight:700}.adjs .adjs-muted{color:#555}.adjs .adjs-wrap{min-height:170mm;display:flex;flex-direction:column}.adjs .adjs-fill{flex:1}.adjs-wrap{font-family:\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif}.adjs .adjs-head,.adjs .adjs-box h3,.adjs th,.adjs .df46-sig{font-family:\'B Titr\',\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif}.adjs td{overflow-wrap:break-word}';
   function adjSummaryPage(p, A, r, b) {
     /* ADDITION 39 — عددها هم راست‌به‌چپ بودند (مریم ۱۲:۲۸): شمارهٔ پیمان، تاریخ‌ها، سال، نسبت مدت و روزها در span چپ‌به‌راست. مبالغ (.adjs-amount) از قبل direction:ltr دارند. */
     function Ls(v) { return '<span dir="ltr" style="unicode-bidi:embed">' + v + '</span>'; }
@@ -9029,12 +9048,14 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     var periodRows = periods.map(function (q) {
       return '<tr><td>' + E(AQ[q.q - 1] || '') + '</td><td>' + Ls(fmtQ(q.y)) + '</td><td class="adjs-duration">' + Ls(fmtQ(q.days)) + '</td><td class="adjs-duration">' + Ls(fmtQ(q.days) + ':' + fmtQ(r.sp.T)) + '</td></tr>';
     }).join('');
-    if (!periodRows) periodRows = '<tr><td colspan="4" class="adjs-muted">دورهٔ کارکرد ثبت نشده است.</td></tr>';
+    if (!periodRows) periodRows = '<tr><td colspan="4" class="adjs-muted">دوره کارکرد ثبت نشده است.</td></tr>';
     /* ADDITION 80 (SV70): دورهٔ مبنای پیمان برای سرجمع پله‌ای — هر پله مبنای خودش را دارد */
+    /* ADDITION 81 (SV71): حمزه از رشته‌های پله‌ای چاپ حذف شد (پله ۱/۲، سه‌ماهه اول/چهارم) */
     var baseLine80 = 'سه‌ماهه ' + E(AQ[(A.baseQ || 1) - 1]) + ' سال ' + Ls(fmtQ(A.baseY || ''));
-    try { var tiers80 = (typeof lumpTiers === 'function') ? lumpTiers(p) : []; if (tiers80 && tiers80.length > 1) { baseLine80 = tiers80.map(function (t80, i80) { var to80 = i80 + 1 < tiers80.length ? tiers80[i80 + 1].from : 100; return 'پلهٔ ' + fmtQ(i80 + 1) + ' (' + fmtQ(t80.from) + '٪ تا ' + fmtQ(to80) + '٪): سه‌ماههٔ ' + E(AQ[((t80.baseQ != null ? t80.baseQ : A.baseQ) || 1) - 1]) + ' سال ' + Ls(fmtQ(t80.baseY != null ? t80.baseY : A.baseY)); }).join(' · '); } } catch (e) {}
+    try { var tiers80 = (typeof lumpTiers === 'function') ? lumpTiers(p) : []; if (tiers80 && tiers80.length > 1) { baseLine80 = tiers80.map(function (t80, i80) { var to80 = i80 + 1 < tiers80.length ? tiers80[i80 + 1].from : 100; return 'پله ' + fmtQ(i80 + 1) + ' (' + fmtQ(t80.from) + '٪ تا ' + fmtQ(to80) + '٪): سه‌ماهه ' + E(AQ[((t80.baseQ != null ? t80.baseQ : A.baseQ) || 1) - 1]) + ' سال ' + Ls(fmtQ(t80.baseY != null ? t80.baseY : A.baseY)); }).join(' · '); } } catch (e) {}
+    /* ADDITION 81 (SV71): عنوان در چاپ با فاصله‌ معمولی می‌آید (NBSP ناشکن → فاصله) */
     var contractRows =
-      '<tr><td class="adjs-no">۱-۱</td><td colspan="2">موضوع پیمان: ' + E(p.title || '') + '</td></tr>' +
+      '<tr><td class="adjs-no">۱-۱</td><td colspan="2">موضوع پیمان: ' + E(String(p.title || '').replace(/\u00A0/g, ' ').replace(/\u202F/g, ' ')) + '</td></tr>' +
       '<tr><td class="adjs-no">۲-۱</td><td colspan="2">نام کارفرما: ' + E(p.employer || '') + '</td></tr>' +
       '<tr><td class="adjs-no">۳-۱</td><td colspan="2">نام مشاور: ' + E(p.consultant || '') + '</td></tr>' +
       '<tr><td class="adjs-no">۴-۱</td><td colspan="2">نام پیمانکار: ' + E(p.contractor || '') + '</td></tr>' +
@@ -9083,7 +9104,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     '.adjr table{font-size:11.5px;table-layout:fixed;border-collapse:collapse;border-spacing:0;border:1px solid #000}.adjr td,.adjr th{border:1px solid #000;padding:5px 5px;line-height:1.55;box-sizing:border-box}.adjr thead{display:table-header-group}.adjr tr{break-inside:avoid;page-break-inside:avoid}' +
     '.adjr table th{font-size:11px}.adjr table td{font-size:11.5px}' +
     '.adjr table td.arsh{white-space:normal!important}' +
-    '.adjr .adjr-title{text-align:center;font-weight:700;font-size:15px;margin:2mm 0}' +
+    '.adjr .adjr-title{text-align:center;font-weight:700;font-size:15px;margin:2mm 0;overflow-wrap:break-word}' +
     '.adjr .adjr-co{text-align:center;font-weight:700;font-size:13.5px}' +
     '.adjr .adjr-info{font-size:11.5px;margin:2mm 0}.adjr .adjr-irow{display:grid;grid-template-columns:repeat(4,1fr);gap:1mm 6mm}' +
     '.adjr tr.sum td{font-weight:700;background:#d3dce1;border-top:2px solid #555;border-bottom:2px solid #555;white-space:nowrap;vertical-align:middle}' +
@@ -9148,9 +9169,10 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
         '<span><b>از تاریخ:</b> ' + L39(E(r.from || '')) + '</span>' +
         '<span><b>تا تاریخ:</b> ' + L39(E(r.to || '')) + '</span></div></div>';
       /* ADDITION 39 — سربرگ (بدون «شماره صفحه:» — شمارهٔ واقعی صفحه را شمارندهٔ @page می‌دهد) در thead تا در همهٔ صفحه‌ها تکرار شود. */
+      /* ADDITION 81 (SV71): عنوان در چاپ جدول ۳ هم با فاصله‌ معمولی می‌آید */
       var hdRepAdj = '<div style="display:flex;justify-content:space-between;align-items:flex-start"><span class="adjr-co">' + E(p.employer || '') + '</span><span>تاریخ گزارش: ' + L39(E(todayJ())) + '</span></div>' +
-        '<div class="adjr-title">تعدیل مابه‌التفاوت پروژه: ' + E(p.title || '') + '</div>' + info;
-      var thead = '<thead><tr class="uni-rep-h"><td colspan="13">' + hdRepAdj + '</td></tr><tr><th colspan="2">دوره کارکرد</th><th rowspan="2">فصل</th><th rowspan="2">مبلغ صورت‌وضعیت فعلی</th><th rowspan="2">مبلغ صورت‌وضعیت قبلی شروع به کار</th><th rowspan="2">مابه‌التفاوت دو صورت‌وضعیت</th><th rowspan="2">نسبت مدت کارکرد در دوره به مدت کارکرد</th><th rowspan="2">مبلغ کارکرد در دوره</th><th rowspan="2">شاخص مبنا</th><th rowspan="2">شاخص دورهٔ کارکرد</th><th rowspan="2">ضریب تعدیل</th><th rowspan="2">فصل ارشد (های) شاخص تعدیل</th><th rowspan="2">مبلغ تعدیل</th></tr>' +
+        '<div class="adjr-title">تعدیل مابه‌التفاوت پروژه: ' + E(String(p.title || '').replace(/\u00A0/g, ' ').replace(/\u202F/g, ' ')) + '</div>' + info;
+      var thead = '<thead><tr class="uni-rep-h"><td colspan="13">' + hdRepAdj + '</td></tr><tr><th colspan="2">دوره کارکرد</th><th rowspan="2">فصل</th><th rowspan="2">مبلغ صورت‌وضعیت فعلی</th><th rowspan="2">مبلغ صورت‌وضعیت قبلی شروع به کار</th><th rowspan="2">مابه‌التفاوت دو صورت‌وضعیت</th><th rowspan="2">نسبت مدت کارکرد در دوره به مدت کارکرد</th><th rowspan="2">مبلغ کارکرد در دوره</th><th rowspan="2">شاخص مبنا</th><th rowspan="2">شاخص دوره کارکرد</th><th rowspan="2">ضریب تعدیل</th><th rowspan="2">فصل ارشد (های) شاخص تعدیل</th><th rowspan="2">مبلغ تعدیل</th></tr>' +
         '<tr><th>سال</th><th>سه‌ماهه</th></tr></thead>';
       /* ADDITION 39 — هشدار شاخص ناقص یک‌بار در ابتدای بدنهٔ جدول (نه در سربرگِ تکراری)؛ امضا در tfoot تا در پایین هر صفحه (از جمله صفحهٔ آخر) بنشیند. */
       var missRow = r.miss ? '<tr><td colspan="13" style="color:#b3261e;font-weight:700;text-align:right">⚠ شاخص ' + fmtQ(r.miss) + ' فصل کامل نیست؛ مبلغ آن فصل‌ها در این چاپ ناقص است. از صفحهٔ تعدیل، پنل «شاخص‌های موردنیاز» را کامل کنید.</td></tr>' : '';
@@ -9320,7 +9342,8 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       r.groups.forEach(function (g) {
         rows += '<tr class="grp"><td colspan="7">' + E(BN[g.bank] || g.bank) + ' — ' + (g.ch === '*' ? 'شاخص رشته‌ای' : 'فصل ' + E(g.ch) + faslName(g.ch)) + (g.haul3 ? ' — شامل بخش حمل (' + fmtM(g.haul3) + ' ریال)' : '') + ((r.haul3Src || {})[g.key] ? ' — از مبلغ این فصل، ' + fmtM(r.haul3Src[g.key]) + ' ریال «بخش حمل» (مترمکعب‌کیلومتر) است و در فصل ۲۸ تعدیل شده؛ بقیه «سایر»' : '') + '</td></tr>';
         g.rows.forEach(function (w) {
-          rows += '<tr><td>' + (w.q ? fmtQ(w.q.y) + ' — سه‌ماههٔ ' + E(AQ[w.q.q - 1]) : '—') + (w.link ? ' <span style="font-size:10px">(مصالح از پایکار ص‌و ' + E(w.link) + ' — ثابت)</span>' : '') + '</td>' +
+          /* ADDITION 81 (SV71): حمزه از سطر دوره در گزارش تعدیل حذف شد */
+          rows += '<tr><td>' + (w.q ? fmtQ(w.q.y) + ' — سه‌ماهه ' + E(AQ[w.q.q - 1]) : '—') + (w.link ? ' <span style="font-size:10px">(مصالح از پایکار ص‌و ' + E(w.link) + ' — ثابت)</span>' : '') + '</td>' +
             '<td>' + (w.amt == null ? '—' : fmtM(w.amt)) + '</td>' +
             '<td>' + (w.B == null ? '—' : fmtQ(w.B)) + '</td>' +
             '<td>' + (w.A == null ? '—' : fmtQ(w.A) + (w.prov ? ' (موقت)' : '')) + '</td>' +
@@ -14945,7 +14968,8 @@ input,select,textarea{max-width:100%}
     return tmp.innerHTML;
   }
   /* ADDITION 73 (SV62/SV63 — مریم ۱۲:۵۰ «زیر فوتر افتاده» + «باید چند سانتی متر بالاتر تمام بشه تا با فوتر یکی نشه» + ۱۳:۰۷ انتخاب «۲٫۷ سانتی‌متر»): علت ریشه‌ای — فوتر ثابت دولایه است (≈۸mm: نقش + نام شرکت از sigPass93)، نه یک خط (≈۴٫۲mm که ADDITION 69 فرض کرده بود)؛ پس در حاشیهٔ ۵mm جا نمی‌شد و ~۳mm روی ناحیهٔ محتوا می‌افتاد. راه‌حل: حاشیهٔ پایین @page ‏۳۵mm (فاصله = ۳۵ − ۸ ≈ ۲۷mm ≈ ۲٫۷ سانتی‌متر) + هماهنگی کامل هندسه — @page ‏t5 دست نمی‌خورد (margin:0)؛ .df47-rot ‏۲۵۷mm (ناحیهٔ محتوای عمودی ۲۹۷−۵−۳۵) و .df47-rotin عرض/translate ‏۲۵۷mm؛ df46-flex ‏۲۵۲/۱۶۵mm (ناحیه منهای ۵mm)؛ آستانه‌های measure/anchorSigs: افقی ۶۴۲ (۱۷۰mm)، سقف fitL ‏۹۸۳، هدف fitL ‏۶۳۵؛ عمودی ۹۷۱ (۲۵۷mm)، سقف fitP ‏۱۴۵۹، هدف fitP ‏۹۶۰ (۱mm ‏= ۳٫۷۷۹۵px؛ عرض‌های کلون ۱۰۸۵/۷۵۶px عوض نمی‌شوند)؛ چانک‌ها ۱۰/۱۵. فوتر .dffx-f دست نمی‌خورد. تعدیل/تطبیق از همان مسیر openPrint می‌روند (showPreview → openPrint/df47IframePrint → PRINT_CSS) و حاشیهٔ ۳۵mm را هم می‌گیرند (قاب‌هایشان min-height:100% نسبی‌اند؛ @pageهای دارای size: از قطعه‌ها برداشته می‌شوند و جفت PRINT_CSS جایگزین می‌شود). ردشده: padding-bottom روی بخش (فقط صفحهٔ آخر)، کم‌کردن فقط چانک (شکننده)، تک‌خطه کردن فوتر (~۴mm)، حاشیهٔ ۱۴mm به‌تنهایی (هندسه را می‌شکند)، جعبه‌های حاشیهٔ @page (کروم نادیده می‌گیرد). */
-  var PRINT_CSS = 'body{margin:0;background:#fff}section.page.t5p{box-sizing:border-box!important;height:286mm!important;page:t5}section.page:last-of-type{page-break-after:auto!important;break-after:auto!important}.df47-rot{width:200mm;height:257mm;position:relative;overflow:hidden;page-break-after:always;break-after:page;margin:0 auto}.df47-rotin{position:absolute;left:0;top:0;width:257mm;height:200mm;transform-origin:top left;transform:translateY(257mm) rotate(-90deg)}.df47-rotin>section.page{page:auto!important;width:257mm!important;height:200mm!important;min-height:200mm!important;margin:0!important;box-shadow:none!important}section.page[data-sv] thead{display:table-header-group}section.page[data-sv] tfoot{display:table-footer-group}section.page[data-sv] tr.uni-rep-h>td,section.page[data-sv] tr.uni-rep-f>td{border:0!important;padding:0!important;background:none!important;overflow:visible!important}section.page[data-sv] tr.uni-rep-f .df46-sig{width:100%;margin-top:4mm}section.page[data-sv] tr.uni-rep-f .df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}section.page[data-sv] tr.uni-rep-f>td{padding-bottom:8mm!important}section.page[data-sv].df46-flex>.df46-sig{width:100%;padding-bottom:8mm}section.page[data-sv].df46-flex>.df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}@page{size:A4 portrait;margin:5mm 5mm 35mm}@page ls{size:A4 landscape;margin:5mm 5mm 35mm}section.page.ls{page:ls}@page t5{size:A4 portrait;margin:0}.dffx-f{position:fixed;left:5mm;right:5mm;bottom:0;display:flex;justify-content:space-between;gap:4mm;margin:0;border-top:1px solid #000;padding:0 1mm;font-family:\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif;font-size:10px;font-weight:700;line-height:1.15;color:#000;z-index:5}.dffx-f span{flex:1;min-width:0;text-align:center;white-space:nowrap}';
+  /* ADDITION 82 (SV72 — مریم: B Nazanin متن و B Titr تیترها/سربرگ/فوتر در همه‌ فرم‌های صورت وضعیت، مثل SV67 برای تعدیل) */
+  var PRINT_CSS = 'body{margin:0;background:#fff}section.page.t5p{box-sizing:border-box!important;height:286mm!important;page:t5}section.page:last-of-type{page-break-after:auto!important;break-after:auto!important}.df47-rot{width:200mm;height:257mm;position:relative;overflow:hidden;page-break-after:always;break-after:page;margin:0 auto}.df47-rotin{position:absolute;left:0;top:0;width:257mm;height:200mm;transform-origin:top left;transform:translateY(257mm) rotate(-90deg)}.df47-rotin>section.page{page:auto!important;width:257mm!important;height:200mm!important;min-height:200mm!important;margin:0!important;box-shadow:none!important}section.page[data-sv] thead{display:table-header-group}section.page[data-sv] tfoot{display:table-footer-group}section.page[data-sv] tr.uni-rep-h>td,section.page[data-sv] tr.uni-rep-f>td{border:0!important;padding:0!important;background:none!important;overflow:visible!important}section.page[data-sv] tr.uni-rep-f .df46-sig{width:100%;margin-top:4mm}section.page[data-sv] tr.uni-rep-f .df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}section.page[data-sv] tr.uni-rep-f>td{padding-bottom:8mm!important}section.page[data-sv].df46-flex>.df46-sig{width:100%;padding-bottom:8mm}section.page[data-sv].df46-flex>.df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}@page{size:A4 portrait;margin:5mm 5mm 35mm}@page ls{size:A4 landscape;margin:5mm 5mm 35mm}section.page.ls{page:ls}@page t5{size:A4 portrait;margin:0}.dffx-f{position:fixed;left:5mm;right:5mm;bottom:0;display:flex;justify-content:space-between;gap:4mm;margin:0;border-top:1px solid #000;padding:0 1mm;font-family:\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif;font-size:10px;font-weight:700;line-height:1.15;color:#000;z-index:5}.dffx-f span{flex:1;min-width:0;text-align:center;white-space:nowrap}section.page[data-sv],section.page[data-uni]{font-family:"B Nazanin","B Mitra",Vazirmatn,Tahoma,serif}section.page[data-sv] .rep-hd>div:first-child,section.page[data-uni] .uni-title,section.page[data-sv] th,section.page[data-uni] th,.dffx-f{font-family:"B Titr","B Nazanin","B Mitra",Vazirmatn,Tahoma,serif}';
   /* Rotation and bottom-anchoring must be decided at the sheet's REAL print
      width: measured in the phone-width preview, a wide landscape sheet looks
      far taller than it is, so it was left unrotated and Android squeezed it
@@ -15841,11 +15865,14 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
   var KINDS = ['hdr', 'riz', 'kholase', 'rookes', 'whded', 'sig'];
 
   var UNI_CSS = '.uni-hd{border:2px solid #000;padding:3mm 4mm;margin-bottom:3mm}' +
-    '.uni-title{text-align:center;font-weight:700;font-size:15px}' +
-    '.uni-sub{text-align:center;font-size:11.5px;margin-top:1mm}' +
-    '.uni-parties{display:flex;gap:4mm;flex-wrap:wrap;font-size:11.5px;border-top:1px solid #000;margin-top:2mm;padding-top:2mm}' +
-    '.uni-meta{display:flex;gap:4mm;flex-wrap:wrap;font-size:11.5px;margin-top:1mm}' +
-    '.uni-proj{font-size:12px;margin-top:1mm}' +
+    /* ADDITION 82 (SV72 — مریم ۲۳:۵۹ «در سطح تقسیم کن جمع نشن سمت راست» + «یا فونتش رو درشت تر کن»: فیلدها با گرید در سراسر عرض پخش می‌شوند و فونت بزرگ‌تر است؛ جدول پله‌ها فونت کوچک‌تر می‌گیرد تا عدد ۱۳ رقمی جا شود) */
+    '.uni-title{text-align:center;font-weight:700;font-size:17px}' +
+    '.uni-sub{text-align:center;font-size:12.5px;margin-top:1mm}' +
+    '.uni-parties{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:2mm 4mm;font-size:13px;border-top:1px solid #000;margin-top:2mm;padding-top:2mm}' +
+    '.uni-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:2mm 4mm;font-size:13px;margin-top:1mm}' +
+    '.uni-parties span,.uni-meta span{text-align:center;white-space:nowrap}' +
+    '.uni-proj{font-size:13px;margin-top:1mm}' +
+    '.uni-tier82 table{font-size:10px!important}' +
     'section.page[data-uni] table{border-collapse:collapse;width:100%;border:2.2px solid #000;font-size:.84rem;table-layout:fixed}' +
     'section.page[data-uni] th,section.page[data-uni] td{border:1px solid #000;padding:.26rem .4rem;overflow:hidden}' +
     'section.page[data-uni] th{background:#eee;border-bottom:3.5px double #000}' +
@@ -16088,6 +16115,39 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
       return { rowsHtml: out, vis: vis };
     } catch (e) { return null; }
   }
+  function lumpMaliTier82(items) {
+    /* ردیف‌های پله‌ای خلاصه مالی سرجمع (ADDITION 82 — SV72 — مریم ۲۳:۴۰–۲۳:۴۹): سهم تجمعی هر بلوک از کل فعالیت (share82، دقیق از سند) از بالا به پایین در باند پله‌ها می‌نشیند؛ بلوکِ مرز می‌شکند و دو ردیف می‌شود؛ مقدار هر تکه = سهم × متراژ × نرخ پله / ۱۰۰. */
+    try {
+      var c82 = contract55(); if (!c82) return null;
+      var pr82 = (c82.pricingRows || []).filter(function (r) { return (Number(r.pct) || 0) > 0 && (Number(r.rate) || 0) > 0; });
+      var A82 = Number(c82.area) || 0; if (!A82 || !pr82.length) return null;
+      var tiers82 = [], _acc82 = 0;
+      pr82.forEach(function (r) { tiers82.push({ from: _acc82, rate: Number(r.rate) || 0 }); _acc82 += Number(r.pct) || 0; });
+      var rows82 = [], cursor82 = 0, totPct82 = 0, totAmt82 = 0;
+      items.forEach(function (it) {
+        var share82 = (it.share82 != null ? it.share82 : (it.w != null && it.qtyCum != null ? it.w * it.qtyCum / 100 : 0)) || 0;
+        if (!(share82 > 0)) return;
+        var pieces82 = [], rem82 = share82, cur82 = cursor82;
+        while (rem82 > 1e-9) {
+          var ti82 = 0; for (var i82 = 0; i82 < tiers82.length; i82++) { if (cur82 >= tiers82[i82].from) ti82 = i82; }
+          var next82 = (ti82 + 1 < tiers82.length) ? tiers82[ti82 + 1].from : 100;
+          var take82 = Math.min(rem82, next82 - cur82);
+          if (!(take82 > 0)) { if (cur82 >= 100) { rem82 = 0; break; } cur82 = next82; continue; }
+          pieces82.push({ qty: take82, rate: tiers82[ti82].rate, from: tiers82[ti82].from, to: cur82 + take82 });
+          cur82 += take82; rem82 -= take82;
+        }
+        pieces82.forEach(function (pc82, pi82) {
+          var suf82 = pieces82.length > 1 ? (pi82 === 0 ? ' (تا ' + fmtQ55(pc82.to) + '٪)' : ' (مابقی)') : '';
+          var amt82 = Math.round(pc82.qty * A82 * pc82.rate / 100);
+          rows82.push({ desc: it.desc + suf82, qty: pc82.qty, price: pc82.rate, amt: amt82 });
+          totPct82 += pc82.qty; totAmt82 += amt82;
+        });
+        cursor82 = cur82;
+      });
+      if (!rows82.length) return null;
+      return { rows: rows82, totPct: totPct82, totAmt: totAmt82 };
+    } catch (e) { return null; }
+  }
   function kholParts55(built, extraHtml, isMin) {
     var items = built.items || [], cumOk = !!built.zipOk;
     items.forEach(function (it) { var t = it.bankTxt || ''; it.bk = /مکانیک/.test(t) ? 'mech' : /برق/.test(t) ? 'elec' : (/ابنیه/.test(t) ? 'abn' : 'unk'); var c = String(it.code || ''); it.ch = it.bk === 'abn' ? c.slice(0, 2) : c.slice(2, 4); });
@@ -16097,7 +16157,7 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
     /* ADDITION 80 (SV70): خلاصه مترهٔ سرجمع هم ستون‌های تا قبل/این دوره/تجمعی را دارد (مثل فهرست‌بهاییِ تجمعی) تا «جمع کل کارکرد» با درصد تجمعی‌اش جا بیفتد */
     var isLumpParts80 = items.some(function (it) { return it.amtCum != null; });
     var qtyCols = (cumOk || isLumpParts80) ? cfg.filter(function (c) { return c.k !== 'price' && c.k !== 'amt'; }) : fx([['row', 'ردیف', 6], ['bank', 'رشته', 12], ['code', 'کد', 12], ['desc', 'شرح', 44], ['unit', 'واحد', 10], ['qty', 'مقدار', 16]]);
-    var maliCols = cumOk ? cfg.filter(function (c) { return ['row', 'bank', 'code', 'desc', 'unit', 'qtyCum', 'price', 'amt'].indexOf(c.k) >= 0; }) : fx([['row', 'ردیف', 5], ['bank', 'رشته', 10], ['code', 'کد', 10], ['desc', 'شرح', 31], ['unit', 'واحد', 8], ['qty', 'مقدار کل', 11], ['price', 'بهای واحد (ریال)', 12], ['amt', 'مبلغ (ریال)', 13]]);
+    var maliCols = cumOk ? cfg.filter(function (c) { return ['row', 'bank', 'code', 'desc', 'unit', 'qtyCum', 'price', 'amt'].indexOf(c.k) >= 0; }) : fx([['row', 'ردیف', 5], ['bank', 'رشته', 10], ['code', 'کد', 10], ['desc', 'شرح', 29], ['unit', 'واحد', 8], ['qty', 'مقدار کل', 10], ['price', 'بهای واحد (ریال)', 13], ['amt', 'مبلغ (ریال)', 15]]);
     function vals(it, i) { return { row: fmtQ55(i + 1), bank: E(it.bankTxt), code: E(it.code), desc: it.desc, unit: E(it.unit || ''), qtyPrev: it.qtyPrev == null ? '' : fmtQ55(it.qtyPrev), qty: fmtQ55(it.qtyPer), qtyCum: it.qtyCum == null ? '' : fmtQ55(it.qtyCum), price: it.priceTxt != null ? it.priceTxt : fmtM55(it.price), amt: fmtM55(it.amt) }; }
     function rowsOf(cols) { return items.map(function (it, i) { var v = vals(it, i); return '<tr>' + cols.map(function (c) { return '<td>' + (v[c.k] != null ? v[c.k] : '') + '</td>'; }).join('') + '</tr>'; }).join(''); }
     /* ADDITION 80 (SV70 — مریم ۲۱:۰۶: «آخرش میزنه جمع کل کارکرد 25 درصد»): ردیف «جمع کل کارکرد» تهِ خلاصه مترهٔ سرجمع؛ درصدها از ردیف جمعِ جدول خام (totItem80) می‌آیند */
@@ -16107,7 +16167,10 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
     if (isMin) return parts;
     /* ADDITION 80 (SV70): برای سرجمع، جمعِ نمایشی تجمعی است (amtCum) و مابه‌التفاوتِ دوره هم کنارش می‌ماند؛ برای فهرست‌بهایی amtCum نیست و totCum همان tot است */
     var tot = 0, totCum = 0; items.forEach(function (it) { tot += it.amt || 0; totCum += (it.amtCum != null ? it.amtCum : it.amt) || 0; });
-    var mRows = rowsOf(maliCols) + '<tr class="uni-tot">' + maliCols.map(function (c) { return '<td>' + (c.k === 'desc' ? '<b>جمع کل</b>' : c.k === 'amt' ? '<b>' + fmtM55(totCum) + '</b>' + (totCum !== tot ? '<div style="font-size:.78em;color:#666">این دوره: ' + fmtM55(tot) + '</div>' : '') : '') + '</td>'; }).join('') + '</tr>';
+    /* ADDITION 82 (SV72 — مریم ۲۳:۴۰–۲۳:۴۹: خلاصه مالی سرجمع پله‌ای و تجمعی است — تا ۲۰٪ با ۹۵م و مابقی با ۳۲۰م؛ بلوک بالایی اولویت دارد و بلوکی که مرز ۲۰٪ در آن می‌افتد دو ردیف می‌شود؛ جمع کل = ۲۰ + مابقی) */
+    var mTier82 = isLumpParts80 ? lumpMaliTier82(items) : null;
+    if (mTier82) { var _res82 = Math.round(totCum) - mTier82.totAmt, _bnd82 = 500; if (_res82 && Math.abs(_res82) <= _bnd82) { var _last82 = mTier82.rows[mTier82.rows.length - 1]; _last82.amt += _res82; mTier82.totAmt += _res82; } }
+    var mRows = (mTier82 ? mTier82.rows.map(function (r82, i82) { var v82 = { row: fmtQ55(i82 + 1), bank: '', code: '', desc: r82.desc, unit: '٪', qty: fmtQ55(Math.round(r82.qty * 100) / 100), price: fmtM55(r82.price), amt: fmtM55(r82.amt) }; return '<tr>' + maliCols.map(function (c) { return '<td>' + (v82[c.k] != null ? v82[c.k] : '') + '</td>'; }).join('') + '</tr>'; }).join('') : rowsOf(maliCols)) + '<tr class="uni-tot">' + maliCols.map(function (c) { return '<td>' + (c.k === 'desc' ? '<b>جمع کل</b>' : c.k === 'qty' && mTier82 ? '<b>' + fmtQ55(Math.round(mTier82.totPct * 100) / 100) + '٪</b>' : c.k === 'amt' ? '<b>' + fmtM55(totCum) + '</b>' + (totCum !== tot ? '<div style="font-size:.78em;color:#666">این دوره: ' + fmtM55(tot) + '</div>' : '') : '') + '</td>'; }).join('') + '</tr>';
     parts.push({ part: 'mali', title: 'خلاصه مالی', rowsHtml: mRows, vis: maliCols, extra: extraHtml });
     var pc = function (a) { return totCum ? fmtQ55(Math.round(a / totCum * 10000) / 100) + '٪' : '—'; };
     var fm = {}, fOrd = [];
@@ -16206,9 +16269,12 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
       if (isLump80) { tv.desc = '<b>جمع کل کارکرد — ' + fmtQ55(numTxt55(tc[5] || '')) + '٪</b>'; tv.qty = tc[4] || ''; tv.amt = tc[6] || ''; }
       out += '<tr class="uni-tot">' + useVis.map(function (c) { return '<td>' + (tv[c.k] != null ? tv[c.k] : '') + '</td>'; }).join('') + '</tr>';
     }
-    var items = prep.map(function (rc) { var cells = rc.cells, sn = rc.sn || {};
+    /* ADDITION 82 (SV72 — سهم دقیق تجمعی هر بلوک از کل فعالیت، برای تقسیم پله‌ای خلاصه مالی: وزن × پیشرفت تجمعی، از خود سند نه از سلول‌های گرد شده‌ جدول) */
+    var share82 = null;
+    if (isLump80 && doc) { try { var _v82 = view || null, _rows82 = (_v82 && _v82.rows) || doc.rows || [], _sn82 = (_v82 && _v82.snap) || doc.snap || {}, _g82 = {}, _o82 = []; _rows82.forEach(function (_r82) { var _s82 = _sn82[_r82.code] || {}, _bk82 = _s82.blk || '__all__'; if (!_g82[_bk82]) { _g82[_bk82] = { share: 0, amtCum: 0, title: _s82.blkTitle || '' }; _o82.push(_bk82); } _g82[_bk82].share += ((_s82.w || 0) * (_r82.cum || 0)); _g82[_bk82].amtCum += (_s82.cumAmt != null ? _s82.cumAmt : Math.round((_r82.cum || 0) * 100 * (_s82.price || 0))); }); share82 = { g: _g82, o: _o82 }; } catch (e) {} }
+    var items = prep.map(function (rc, _i82) { var cells = rc.cells, sn = rc.sn || {};
       var it = { bankTxt: cellTxt55(cells[1]), code: rc.code, desc: cells[3] || '', unit: sn.unit || '' };
-      if (isLump80) { it.desc = cells[1] || ''; it.qtyPrev = numTxt55(cells[3]); it.qtyPer = numTxt55(cells[4]); it.qtyCum = numTxt55(cells[5]); it.priceTxt = tierPriceTxt80; it.price = null; it.amt = numTxt55(cells[6]); it.amtCum = numTxt55(cells[7]); }
+      if (isLump80) { it.desc = cells[1] || ''; it.qtyPrev = numTxt55(cells[3]); it.qtyPer = numTxt55(cells[4]); it.qtyCum = numTxt55(cells[5]); it.priceTxt = tierPriceTxt80; it.price = null; it.amt = numTxt55(cells[6]); it.amtCum = numTxt55(cells[7]); it.w = numTxt55(cells[2]); var _m82 = null; if (share82) { var _ks82 = Object.keys(share82.g); for (var _j82 = 0; _j82 < _ks82.length; _j82++) { if (share82.g[_ks82[_j82]].title === it.desc) { _m82 = share82.g[_ks82[_j82]]; break; } } if (!_m82 && share82.o[_i82] != null) _m82 = share82.g[share82.o[_i82]]; } it.share82 = _m82 ? r6(_m82.share) : r6((it.w || 0) * (it.qtyCum || 0) / 100); }
       else if (cumOk && rc.hit) { it.qtyPrev = rc.pv; it.qtyPer = rc.pq; it.qtyCum = rc.cum; it.price = N(sn.price); it.amt = rc.amtCum; }
       else { it.qtyPrev = null; it.qtyPer = numTxt55(cells[4]); it.qtyCum = null; it.price = numTxt55(cells[5]); it.amt = numTxt55(cells[6]); }
       return it; });
@@ -16235,7 +16301,9 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
         if (sec.getAttribute('data-sv')) return; /* بخش‌های جدید چاپ صورت‌وضعیت (sv*) آماده‌اند؛ قالب واحد روی آن‌ها اعمال نمی‌شود */
         var kids = Array.prototype.slice.call(sec.children);
         var titleEl = kids[0];
-        var titleTxt = titleEl ? titleEl.textContent.replace(/[«»]/g, '').trim() : '';
+        /* ADDITION 82 (SV72 — مریم ۲۳:۵۸ «بالا فقط بنویس چی هست»: عنوان فقط از خط اول سربرگ می‌آید، نه از کل textContent سربرگ که همه‌ فیلدها را به‌صورت پاراگراف جاری در .uni-title می‌ریخت؛ NBSP هم مثل SV71 به فاصله‌ معمولی تبدیل می‌شود) */
+        var titleTxt = '';
+        if (titleEl) { var _td82 = titleEl.querySelector ? titleEl.querySelector('div') : null; var _tt82 = _td82 ? _td82.textContent : titleEl.textContent; titleTxt = _tt82.replace(/[«»]/g, '').replace(/[\u00A0\u202F]/g, ' ').trim(); }
         var kind = null, variant = null;
         if (/پیشرفت فعالیت‌ها/.test(titleTxt)) { kind = 'riz'; variant = 'lump'; }
         else if (/ریز متره/.test(titleTxt)) kind = 'riz';
@@ -16277,6 +16345,8 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
           var newSec = tmp.firstChild;
           if (pt.part) newSec.setAttribute('data-uni-part', pt.part);
           if (isLumpKhol80) { newSec.classList.add('ls'); newSec.classList.add('ori-l'); }
+          /* ADDITION 82 (SV72 — سربرگ باید در همه‌ صفحه‌های ریز متره تکرار شود؛ چرخش .df47-rot تکرار thead را در چاپ می‌شکند، پس مثل خلاصه‌های سرجمع افقیِ واقعی می‌شود) */
+          if (kind === 'riz' && variant === 'lump') { newSec.classList.add('ls'); newSec.classList.add('ori-l'); }
           if (!styleDone) { var sty = doc.createElement('style'); sty.textContent = UNI_CSS; newSec.insertBefore(sty, newSec.firstChild); styleDone = true; }
           if (!lastNew) sec.replaceWith(newSec); else lastNew.after(newSec);
           lastNew = newSec;
@@ -16409,7 +16479,12 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
         var th = tb.querySelector('thead');
         if (hd && th && hd.parentNode === sec) {
           var tr = root.createElement ? root.createElement('tr') : document.createElement('tr'); tr.className = 'uni-rep-h';
-          var td0 = (root.createElement ? root : document).createElement('td'); td0.colSpan = nCol; td0.appendChild(hd); tr.appendChild(td0);
+          var td0 = (root.createElement ? root : document).createElement('td'); td0.colSpan = nCol;
+          /* ADDITION 82 (SV72 — مریم ۲۳:۵۸ «بالا فقط عنوان» + تکرار سربرگ در همه‌ صفحه‌ها): در thead فقط عنوان می‌رود (تکرارشونده) و بلوک فیلدها در بدنه می‌ماند (فقط صفحه‌ اول)؛ عنوان از بدنه برداشته می‌شود تا در صفحه‌ اول دوبار نیاید */
+          var _t82 = hd.querySelector ? hd.querySelector('.uni-title') : null;
+          if (_t82) { var _hc82 = hd.cloneNode(true); var _keep82 = _hc82.querySelector('.uni-title'); Array.prototype.slice.call(_hc82.children).forEach(function (_c82) { if (_c82 !== _keep82) _hc82.removeChild(_c82); }); td0.appendChild(_hc82); hd.removeChild(_t82); }
+          else td0.appendChild(hd);
+          tr.appendChild(td0);
           th.insertBefore(tr, th.firstChild);
         }
         if (sg && sg.parentNode === sec) {
