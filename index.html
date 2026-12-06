@@ -6857,7 +6857,9 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
         '<button class="btn" onclick="SV12.selAll(true)">☑ انتخاب همه</button><button class="btn" onclick="SV12.selAll(false)">☐ برداشتن انتخاب</button>' +
         '<button class="btn" onclick="SV12.rCopy()">📋 کپی ردیف‌های انتخاب‌شده</button>' +
         '<button class="btn danger" onclick="SV12.rDelSel()">🗑 حذف انتخاب‌شده‌ها</button>' +
-        '<button class="btn" onclick="SV12.rPaste()">📥 چسباندن' + (S.clip && S.clip.rows && S.clip.rows.length ? ' (' + fmtQ(S.clip.rows.length) + ' ردیف)' : '') + '</button></div>');
+        '<button class="btn" onclick="SV12.rPaste()">📥 چسباندن' + (S.clip && S.clip.rows && S.clip.rows.length ? ' (' + fmtQ(S.clip.rows.length) + ' ردیف)' : '') + '</button>' +
+        '<button class="btn" onclick="SV12.undo()" title="Ctrl+Alt+Z">↶ بازگردانی</button><button class="btn" onclick="SV12.redo()" title="Ctrl+Alt+Y">↷ بازانجام</button></div>' +
+        '<div class="muted" style="font-size:.74rem;margin:.2rem 0">میان‌بر: Enter / ↑ ↓ جابه‌جایی بین ردیف‌ها · Ctrl+Enter ردیف جدید زیر این ردیف · Ctrl+D پر کردن از ردیف بالا · چسباندن چندخانه‌ای از اکسل · راست‌کلیک یا لمس طولانی روی ردیف: منوی ردیف</div>');
   }
   function lumpGridHTML(d, p, vd, dis, lk) {
     var lBlk = {}, lOrd = [];
@@ -7098,6 +7100,35 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       T(fmtQ(rows.length) + ' ردیف حذف شد.');
     });
   };
+  /* df-ux105: عملیات سریع ریز متره — درج/تکثیر/جابه‌جایی/حذف با تأیید، بازگردانی (Undo) */
+  var UNDO = [], REDO = [];
+  function undoSnap() { var d = curDoc(); if (!d) return; var vd = d.type === 'emp' ? VD(d) : d; var js = JSON.stringify(vd.rows || []);
+    if (UNDO.length && UNDO[UNDO.length - 1].js === js && UNDO[UNDO.length - 1].did === d.id) return;
+    UNDO.push({ did: d.id, ver: S.ver, js: js }); if (UNDO.length > 40) UNDO.shift(); REDO.length = 0; }
+  ['rF', 'rCode', 'rDel', 'rDelSel', 'rPaste', 'rAdd'].forEach(function (k) { var f = G[k]; if (typeof f !== 'function') return; G[k] = function () { try { undoSnap(); } catch (e) {} return f.apply(this, arguments); }; });
+  function undoStep(from, to, msg) {
+    var d = curDoc(); if (!d || locked(d)) return; var vd = d.type === 'emp' ? VD(d) : d;
+    var st = from.pop(); if (!st) { T(msg, 1); return; }
+    if (st.did !== d.id || st.ver !== S.ver) { from.push(st); T('بازگردانی مربوط به سند/نسخهٔ دیگری است؛ همان سند را باز کنید.', 1); return; }
+    to.push({ did: d.id, ver: S.ver, js: JSON.stringify(vd.rows || []) });
+    vd.rows = JSON.parse(st.js); S.sel = {}; d.updated = Date.now(); SV(); docPage();
+  }
+  G.undo = function () { undoStep(UNDO, REDO, 'چیزی برای بازگردانی نیست.'); if (REDO.length) T('بازگردانی شد (↷ برای بازانجام).'); };
+  G.redo = function () { undoStep(REDO, UNDO, 'چیزی برای بازانجام نیست.'); };
+  function rowIdx(vd, id) { return (vd.rows || []).findIndex(function (x) { return x.id === id; }); }
+  function newRowLike(src, blank) { return { id: nid('svr'), code: blank ? '' : (src.code || ''), sub: '', floor: blank ? '' : (src.floor || ''), axis: '', count: null, len: null, wid: null, hgt: null, wgt: null, note: '', pk: src.pk ? 1 : undefined }; }
+  G.rIns = function (id, blank) { var d = curDoc(); if (!d || locked(d)) return null; undoSnap(); var vd = d.type === 'emp' ? VD(d) : d; var i = rowIdx(vd, id); if (i < 0) return null;
+    var r = newRowLike(vd.rows[i], blank); if (!r.pk) delete r.pk; vd.rows.splice(i + 1, 0, r); d.updated = Date.now(); SV(); docPage(); return r.id; };
+  G.rDup = function (id) { var d = curDoc(); if (!d || locked(d)) return null; undoSnap(); var vd = d.type === 'emp' ? VD(d) : d; var i = rowIdx(vd, id); if (i < 0) return null;
+    var r = JSON.parse(JSON.stringify(vd.rows[i])); r.id = nid('svr'); delete r.from; delete r.pkFrom; delete r.qtyM; delete r.qtyK; delete r.priceM; delete r.priceK;
+    vd.rows.splice(i + 1, 0, r); d.updated = Date.now(); SV(); docPage(); return r.id; };
+  G.rMove = function (id, dir) { var d = curDoc(); if (!d || locked(d)) return; var vd = d.type === 'emp' ? VD(d) : d; var i = rowIdx(vd, id); if (i < 0) return;
+    var me = vd.rows[i], j = i + dir; while (j >= 0 && j < vd.rows.length && !((vd.rows[j].code || '') === (me.code || '') && !!vd.rows[j].pk === !!me.pk)) j += dir;
+    if (j < 0 || j >= vd.rows.length) { T(dir < 0 ? 'این ردیف بالاترین ردیف آیتم است.' : 'این ردیف پایین‌ترین ردیف آیتم است.', 1); return; }
+    undoSnap(); var t = vd.rows[j]; vd.rows[j] = me; vd.rows[i] = t; d.updated = Date.now(); SV(); docPage(); };
+  G.rDelAsk = function (id) { var d = curDoc(); if (!d || locked(d)) return; askYN('حذف ردیف', 'این ردیف حذف شود؟ (با «بازگردانی» برمی‌گردد)').then(function (ok) { if (ok) G.rDel(id); }); };
+  G.rCopyOne = function (id) { S.sel = {}; S.sel[id] = 1; G.rCopy(); };
+  G.rIdOfFocus = function (id) { return id; };
   /* نوع ردیف: کارکرد (پیش‌فرض) یا مصالح پایکار (f.pk=1) — گروه‌بندی ریز متره با تغییر پرچم عوض می‌شود، پس صفحه تازه می‌شود */
   G.rPk = function (id, el) { var d = curDoc(); if (!d || locked(d)) return; var vd = VD(d); var r = vd.rows.find(function (x) { return x.id === id; }); if (!r) return;
     if (el.value === '1') r.pk = 1; else delete r.pk; d.updated = Date.now(); SV(); docPage(); };
@@ -17692,6 +17723,83 @@ html[data-motion="off"] .content>*,html[data-motion="off"] .content *,html[data-
     try{matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',apply)}catch(e){}}
   start();
   window.DFUX={get:function(){return Object.assign({},cfg,{effective:eff()})},set:function(o){Object.assign(cfg,o);save();apply()}};
+})();
+</script>
+
+<style id="df-ux105-css">
+#dfRowMenu{position:fixed;z-index:100000;background:var(--surface,#fff);color:var(--text,#222);border:1px solid var(--border,#ddd);border-radius:12px;box-shadow:0 14px 34px -10px rgba(0,0,0,.45);padding:.3rem;min-width:210px;direction:rtl}
+#dfRowMenu button{display:flex;gap:.55rem;align-items:center;width:100%;text-align:right;background:none;border:0;padding:.6rem .7rem;border-radius:8px;cursor:pointer;font:inherit;color:inherit;min-height:44px}
+#dfRowMenu button:hover,#dfRowMenu button:focus-visible{background:var(--soft,#eee);outline:none}
+#dfRowMenu button.danger{color:var(--bad,#b91c1c)}
+#dfRowMenu hr{border:0;border-top:1px solid var(--border,#ddd);margin:.2rem 0}
+html[data-motion="full"] #dfRowMenu{animation:dfPop2 .16s both}
+table.mb-grid td:last-child{white-space:nowrap}table.mb-grid td:last-child .mb-lnk,table.mb-grid td:last-child .mb-del{min-width:34px;min-height:34px}
+table.mb-grid tr.df-act td{background:color-mix(in srgb,var(--primary,#c2410c) 7%,transparent)}
+table.mb-grid input:focus{outline:2px solid var(--primary,#c2410c);outline-offset:-1px;background:var(--surface,#fff)}
+</style>
+<script id="df-ux105">
+(function(){
+  function tbl(el){return el&&el.closest?el.closest('table.mb-grid'):null}
+  function isDataRow(tr){return tr&&tr.querySelector&&tr.querySelector('input[type=text]')&&!tr.classList.contains('sv-partyrow')&&tr.offsetParent!==null}
+  function rowsOf(t){return [].filter.call(t.tBodies[0]?t.tBodies[0].rows:[],isDataRow)}
+  function ins(tr){return [].filter.call(tr.querySelectorAll('input[type=text]'),function(i){return !i.disabled&&!i.readOnly})}
+  function rowId(tr){var i=tr.querySelector('input[onchange*="SV12.r"]');if(!i)return null;var m=(i.getAttribute('onchange')||'').match(/SV12\.r\w+\('([^']+)'/);return m?m[1]:null}
+  function pos(el){var t=tbl(el),tr=el.closest('tr');if(!t||!tr)return null;var rs=rowsOf(t);return {t:t,ri:rs.indexOf(tr),ci:ins(tr).indexOf(el),n:rs.length}}
+  var tableIdx=0;function tIndex(t){return [].indexOf.call(document.querySelectorAll('table.mb-grid'),t)}
+  function focusAt(ti,ri,ci){var t=document.querySelectorAll('table.mb-grid')[ti];if(!t)return false;var rs=rowsOf(t);ri=Math.max(0,Math.min(rs.length-1,ri));var r=rs[ri];if(!r)return false;var is=ins(r);var e=is[Math.min(ci,is.length-1)];if(!e)return false;e.focus();try{e.select()}catch(x){}return true}
+  function focusLater(ti,ri,ci,minRows){var tries=0;(function go(){var t=document.querySelectorAll('table.mb-grid')[ti],ok=false;if(t&&(!minRows||rowsOf(t).length>=minRows)){ok=focusAt(ti,ri,ci);var tr=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('tr');if(ok&&tr&&rowsOf(t).indexOf(tr)===ri&&tries>0)return}if(++tries<8)setTimeout(go,70)})()}
+  function commitThen(el,fn){var p=pos(el);if(!p)return;var ti=tIndex(p.t);el.blur();setTimeout(function(){fn(ti,p)},0)}
+  function tick(){return new Promise(function(r){setTimeout(r,0)})}
+  var hasSV=function(){return window.SV12&&typeof SV12.rIns==='function'};
+
+  document.addEventListener('keydown',function(e){
+    var el=e.target;if(!el||el.tagName!=='INPUT'||el.type!=='text')return;var t=tbl(el);if(!t)return;
+    var k=e.key,ctrl=e.ctrlKey||e.metaKey;
+    if(ctrl&&e.altKey&&(k==='z'||k==='Z')&&hasSV()){e.preventDefault();SV12.undo();return}
+    if(ctrl&&e.altKey&&(k==='y'||k==='Y')&&hasSV()){e.preventDefault();SV12.redo();return}
+    if(ctrl&&(k==='d'||k==='D')){var p=pos(el);if(!p||p.ri<1)return;e.preventDefault();var up=rowsOf(p.t)[p.ri-1],ui=ins(up)[p.ci];if(!ui)return;var ti0=tIndex(p.t),ri0=p.ri,ci0=p.ci;el.value=ui.value;el.dispatchEvent(new Event('change',{bubbles:true}));focusLater(ti0,ri0,ci0);return}
+    if(ctrl&&k==='Enter'&&hasSV()){var p2=pos(el),id=rowId(el.closest('tr'));if(!p2||!id)return;e.preventDefault();var ci=p2.ci,ti2=tIndex(p2.t),ri=p2.ri;el.blur();var nrows=p2.n+1;setTimeout(function(){SV12.rIns(id,false);focusLater(ti2,ri+1,ci,nrows)},0);return}
+    if(k==='Enter'||k==='ArrowDown'||k==='ArrowUp'){
+      if(e.altKey||e.shiftKey&&k!=='Enter')return;var dir=(k==='ArrowUp'||(k==='Enter'&&e.shiftKey))?-1:1;var p3=pos(el);if(!p3)return;e.preventDefault();
+      commitThen(el,function(ti,pp){focusLater(ti,pp.ri+dir,pp.ci)});return}
+  },true);
+
+  /* چسباندن چندخانه‌ای (اکسل): ستون‌ها از خانهٔ فعلی به راست/چپ بر اساس ترتیب ورودی‌های ردیف؛ ردیف‌های کم‌بود ساخته می‌شوند */
+  document.addEventListener('paste',async function(e){
+    var el=e.target;if(!el||el.tagName!=='INPUT'||el.type!=='text')return;var t=tbl(el);if(!t)return;
+    var tx=(e.clipboardData||window.clipboardData).getData('text');if(!tx||!/[\t\n]/.test(tx.replace(/\r?\n$/,'')))return;
+    e.preventDefault();var p=pos(el);if(!p)return;var ti=tIndex(p.t);
+    var lines=tx.replace(/\r/g,'').replace(/\n$/,'').split('\n').map(function(l){return l.split('\t')});
+    el.blur();await tick();
+    var filled=0,created=0;
+    for(var i=0;i<lines.length;i++){
+      var tb=document.querySelectorAll('table.mb-grid')[ti];if(!tb)break;var rs=rowsOf(tb);
+      if(p.ri+i>=rs.length){
+        if(!hasSV()||!rowId(rs[rs.length-1]))break;var lastId=rowId(rs[rs.length-1]);SV12.rIns(lastId,true);created++;await tick();tb=document.querySelectorAll('table.mb-grid')[ti];rs=rowsOf(tb);if(p.ri+i>=rs.length)break}
+      for(var j=0;j<lines[i].length;j++){
+        tb=document.querySelectorAll('table.mb-grid')[ti];rs=rowsOf(tb);var tr=rs[p.ri+i];if(!tr)break;var is=ins(tr);var cell=is[p.ci+j];if(!cell)break;
+        var v=lines[i][j].trim();if(cell.value===v)continue;cell.value=v;cell.dispatchEvent(new Event('change',{bubbles:true}));filled++;await tick()}
+    }
+    try{if(typeof toast==='function')toast(filled+' خانه چسبانده شد'+(created?' و '+created+' ردیف جدید ساخته شد':'')+'؛ با «بازگردانی» برمی‌گردد.')}catch(x){}
+  },true);
+
+  /* منوی ردیف: راست‌کلیک یا لمس طولانی */
+  var menu=null;function closeMenu(){if(menu){menu.remove();menu=null}document.querySelectorAll('tr.df-act').forEach(function(r){r.classList.remove('df-act')})}
+  function openMenu(tr,x,y){
+    var id=rowId(tr);if(!id||!hasSV())return;closeMenu();tr.classList.add('df-act');
+    var items=[['➕','درج ردیف زیر این ردیف (همین آیتم)',function(){SV12.rIns(id,false)}],['⧉','تکثیر ردیف',function(){SV12.rDup(id)}],['⬆','انتقال به بالا (در همین آیتم)',function(){SV12.rMove(id,-1)}],['⬇','انتقال به پایین (در همین آیتم)',function(){SV12.rMove(id,1)}],'-',['📋','کپی این ردیف',function(){SV12.rCopyOne(id)}],['📥','چسباندن ردیف‌های کپی‌شده',function(){SV12.rPaste()}],'-',['↶','بازگردانی',function(){SV12.undo()}],['🗑','حذف ردیف',function(){SV12.rDelAsk(id)},1]];
+    menu=document.createElement('div');menu.id='dfRowMenu';menu.setAttribute('role','menu');
+    items.forEach(function(it){if(it==='-'){menu.appendChild(document.createElement('hr'));return}var b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');if(it[3])b.className='danger';b.innerHTML='<span>'+it[0]+'</span><span>'+it[1]+'</span>';b.onclick=function(){closeMenu();it[2]()};menu.appendChild(b)});
+    document.body.appendChild(menu);var w=menu.offsetWidth,h=menu.offsetHeight;menu.style.left=Math.max(6,Math.min(innerWidth-w-6,x))+'px';menu.style.top=Math.max(6,Math.min(innerHeight-h-6,y))+'px';
+    var f=menu.querySelector('button');if(f)f.focus();
+  }
+  document.addEventListener('contextmenu',function(e){var t=tbl(e.target);if(!t)return;var tr=e.target.closest('tr');if(!isDataRow(tr)||!rowId(tr))return;e.preventDefault();openMenu(tr,e.clientX,e.clientY)},true);
+  var lp=null,lx=0,ly=0;
+  document.addEventListener('touchstart',function(e){var t=tbl(e.target);if(!t||e.touches.length!==1)return;var tr=e.target.closest('tr');if(!isDataRow(tr)||!rowId(tr))return;lx=e.touches[0].clientX;ly=e.touches[0].clientY;clearTimeout(lp);lp=setTimeout(function(){try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}openMenu(tr,lx,ly)},550)},{passive:true});
+  ['touchmove','touchend','touchcancel'].forEach(function(n){document.addEventListener(n,function(e){if(n==='touchmove'&&e.touches[0]&&Math.abs(e.touches[0].clientX-lx)<10&&Math.abs(e.touches[0].clientY-ly)<10)return;clearTimeout(lp)},{passive:true})});
+  document.addEventListener('mousedown',function(e){if(menu&&!menu.contains(e.target))closeMenu()},true);
+  document.addEventListener('keydown',function(e){if(menu){if(e.key==='Escape'){e.preventDefault();closeMenu()}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();var bs=[].slice.call(menu.querySelectorAll('button')),i=bs.indexOf(document.activeElement);bs[(i+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length].focus()}}},true);
+  var mt=0;addEventListener('scroll',function(e){if(menu&&(menu.contains(e.target)||Date.now()-mt<600))return;closeMenu()},true);var _om=openMenu;openMenu=function(a,b,c){mt=Date.now();return _om(a,b,c)};
 })();
 </script>
 
