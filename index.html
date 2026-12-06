@@ -3473,10 +3473,11 @@ function render(){techFlush();
  else if(page==='security')c.innerHTML=secPage();else if(TT[page])techPage();
  else c.innerHTML=`<div class="head"><div><h1>${names[page]}</h1><p>ماژول‌های تخصصی در پروژه فعال: <b>${esc(a&&a.name)}</b></p></div><button class="btn" onclick="go('dashboard')">بازگشت به داشبورد</button></div><div class="notice">در این نسخه، ساختار این حوزه فقط نمایش داده می‌شود؛ فرم‌ها و محاسبات تخصصی آن در مرحله توسعه‌ی بعدی پیاده‌سازی می‌شوند.</div>${cardsHtml(mods[page]||[],'زیرماژول پروژه')}`;
  if(page==='contracts'&&view.cid&&view.tab==='nw'&&$('nw_method'))nwToggle()}
+function dashGo(id){if(!activeId&&id!=='projects'){toast('ابتدا یک پروژه را تعریف یا انتخاب کنید.');go('projects');return}go(id)}
 function pgDashboard0(a){const tot=db.contracts.reduce((s,c)=>s+cTotals(c).upd,0);
  return`<div class="head"><div><h1>داشبورد مدیریتی</h1><p>نمای کلی فضای کاری و دسترسی به حوزه‌های اصلی سامانه</p></div><button class="btn primary" onclick="projectForm()">＋ تعریف پروژه جدید</button></div>${!a?'<div class="warning"><b>برای شروع کار، ابتدا پروژه را تعریف یا انتخاب کنید.</b><br>پس از انتخاب پروژه، ماژول‌های عملیاتی فعال می‌شوند. بانک‌های اطلاعاتی و تنظیمات عمومی مستقل از پروژه هستند.</div>':`<div class="notice">پروژه فعال: <b>${esc(a.name)}</b> · ${esc(a.employer||'کارفرما ثبت نشده')} · ${esc(a.status||'')} · ${faR(contractsOf(a.id).length)} پیمان</div>`}
- <div class="stats"><div class="stat"><small>پروژه‌های ثبت‌شده</small><b>${faR(db.projects.length)}</b></div><div class="stat"><small>پیمان‌های ثبت‌شده</small><b>${faR(db.contracts.length)}</b></div><div class="stat"><small>پروژه فعال</small><b style="font-size:1rem">${a?esc(a.name):'—'}</b></div><div class="stat strong"><small>جمع مبلغ به‌روز قراردادها (ریال)</small><b>${faR(tot)}</b></div></div>
- <div class="panel"><h3>دسترسی سریع</h3><div class="cards">${[["پروژه‌ها و کارگاه‌ها","پرونده‌ی جامع پروژه و انتخاب پروژه فعال","▣","projects"],["دفتر فنی و مهندسی","متره، صورت‌وضعیت و مدارک (در مرحله توسعه)","⌁","engineering"],["قراردادها و پیمانکاران","پیمان، سرجمع و کارهای جدید","▤","contracts"],["برنامه‌ریزی و کنترل پروژه","زمان‌بندی و پیشرفت (در مرحله توسعه)","◷","planning"],["مالی و بازرگانی","بودجه، هزینه و خرید (در مرحله توسعه)","◈","finance"],["انبار و تدارکات","رسید، حواله و موجودی (در مرحله توسعه)","▧","warehouse"]].map(x=>`<div class="card"><div class="ico">${x[2]}</div><div><h3>${x[0]}</h3><p>${x[1]}</p><button class="btn" style="margin-top:9px" onclick="go('${x[3]}')" ${!a&&x[3]!=="projects"?'disabled':''}>ورود به بخش</button></div></div>`).join('')}</div></div>
+ <div class="stats"><div class="stat${db.projects.length?'':' zero'}"><small>پروژه‌های ثبت‌شده</small><b>${faR(db.projects.length)}</b>${db.projects.length?'':'<em>هنوز پروژه‌ای ثبت نشده</em>'}</div><div class="stat${db.contracts.length?'':' zero'}"><small>پیمان‌های ثبت‌شده</small><b>${faR(db.contracts.length)}</b>${db.contracts.length?'':'<em>پس از تعریف پروژه، پیمان اضافه کنید</em>'}</div><div class="stat"><small>پروژه فعال</small><b class="txt">${a?esc(a.name):'—'}</b>${a?'':'<em>یک پروژه را انتخاب کنید</em>'}</div><div class="stat strong${tot?'':' zero'}"><small>جمع مبلغ به‌روز قراردادها (ریال)</small><b>${faR(tot)}</b></div></div>
+ <div class="panel dgpanel"><h3>دسترسی سریع</h3>${[["#0f766e","مهندسی و اجرا",[["دفتر فنی و مهندسی","متره، برآورد، صورت‌وضعیت، تعدیل و مدارک","⌁","engineering"],["برنامه‌ریزی و کنترل پروژه","زمان‌بندی، پیشرفت و منحنی S","◷","planning"]]],["#b45309","قرارداد و مالی",[["قراردادها و پیمانکاران","پیمان، سرجمع و کارهای جدید","▤","contracts"],["مالی و بازرگانی","بودجه، هزینه و خرید","◈","finance"],["انبار و تدارکات","رسید، حواله و موجودی","▧","warehouse"]]],["#6d28d9","پرونده و مرجع",[["پروژه‌ها و کارگاه‌ها","پرونده‌ی جامع پروژه و انتخاب پروژه فعال","▣","projects"]]]].map(g=>`<div class="dgrp" style="--gc:${g[0]}"><h4>${g[1]}<span>${faR(g[2].length)}</span></h4><div class="cards">${g[2].map(x=>`<div class="card" tabindex="0" role="button" onclick="dashGo('${x[3]}')" onkeydown="if(event.key==='Enter')dashGo('${x[3]}')"><div class="ico">${x[2]}</div><div><h3>${x[0]}</h3><p>${x[1]}</p><span class="go">${!a&&x[3]!=="projects"?'ابتدا پروژه را انتخاب کنید':'ورود به بخش ←'}</span></div></div>`).join('')}</div></div>`).join('')}</div>
  <div class="foot">اطلاعات فقط در حافظه‌ی مرورگر همین دستگاه ذخیره می‌شود؛ برای نگهداری و انتقال، از «تنظیمات ← پشتیبان‌گیری» استفاده کنید. اتصال به پایگاه داده‌ی آنلاین و کار هم‌زمان چندکاربره هنوز پیاده‌سازی نشده است.</div>`}
 function pgProjects(){const q=(view.q||'').toLowerCase(),L=db.projects.filter(p=>!q||[p.name,p.code,p.employer,p.city,p.province,p.consultant].some(x=>String(x||'').toLowerCase().includes(q)));
  return`<div class="head"><div><h1>پروژه‌ها و کارگاه‌ها</h1><p>تعریف پرونده‌ی جامع پروژه و تعیین پروژه فعال برای ورود به بخش‌های عملیاتی</p></div><button class="btn primary" onclick="projectForm()">＋ پروژه جدید</button></div>
@@ -17240,8 +17241,10 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
     return b;
   }
   function show(html, color, acts) {
+    if (window.__dfxOff) return;
     var b = bar(); b.style.display = 'flex'; b.style.background = color; b.style.color = '#fff'; b.innerHTML = '<span style="flex:1;min-width:200px">' + html + '</span>';
     acts.forEach(function (a) { var x = document.createElement('button'); x.className = 'btn'; x.type = 'button'; x.textContent = a[0]; x.onclick = a[1]; b.appendChild(x); });
+    var cx = document.createElement('button'); cx.className = 'btn'; cx.type = 'button'; cx.textContent = '✕'; cx.title = 'بستن'; cx.setAttribute('aria-label', 'بستن'); cx.style.minWidth = '44px'; cx.onclick = function () { window.__dfxOff = 1; b.style.display = 'none'; }; b.appendChild(cx);
   }
   function hide() { var b = document.getElementById('dfx-bar'); if (b) b.style.display = 'none'; }
   var emptyShown = false;
@@ -17298,6 +17301,120 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
     addEventListener('pagehide', function () { if (handle && state === 'ok') writeNow(false); });
   })();
   window.DFX = { choose: chooseFile, write: writeNow, download: manualDownload };
+})();
+</script>
+
+<style id="df-ux103-css">
+/* df-ux103: typography, grouped dashboard, contrast, touch targets, motion */
+:root{--hfont:Vazirmatn,Tahoma,"Segoe UI",Arial,sans-serif;--dy:14px}
+html[data-hfont="1"]{--hfont:'Lalezar',Vazirmatn,Tahoma,"Segoe UI",Arial,sans-serif}
+.head h1,.brand{font-family:var(--hfont)}
+html[data-hfont="1"] .head h1{font-weight:400;font-size:1.9rem;line-height:1.3}
+html[data-hfont="1"] .brand{font-weight:400;font-size:1.5rem}
+.head h1{font-weight:800;letter-spacing:0}
+.stat b,td,th,.faN{font-variant-numeric:tabular-nums}
+/* dashboard stats */
+.stat{display:flex;flex-direction:column;gap:.25rem;min-height:104px}
+.stat small{font-size:.8rem;font-weight:600}
+.stat b{font-size:1.9rem;line-height:1.2;font-weight:800}
+.stat b.txt{font-size:1.05rem;line-height:1.6}
+.stat em{font-style:normal;font-size:.72rem;color:var(--text3)}
+.stat.zero b{opacity:.4}
+/* grouped quick access */
+.dgpanel{background:transparent;border:0;box-shadow:none;padding:0}
+.dgpanel>h3{margin:.2rem 0 .8rem}
+.dgrp{margin:0 0 1.2rem}
+.dgrp>h4{display:flex;align-items:center;gap:.5rem;margin:0 0 .6rem;font-size:.95rem;color:var(--text);font-family:var(--hfont);font-weight:700}
+html[data-hfont="1"] .dgrp>h4{font-weight:400;font-size:1.15rem}
+.dgrp>h4::before{content:"";width:12px;height:12px;border-radius:4px;background:var(--gc)}
+.dgrp>h4 span{font-size:.7rem;background:color-mix(in srgb,var(--gc) 16%,transparent);color:var(--gc);border-radius:999px;padding:1px 8px;font-weight:700}
+.dgrp .cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.dgrp .card{cursor:pointer;margin-bottom:0;border-inline-start:4px solid var(--gc);position:relative}
+.dgrp .card .ico{background:color-mix(in srgb,var(--gc) 14%,transparent);color:var(--gc);min-width:44px;text-align:center}
+.dgrp .card .go{display:inline-block;margin-top:9px;font-size:.78rem;font-weight:700;color:var(--gc)}
+.dgrp .card:focus-visible{outline:2px solid var(--gc);outline-offset:2px}
+.dgrp .card p{color:var(--text2);font-size:.78rem;line-height:1.7}
+/* contrast + touch targets */
+.nav button:not(.on):not(:hover){color:color-mix(in srgb,var(--side-text) 100%,#fff 0%);opacity:.92}
+.nav button:disabled{opacity:.6}
+.btn:disabled,button.btn[disabled]{opacity:.65}
+.btn,.top .btn,.nav button{min-height:44px}
+input[type=checkbox],input[type=radio]{min-width:18px;min-height:18px}
+/* phone header */
+@media(max-width:850px){
+ .side .brand small{display:none}.side .brand{padding:2px 8px 8px}
+ .top{padding:.45rem .7rem;gap:.4rem}
+ .top #title{display:none}
+ .top small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw;font-size:.72rem}
+ .top{flex-wrap:wrap;align-items:center;row-gap:.25rem}
+ .top>div:first-child{order:9;flex:1 1 100%;max-width:none}
+ .top small{max-width:100%}
+ .top .btn{padding:.2rem .55rem;min-width:44px}
+ .top .tr{display:contents}
+ .top #active{order:8;flex:1 1 100%;font-size:.74rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #dfx-bar{font-size:.78rem!important;padding:6px 10px!important}
+ .stat{min-height:88px}.stat b{font-size:1.5rem}
+ html[data-hfont="1"] .head h1{font-size:1.6rem}
+}
+/* ---- motion ---- */
+@keyframes dfUp{from{opacity:0;transform:translateY(var(--dy))}to{opacity:1;transform:none}}
+@keyframes dfFade2{from{opacity:0}to{opacity:1}}
+@keyframes dfPop2{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:none}}
+html[data-motion="full"] .content>*,html[data-motion="low"] .content>*{animation:dfUp .38s cubic-bezier(.2,.7,.2,1) both}
+html[data-motion="full"] .content .stat,html[data-motion="full"] .content .dgrp .card{animation:dfUp .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*55ms)}
+html[data-motion="low"]{--dy:0px}
+html[data-motion="low"] .content>*{animation-duration:.18s}
+html[data-motion="full"] dialog[open]{animation:dfPop2 .24s cubic-bezier(.2,.8,.2,1)}
+html[data-motion="full"] dialog[open]::backdrop,html[data-motion="low"] dialog[open]::backdrop{animation:dfFade2 .22s both}
+html[data-motion="full"] .btn,html[data-motion="full"] .nav button,html[data-motion="full"] tbody tr,html[data-motion="full"] .card,html[data-motion="full"] .stat{transition:transform .16s,box-shadow .18s,background-color .15s,color .15s,border-color .15s}
+@media(hover:hover){html[data-motion="full"] .dgrp .card:hover,html[data-motion="full"] .stat:hover{transform:translateY(-3px);box-shadow:0 12px 26px -14px rgba(0,0,0,.4)}}
+html[data-motion="full"] .btn:active{transform:scale(.96)}
+html[data-motion="full"] .nav button.on{animation:dfFade2 .25s both}
+html[data-motion="off"] .content>*,html[data-motion="off"] .content *,html[data-motion="off"] dialog,html[data-motion="off"] dialog::backdrop,html[data-motion="off"] .btn,html[data-motion="off"] .nav button{animation:none!important;transition:none!important}
+</style>
+<script id="df-ux103">
+(function(){
+  var K='df_ux',cfg={motion:'auto',hfont:1};
+  try{var r=JSON.parse(localStorage.getItem(K)||'null');if(r&&typeof r==='object')cfg=Object.assign(cfg,r)}catch(e){}
+  function eff(){if(cfg.motion!=='auto')return cfg.motion;try{return matchMedia('(prefers-reduced-motion: reduce)').matches?'low':'full'}catch(e){return'full'}}
+  function save(){try{localStorage.setItem(K,JSON.stringify(cfg))}catch(e){}}
+  function loadFont(){if(document.getElementById('df-lalezar'))return;var l=document.createElement('link');l.id='df-lalezar';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Lalezar&display=swap';document.head.appendChild(l)}
+  function apply(){var h=document.documentElement;h.setAttribute('data-motion',eff());h.setAttribute('data-hfont',cfg.hfont?'1':'0');if(cfg.hfont)loadFont()}
+  apply();
+  var DIG='۰۱۲۳۴۵۶۷۸۹';
+  function toEnN(t){return Number(String(t).replace(/[۰-۹]/g,function(d){return DIG.indexOf(d)}).replace(/[٬,\s]/g,''))}
+  function fa(n){try{return typeof faR==='function'?faR(n):String(n)}catch(e){return String(n)}}
+  function countUp(el){
+    var t=el.textContent.trim();if(!/^[۰-۹0-9٬,]+$/.test(t))return;var n=toEnN(t);if(!(n>0))return;
+    var d=Math.min(900,350+String(n).length*60),t0=performance.now();el.style.opacity=1;
+    (function f(now){var p=Math.min(1,(now-t0)/d),e=1-Math.pow(1-p,3);el.textContent=fa(Math.round(n*e));if(p<1)requestAnimationFrame(f);else el.textContent=t})(t0);
+  }
+  function post(){
+    var c=document.querySelector('.content');if(!c)return;
+    var i=0;c.querySelectorAll('.stat,.dgrp .card').forEach(function(e){e.style.setProperty('--i',i++)});
+    if(eff()==='full')c.querySelectorAll('.stats .stat b:not(.txt)').forEach(function(b){if(!b.dataset.cu){b.dataset.cu=1;countUp(b)}});
+    box(c);
+  }
+  function box(c){
+    var h=c.querySelector('.head h1');if(!h||h.textContent.indexOf('تنظیمات')<0||c.querySelector('#dfux-box'))return;
+    var d=document.createElement('div');d.className='panel';d.id='dfux-box';
+    function radio(v,l){return '<label style="display:inline-flex;gap:.35rem;align-items:center;margin-left:.9rem"><input type="radio" name="dfuxm" value="'+v+'"'+(cfg.motion===v?' checked':'')+'> '+l+'</label>'}
+    d.innerHTML='<h3>حرکت و فونت عنوان‌ها</h3><p class="muted" style="font-size:.8rem;margin:.2rem 0 .6rem">این تنظیم فقط روی همین دستگاه ذخیره می‌شود. حالت «خودکار» از تنظیم کاهش حرکت گوشی/سیستم پیروی می‌کند.</p>'
+      +'<div style="margin:.4rem 0">'+radio('auto','خودکار')+radio('full','کامل')+radio('low','کم (فقط محو شدن)')+radio('off','خاموش')+'</div>'
+      +'<label style="display:flex;gap:.4rem;align-items:center;margin:.5rem 0"><input type="checkbox" id="dfuxf"'+(cfg.hfont?' checked':'')+'> فونت تزئینی (لاله‌زار) برای عنوان‌ها؛ در نبود اینترنت خودکار به وزیرمتن برمی‌گردد</label>'
+      +'<button class="btn" id="dfuxp" type="button">پیش‌نمایش حرکت</button>';
+    var hd=c.querySelector('.head');(hd.nextElementSibling||hd).insertAdjacentElement('afterend',d);
+    d.querySelectorAll('input[name=dfuxm]').forEach(function(x){x.onchange=function(){cfg.motion=x.value;save();apply();replay()}});
+    d.querySelector('#dfuxf').onchange=function(){cfg.hfont=this.checked?1:0;save();apply()};
+    d.querySelector('#dfuxp').onclick=replay;
+  }
+  function replay(){var c=document.querySelector('.content');if(!c)return;[].forEach.call(c.children,function(e){e.style.animation='none';void e.offsetWidth;e.style.animation=''})}
+  var raf=0;function sched(){if(raf)return;raf=requestAnimationFrame(function(){raf=0;try{post()}catch(e){}})}
+  function start(){var c=document.querySelector('.content');if(!c){setTimeout(start,300);return}
+    new MutationObserver(sched).observe(c,{childList:true});sched();
+    try{matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',apply)}catch(e){}}
+  start();
+  window.DFUX={get:function(){return Object.assign({},cfg,{effective:eff()})},set:function(o){Object.assign(cfg,o);save();apply()}};
 })();
 </script>
 
