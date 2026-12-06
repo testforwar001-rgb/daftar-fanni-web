@@ -3473,11 +3473,177 @@ function render(){techFlush();
  else if(page==='security')c.innerHTML=secPage();else if(TT[page])techPage();
  else c.innerHTML=`<div class="head"><div><h1>${names[page]}</h1><p>ماژول‌های تخصصی در پروژه فعال: <b>${esc(a&&a.name)}</b></p></div><button class="btn" onclick="go('dashboard')">بازگشت به داشبورد</button></div><div class="notice">در این نسخه، ساختار این حوزه فقط نمایش داده می‌شود؛ فرم‌ها و محاسبات تخصصی آن در مرحله توسعه‌ی بعدی پیاده‌سازی می‌شوند.</div>${cardsHtml(mods[page]||[],'زیرماژول پروژه')}`;
  if(page==='contracts'&&view.cid&&view.tab==='nw'&&$('nw_method'))nwToggle()}
-function pgDashboard0(a){const tot=db.contracts.reduce((s,c)=>s+cTotals(c).upd,0);
- return`<div class="head"><div><h1>داشبورد مدیریتی</h1><p>نمای کلی فضای کاری و دسترسی به حوزه‌های اصلی سامانه</p></div><button class="btn primary" onclick="projectForm()">＋ تعریف پروژه جدید</button></div>${!a?'<div class="warning"><b>برای شروع کار، ابتدا پروژه را تعریف یا انتخاب کنید.</b><br>پس از انتخاب پروژه، ماژول‌های عملیاتی فعال می‌شوند. بانک‌های اطلاعاتی و تنظیمات عمومی مستقل از پروژه هستند.</div>':`<div class="notice">پروژه فعال: <b>${esc(a.name)}</b> · ${esc(a.employer||'کارفرما ثبت نشده')} · ${esc(a.status||'')} · ${faR(contractsOf(a.id).length)} پیمان</div>`}
- <div class="stats"><div class="stat"><small>پروژه‌های ثبت‌شده</small><b>${faR(db.projects.length)}</b></div><div class="stat"><small>پیمان‌های ثبت‌شده</small><b>${faR(db.contracts.length)}</b></div><div class="stat"><small>پروژه فعال</small><b style="font-size:1rem">${a?esc(a.name):'—'}</b></div><div class="stat strong"><small>جمع مبلغ به‌روز قراردادها (ریال)</small><b>${faR(tot)}</b></div></div>
- <div class="panel"><h3>دسترسی سریع</h3><div class="cards">${[["پروژه‌ها و کارگاه‌ها","پرونده‌ی جامع پروژه و انتخاب پروژه فعال","▣","projects"],["دفتر فنی و مهندسی","متره، صورت‌وضعیت و مدارک (در مرحله توسعه)","⌁","engineering"],["قراردادها و پیمانکاران","پیمان، سرجمع و کارهای جدید","▤","contracts"],["برنامه‌ریزی و کنترل پروژه","زمان‌بندی و پیشرفت (در مرحله توسعه)","◷","planning"],["مالی و بازرگانی","بودجه، هزینه و خرید (در مرحله توسعه)","◈","finance"],["انبار و تدارکات","رسید، حواله و موجودی (در مرحله توسعه)","▧","warehouse"]].map(x=>`<div class="card"><div class="ico">${x[2]}</div><div><h3>${x[0]}</h3><p>${x[1]}</p><button class="btn" style="margin-top:9px" onclick="go('${x[3]}')" ${!a&&x[3]!=="projects"?'disabled':''}>ورود به بخش</button></div></div>`).join('')}</div></div>
- <div class="foot">اطلاعات فقط در حافظه‌ی مرورگر همین دستگاه ذخیره می‌شود؛ برای نگهداری و انتقال، از «تنظیمات ← پشتیبان‌گیری» استفاده کنید. اتصال به پایگاه داده‌ی آنلاین و کار هم‌زمان چندکاربره هنوز پیاده‌سازی نشده است.</div>`}
+function dashGo(id){if(!activeId&&id!=='projects'){toast('ابتدا یک پروژه را تعریف یا انتخاب کنید.');go('projects');return}go(id)}
+/* ═══ ADDITION 84 (SV74 — داشبورد داخل برنامه، مینیمال: کارت پروژه‌ها، صورت‌وضعیت‌های اخیر، یادآوری‌ها + ناوبری آیکونی با تولتیپ و زیرمنو — مریم ۱۴۰۵/۰۹/۱۵) ═══
+   داشبورد از پیش صفحه اول برنامه بود (page='dashboard' و دکمه «▦ داشبورد» در منو)؛ اینجا فقط محتوای آن عوض می‌شود.
+   همه عددها زنده‌اند (از db و SV12.dashStats84)؛ یادآوری‌ها از وضعیت زنده ساخته می‌شوند، نه فهرست ثابت.
+   تیک یادآوری در db.dashDone ذخیره می‌شود (save) و بعد از رفرش هم می‌ماند. */
+var DASH84_NAV = [
+  { k: 'metre', icon: '⌗', name: 'متره', tip: 'متره — ورود و کنترل مقادیر و احجام', subs: [{ t: 'متره برآورد فهرست بهایی', go: 'est' }, { t: 'برآورد سرجمع / ساختار شکست', go: 'v14:wbs' }] },
+  { k: 'est', icon: '▤', name: 'برآورد', tip: 'برآورد — برآورد فهرست بهایی و ضرایب آن', subs: [{ t: 'برآورد فهرست بهایی', go: 'an:items' }, { t: 'ضرایب برآورد', go: 'mb:coefMx' }] },
+  { k: 'sv', icon: '▧', name: 'صورت وضعیت', tip: 'صورت وضعیت — صورت‌وضعیت کارفرما، پیمانکار جزء و صورت‌جلسه', subs: [{ t: 'صورت‌وضعیت و صورت‌جلسه', go: 'v14:docs' }, { t: 'صورت وضعیت فهرست بهایی', go: 'v14:demp' }, { t: 'صورت وضعیت سرجمع', go: 'v14:demp2' }, { t: 'صورت‌جلسه احجام', go: 'v14:dmin' }] },
+  { k: 'adj', icon: '📈', name: 'تعدیل', tip: 'تعدیل — تعدیل فهرست بهایی و سرجمع', subs: [{ t: 'تعدیل فهرست بهایی', go: 'v14:adj' }, { t: 'تعدیل سرجمع', go: 'v14:adj2' }] },
+  { k: 'coef', icon: '🧮', name: 'ضرایب', tip: 'ضرایب — ضرایب صورت وضعیت و برآورد', subs: [{ t: 'ضرایب صورت وضعیت (آخرین سند)', act: 'coef' }, { t: 'ضرایب برآورد', go: 'mb:coefMx' }] },
+  { k: 'bank', icon: '▦', name: 'بانک‌ها', tip: 'بانک‌ها — بانک قیمت و بانک‌های مرجع', subs: [{ t: 'بانک قیمت', go: 'v14:prices' }, { t: 'بانک‌های مرجع و اطلاعاتی', go: 'cbanks' }] },
+  { k: 'an', icon: '⌁', name: 'آنالیز', tip: 'آنالیز — آنالیز بها و دامنه قیمت‌ها', subs: [{ t: 'آنالیز بها', go: 'an:fac' }, { t: 'دامنه قیمت‌های پیشنهادی', go: 'x:range' }] },
+  { k: 'rep', icon: '▥', name: 'گزارش‌ها', tip: 'گزارش‌ها — گزارش‌های تعدیل و جدول ۵', subs: [{ t: 'گزارش‌های تعدیل', go: 'v14:adj' }, { t: 'جدول ۵ آنالیز بها', go: 'mb:rpt' }] },
+  { k: 'bak', icon: '💾', name: 'بک‌آپ', tip: 'بک‌آپ — دریافت پشتیبان و تنظیمات', subs: [{ t: 'دریافت فایل پشتیبان', act: 'backup' }, { t: 'تنظیمات و پشتیبان‌گیری', go: 'settings' }] }
+];
+var DASH84_SC = { 'پیش‌نویس': '#8a97a3', 'در حال بررسی': '#d49a1d', 'نیازمند اصلاح': '#c8463c', 'تأییدشده': '#2f8f5b', 'بایگانی‌شده': '#5c6bc0' };
+var DASH84_TYPES = { emp: 'صورت وضعیت کارفرما', sub: 'صورت‌وضعیت پیمانکار جزء', min: 'صورت‌جلسه احجام' };
+function dashNav84HTML() {
+  var open = view.dashNav || '';
+  var h = '<div class="dash84-nav" role="navigation" aria-label="بخش‌های دفتر فنی">' + DASH84_NAV.map(function (n) {
+    return '<button type="button" class="dash84-navbtn' + (open === n.k ? ' on' : '') + '" data-k="' + n.k + '" title="' + escH(n.tip) + '" aria-label="' + escH(n.name) + '" onclick="dashNavTog84(\'' + n.k + '\')"><span aria-hidden="true">' + n.icon + '</span></button>';
+  }).join('') + '</div>';
+  if (open) {
+    var n = null; DASH84_NAV.forEach(function (x) { if (x.k === open) n = x; });
+    if (n) {
+      h += '<div class="dash84-sub" id="dash84-sub"><div class="dash84-subt"><b>' + escH(n.name) + '</b><button type="button" class="dash84-x" title="بستن" onclick="dashNavTog84(\'' + n.k + '\')">✕</button></div>' +
+        n.subs.map(function (s) {
+          var oc = s.go ? 'dashGo84(\'' + s.go + '\')' : (s.act === 'coef' ? 'dashOpenCoef84()' : s.act === 'backup' ? 'backup()' : '');
+          return '<button type="button" class="dash84-subbtn" onclick="' + oc + '">' + escH(s.t) + '</button>';
+        }).join('') + '</div>';
+    }
+  }
+  return h;
+}
+function dashNavTog84(k) { view.dashNav = (view.dashNav === k) ? '' : k; render(); }
+function dashGo84(t) {
+  if (!t) return;
+  if (t === 'projects' || t === 'cbanks' || t === 'settings') { go(t); return; }
+  if (String(t).indexOf('mb:') === 0) { techTab.engineering = 'an:items'; window._dash84pend = t; go('engineering'); setTimeout(dashPend84, 30); return; }
+  techTab.engineering = t; go('engineering');
+}
+function dashPend84() { var t = window._dash84pend; window._dash84pend = null; if (!t) return; try { techShow(t); } catch (e) {} }
+function dashSetContract84(cid) {
+  var c = (db.contracts || []).find(function (x) { return x.id === cid; }) || null;
+  if (!c) return null;
+  activeId = c.projectId; activeProject = cid;
+  try { localStorage.setItem('df_tc_' + activeId, cid); } catch (e) {}
+  save(); return c;
+}
+function dashOpenEng84(cid) { if (!dashSetContract84(cid)) { toast('پیمان پیدا نشد.', 1); return; } techTab.engineering = 'v14:dash'; go('engineering'); }
+function dashOpenDoc84(cid, docId) {
+  if (!dashSetContract84(cid)) { toast('پیمان پیدا نشد.', 1); return; }
+  techTab.engineering = 'v14:docs'; go('engineering');
+  setTimeout(function () { try { if (window.SV12 && window.SV12.openDoc) window.SV12.openDoc(docId); } catch (e) {} }, 80);
+}
+function dashLatestEmp84(cid) {
+  var b = ((db.sv || {})[cid]) || null, docs = ((b && b.docs) || []).filter(function (d) { return d && d.type === 'emp'; });
+  docs.sort(function (a, b2) { return (b2.seq || 0) - (a.seq || 0); });
+  return docs[0] || null;
+}
+function dashOpenLastDoc84() {
+  var best = null, bestC = null;
+  (db.contracts || []).forEach(function (c) { var d = dashLatestEmp84(c.id); if (d && (!best || (d.seq || 0) > (best.seq || 0))) { best = d; bestC = c; } });
+  if (!best) { toast('هنوز صورت‌وضعیتی ثبت نشده است.', 1); return; }
+  dashOpenDoc84(bestC.id, best.id);
+}
+function dashOpenCoef84(cid) {
+  var c = null;
+  if (cid) c = (db.contracts || []).find(function (x) { return x.id === cid; }) || null;
+  if (!c) c = curContract();
+  if (!c) { toast('ابتدا پیمان را انتخاب کنید.', 1); return; }
+  var d = dashLatestEmp84(c.id);
+  if (!d) { toast('در این پیمان صورت‌وضعیتی ثبت نشده است.', 1); return; }
+  dashOpenDoc84(c.id, d.id);
+  setTimeout(function () { try { if (window.SV12) window.SV12.go('sv:docCoefs'); } catch (e) {} }, 160);
+}
+function dashStatsFallback84(c) {
+  var b = ((db.sv || {})[c.id]) || null, docs = (b && b.docs) || [];
+  var o = { id: c.id, kind: c.kind || '', emp: 0, sub: 0, min: 0, sumEmp: 0, sumSub: 0, progress: null, lastDoc: null, needsFix: [], minNoCoef: [], list: [] };
+  docs.forEach(function (d) {
+    if (!d) return;
+    if (d.type === 'emp') o.emp++;
+    else if (d.type === 'sub') o.sub++;
+    else if (d.type === 'min') o.min++;
+    if (d.status === 'نیازمند اصلاح') o.needsFix.push({ id: d.id, no: d.no, type: d.type });
+    if (d.type === 'min' && (d.rows || []).length) { var cx = d.svCoefs || null; var has = !!(cx && (((cx.kk || []).length) || ((cx.pk || []).length))); if (!has) o.minNoCoef.push({ id: d.id, no: d.no }); }
+    o.list.push({ id: d.id, no: d.no, date: d.date || '', type: d.type, status: d.status || '', net: null });
+  });
+  return o;
+}
+function dashStats84Of(c) {
+  try { if (typeof window !== 'undefined' && window.SV12 && typeof window.SV12.dashStats84 === 'function') { var s = window.SV12.dashStats84(c.id); if (s) return s; } } catch (e) {}
+  return dashStatsFallback84(c);
+}
+function dashReminders84() {
+  var out = [];
+  (db.contracts || []).forEach(function (c) {
+    var st = dashStats84Of(c);
+    st.needsFix.forEach(function (x) { out.push({ id: 'fix:' + c.id + ':' + x.id, t: '«' + (x.type === 'min' ? 'صورت‌جلسه' : x.type === 'sub' ? 'صورت‌وضعیت پیمانکار جزء' : 'صورت وضعیت کارفرما') + ' شماره ' + (x.no || '') + '» در پیمان «' + (c.name || '') + '» نیازمند اصلاح است.', go: ['doc', c.id, x.id] }); });
+    st.minNoCoef.forEach(function (x) { out.push({ id: 'mincoef:' + c.id + ':' + x.id, t: 'صورت‌جلسه شماره ' + (x.no || '') + ' در پیمان «' + (c.name || '') + '» ضرایب ندارد.', go: ['doc', c.id, x.id] }); });
+  });
+  var bakAt = 0; try { bakAt = db.dashBackupAt ? Date.parse(db.dashBackupAt) : 0; } catch (e) { bakAt = 0; }
+  if (!bakAt || (Date.now() - bakAt) > 30 * 24 * 3600 * 1000) out.push({ id: 'backup', t: 'بک‌آپ تازه بگیرید' + (bakAt ? ' — آخرین پشتیبان: ' + new Date(bakAt).toLocaleDateString('fa-IR') : ' — هنوز پشتیبانی ثبت نشده است.'), go: ['settings'] });
+  out.push({ id: 'rookesh', t: 'فرم روکش صورت وضعیت هنوز نهایی نشده است.', go: ['doc-last'] });
+  return out;
+}
+function dashRemGo84(id) {
+  var r = null; dashReminders84().forEach(function (x) { if (x.id === id) r = x; });
+  if (!r || !r.go) return;
+  if (r.go[0] === 'doc') dashOpenDoc84(r.go[1], r.go[2]);
+  else if (r.go[0] === 'settings') go('settings');
+  else if (r.go[0] === 'doc-last') dashOpenLastDoc84();
+}
+function dashTick84(id) {
+  db.dashDone = db.dashDone || {};
+  if (db.dashDone[id]) delete db.dashDone[id]; else db.dashDone[id] = 1;
+  save(); render();
+}
+function pgDashboard0(a) {
+  var stats = { prj: db.projects.length, con: db.contracts.length, emp: 0, sum: 0 };
+  var allDocs = [];
+  (db.contracts || []).forEach(function (c) { var st = dashStats84Of(c); stats.emp += st.emp; stats.sum += st.sumEmp; (st.list || []).forEach(function (x) { allDocs.push({ c: c, d: x }); }); });
+  allDocs.sort(function (x, y) { var dx = String(x.d.date || ''), dy = String(y.d.date || ''); return dy < dx ? -1 : dy > dx ? 1 : 0; });
+  var sf = view.dashSF || '';
+  var shown = allDocs.filter(function (x) { return !sf || x.d.status === sf; }).slice(0, 8);
+  var rems = dashReminders84();
+  var done = db.dashDone || {};
+  var h = '<style>' +
+    '.dash84-nav{display:flex;gap:.5rem;flex-wrap:wrap;margin:.6rem 0}' +
+    '.dash84-navbtn{width:56px;height:56px;border:1px solid var(--border);background:var(--surface);border-radius:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1.5rem;padding:0}' +
+    '.dash84-navbtn:hover{background:var(--accent-soft);border-color:var(--accent)}' +
+    '.dash84-navbtn.on{background:var(--accent-soft);border-color:var(--accent)}' +
+    '.dash84-sub{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.6rem;margin:.2rem 0 .8rem}' +
+    '.dash84-subt{display:flex;justify-content:space-between;align-items:center;padding:.1rem .5rem .4rem;font-size:.85rem;color:var(--muted)}' +
+    '.dash84-x{background:none;border:0;cursor:pointer;font:inherit;color:inherit;padding:.1rem .4rem}' +
+    '.dash84-subbtn{display:block;width:100%;text-align:right;background:none;border:0;padding:.5rem .7rem;border-radius:8px;cursor:pointer;font:inherit;color:inherit}' +
+    '.dash84-subbtn:hover{background:var(--accent-soft)}' +
+    '.dash84-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.8rem;margin-bottom:.8rem}' +
+    '.dash84-pill{display:inline-block;border-radius:99px;padding:.1rem .6rem;font-size:.78rem;color:#fff}' +
+    '.dash84-rem{display:flex;gap:.5rem;align-items:center;padding:.45rem .2rem;border-bottom:1px solid var(--border)}' +
+    '.dash84-rem:last-child{border-bottom:0}' +
+    '.dash84-rt{flex:1}' +
+    '.dash84-done{opacity:.55}' +
+    '.dash84-done .dash84-rt{text-decoration:line-through}' +
+    '</style>';
+  h += '<div class="head"><div><h1>داشبورد</h1><p>نمای کلی دفتر فنی — پروژه‌ها، صورت‌وضعیت‌ها و یادآوری‌ها</p></div><button class="btn primary" onclick="projectForm()">＋ تعریف پروژه جدید</button></div>';
+  h += dashNav84HTML();
+  h += `<div class="panel dgpanel"><h3>دسترسی سریع</h3>${[["#0f766e","مهندسی و اجرا",[["دفتر فنی و مهندسی","متره، برآورد، صورت‌وضعیت، تعدیل و مدارک","⌁","engineering"],["برنامه‌ریزی و کنترل پروژه","زمان‌بندی، پیشرفت و منحنی S","◷","planning"]]],["#b45309","قرارداد و مالی",[["قراردادها و پیمانکاران","پیمان، سرجمع و کارهای جدید","▤","contracts"],["مالی و بازرگانی","بودجه، هزینه و خرید","◈","finance"],["انبار و تدارکات","رسید، حواله و موجودی","▧","warehouse"]]],["#6d28d9","پرونده و مرجع",[["پروژه‌ها و کارگاه‌ها","پرونده‌ی جامع پروژه و انتخاب پروژه فعال","▣","projects"]]]].map(g=>`<div class="dgrp" style="--gc:${g[0]}"><h4>${g[1]}<span>${faR(g[2].length)}</span></h4><div class="cards">${g[2].map(x=>`<div class="card" tabindex="0" role="button" onclick="dashGo('${x[3]}')" onkeydown="if(event.key==='Enter')dashGo('${x[3]}')"><div class="ico">${x[2]}</div><div><h3>${x[0]}</h3><p>${x[1]}</p><span class="go">${!a&&x[3]!=="projects"?'ابتدا پروژه را انتخاب کنید':'ورود به بخش ←'}</span></div></div>`).join('')}</div></div>`).join('')}</div>`;
+  if (!db.projects.length) {
+    h += '<div class="panel"><h3>هنوز پروژه‌ای ثبت نشده است</h3><p class="muted">برای شروع، پروژه جدید را تعریف کنید؛ بعد پیمان و صورت‌وضعیت‌ها اینجا دیده می‌شوند.</p><button class="btn primary" onclick="projectForm()">＋ تعریف پروژه جدید</button></div>';
+    h += '<div class="foot">اطلاعات فقط در حافظه مرورگر همین دستگاه ذخیره می‌شود؛ برای نگهداری و انتقال، از «تنظیمات ← پشتیبان‌گیری» استفاده کنید.</div>';
+    return h;
+  }
+  h += '<div class="stats"><div class="stat"><small>پروژه‌های ثبت‌شده</small><b>' + faR(stats.prj) + '</b></div><div class="stat"><small>پیمان‌های ثبت‌شده</small><b>' + faR(stats.con) + '</b></div><div class="stat"><small>صورت‌وضعیت‌های کارفرما</small><b>' + faR(stats.emp) + '</b></div><div class="stat strong"><small>جمع خالص صورت‌وضعیت‌ها (ریال)</small><b>' + faR(stats.sum) + '</b></div></div>';
+  h += '<div class="panel"><h3>پروژه‌ها</h3>' + db.projects.map(function (p) {
+    var cs = contractsOf(p.id);
+    var rows = cs.map(function (c) {
+      var st = dashStats84Of(c);
+      var t = cTotals(c);
+      return '<div class="row" style="justify-content:space-between;gap:.5rem;padding:.35rem 0;border-bottom:1px solid var(--border)"><div><b>' + esc((c.contractNo ? c.contractNo + ' — ' : '') + c.name) + '</b> <span class="muted">(' + (c.kind === 'lump' ? 'سرجمع' : 'فهرست‌بهایی') + ')</span><div class="muted" style="font-size:.82rem">' + faR(st.emp) + ' صورت وضعیت · جمع خالص ' + faR(st.sumEmp) + ' ریال' + (st.progress != null ? ' · پیشرفت ' + fa(st.progress) + '٪' : '') + ' · مبلغ پیمان ' + faR(t.upd) + ' ریال</div></div><button class="btn" onclick="dashOpenEng84(\'' + c.id + '\')">دفتر فنی</button></div>';
+    }).join('');
+    return '<div class="dash84-card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">' + esc(p.name) + '</h3>' + (p.id === activeId ? '<span class="status">پروژه فعال</span>' : '') + '</div><p class="muted" style="margin:.3rem 0">' + esc([p.employer, p.consultant].filter(Boolean).join(' · ') || '—') + '</p>' + (rows || '<div class="muted">هنوز پیمانی در این پروژه ثبت نشده است.</div>') + '<div class="row" style="margin-top:.5rem">' + (p.id === activeId ? '' : '<button class="btn" onclick="activate(\'' + p.id + '\')">انتخاب</button>') + '<button class="btn" onclick="view={pid:\'' + p.id + '\'};render()">پرونده</button><button class="btn" onclick="projectForm(\'' + p.id + '\')">ویرایش</button></div></div>';
+  }).join('') + '</div>';
+  h += '<div class="panel"><div class="row" style="justify-content:space-between"><h3>صورت‌وضعیت‌های اخیر</h3><label>وضعیت <select onchange="view.dashSF=this.value;render()"><option value="">همه</option>' + ['پیش‌نویس', 'در حال بررسی', 'نیازمند اصلاح', 'تأییدشده', 'بایگانی‌شده'].map(function (s) { return '<option' + (sf === s ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></label></div>' +
+    (shown.length ? '<div class="tablewrap"><table><thead><tr><th>پیمان</th><th>نوع</th><th>شماره</th><th>تاریخ</th><th>وضعیت</th><th>مبلغ خالص (ریال)</th><th></th></tr></thead><tbody>' + shown.map(function (x) { return '<tr><td>' + esc(x.c.name) + '</td><td>' + esc(DASH84_TYPES[x.d.type] || x.d.type) + '</td><td>' + esc(x.d.no || '—') + '</td><td>' + esc(x.d.date || '—') + '</td><td><span class="dash84-pill" style="background:' + (DASH84_SC[x.d.status] || '#888') + '">' + esc(x.d.status || '—') + '</span></td><td>' + (x.d.net == null ? '—' : faR(x.d.net)) + '</td><td><button class="btn" onclick="dashOpenDoc84(\'' + x.c.id + '\',\'' + x.d.id + '\')">باز کردن</button></td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty">' + (allDocs.length ? 'صورت‌وضعیتی با این وضعیت پیدا نشد.' : 'هنوز صورت‌وضعیتی ثبت نشده است.') + '</div>') + '</div>';
+  h += '<div class="panel"><h3>یادآوری‌ها</h3>' + (rems.length ? rems.map(function (r) { var isDone = !!done[r.id]; return '<label class="dash84-rem' + (isDone ? ' dash84-done' : '') + '"><input type="checkbox"' + (isDone ? ' checked' : '') + ' onchange="dashTick84(\'' + r.id + '\')"><span class="dash84-rt">' + esc(r.t) + '</span>' + (r.go ? '<button type="button" class="btn" onclick="dashRemGo84(\'' + r.id + '\')">رفتن</button>' : '') + '</label>'; }).join('') : '<div class="muted">یادآوری بازی نیست — همه‌چیز به‌روز است.</div>') + '</div>';
+  h += '<div class="foot">اطلاعات فقط در حافظه مرورگر همین دستگاه ذخیره می‌شود؛ برای نگهداری و انتقال، از «تنظیمات ← پشتیبان‌گیری» استفاده کنید.</div>';
+  return h;
+}
+
 function pgProjects(){const q=(view.q||'').toLowerCase(),L=db.projects.filter(p=>!q||[p.name,p.code,p.employer,p.city,p.province,p.consultant].some(x=>String(x||'').toLowerCase().includes(q)));
  return`<div class="head"><div><h1>پروژه‌ها و کارگاه‌ها</h1><p>تعریف پرونده‌ی جامع پروژه و تعیین پروژه فعال برای ورود به بخش‌های عملیاتی</p></div><button class="btn primary" onclick="projectForm()">＋ پروژه جدید</button></div>
  <div class="panel"><div class="row" style="justify-content:space-between"><h3>فهرست پروژه‌ها (${faR(db.projects.length)})</h3><input style="max-width:280px" placeholder="جستجو (نام، کد، کارفرما، شهر …)" value="${esc(view.q||'')}" oninput="view.q=this.value;projSearch()" id="pq" aria-label="جستجو"></div><div id="projList">${projTable(L)}</div></div>`}
@@ -3522,9 +3688,10 @@ function userAdd(){const n=(prompt('نام کاربر جدید:')||'').trim();if
 function userRen(){const n=(prompt('نام جدید:',prefs().name)||'').trim();if(!n)return;if(Object.entries(UI.users).some(([i,u])=>u.name===n&&i!==UI.current))return toast('این نام قبلاً ثبت شده است.',1);prefs().name=n;saveUI();render()}
 function userDel(){if(Object.keys(UI.users).length<2||!confirm('کاربر «'+prefs().name+'» حذف شود؟'))return;delete UI.users[UI.current];UI.current=Object.keys(UI.users)[0];saveUI();applyPrefs();render()}
 
+/* ADDITION 84 — ثبت زمان پشتیبان برای یادآوری داشبورد. */
 async function backup(){try{const idb={},ls={};for(const c of db.contracts){const d=await idbDump('surat-yar-'+c.id);if(d&&Object.keys(d).length)idb[c.id]=d}
  kvKeys('office_analysis_v2_').forEach(k=>{ls[k]=kvGet(k)})
- techFlush();const files=await filesDump();dl('پشتیبان-دفتر-فنی-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({format:'daftar-fani-v14',at:new Date().toISOString(),by:userName(),db,ls,idb,files}),'application/json');toast('پشتیبان کامل (شامل اطلاعات صورت‌یار و آنالیز بها) دریافت شد.')}catch(e){toast('پشتیبان‌گیری ناموفق بود: '+(e.message||e),1)}}
+ techFlush();const files=await filesDump();dl('پشتیبان-دفتر-فنی-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({format:'daftar-fani-v14',at:new Date().toISOString(),by:userName(),db,ls,idb,files}),'application/json');toast('پشتیبان کامل (شامل اطلاعات صورت‌یار و آنالیز بها) دریافت شد.');try{db.dashBackupAt=new Date().toISOString();save()}catch(e){}}catch(e){toast('پشتیبان‌گیری ناموفق بود: '+(e.message||e),1)}}
 function restoreFile(inp){const f=inp.files[0];inp.value='';if(!f)return;const r=new FileReader();
  r.onload=()=>{let o;try{o=JSON.parse(r.result)}catch(e){return toast('فایل پشتیبان معتبر نیست (JSON خراب).',1)}
   let b=null,idb={},ls={},kind='';
@@ -4937,7 +5104,31 @@ table.mb-grid .op-in{min-width:150px}
       if (L.some(function (x) { return (x.title || '') + '|ref' === col.key && hits(x); })) { setTop(col, v); return; }
       L.push(newEnt(name, (v == null || v === '' ? 1 : +v), 'کلی', { raste: [], reshte: [], fasl: [], sec: [] }));
     }
-    return { kind: 'list', cx: cx, cols: cols, chaps: chaps, chName: chName, prod: prod, setTop: setTop, setCell: setCell, removeCol: removeCol, addCoef: addCoef, onChange: function () { try { save(); } catch (e) {} } };
+    /* ADDITION 83 (SV73): همان colKinds/toggleKind فروشگاه سند، روی علامت‌های kk/pk ورودی برآورد (تب جاری)؛ فقط علامت‌ها عوض می‌شوند، مقدار (val) دست نمی‌خورد؛ هر ورودی دست‌کم یک علامت نگه می‌دارد. */
+    function kindMark(k) { if (k === 'list') return 'ف'; if (k === 'new') return 'ج'; if (k === 'star') return '*'; if (k === 'inv') return 'فا'; return ''; }
+    function colKinds(col) {
+      var seen = {}, out = [];
+      var ORDER = ['list', 'star', 'new', 'inv'];
+      (d().coefs || []).forEach(function (x) {
+        if (!x || (x.title || '') + '|ref' !== col.key) return;
+        var t = x.type || 'کلی';
+        if (t === 'رشته‌ای') { var rs = (x.scope && x.scope.reshte) || []; if (rs.length && rs.indexOf(BANK_FULL[cx.bank] || '') < 0) return; }
+        tabArr(x).forEach(function (mm) { var k = svMxKind(mm); if (ORDER.indexOf(k) >= 0 && !seen[k]) { seen[k] = 1; out.push(k); } });
+      });
+      out.sort(function (a, b) { return ORDER.indexOf(a) - ORDER.indexOf(b); });
+      return out;
+    }
+    function toggleKind(col, kind) {
+      var mk = kindMark(kind); if (!mk) return;
+      (d().coefs || []).forEach(function (x) {
+        if (!x || (x.title || '') + '|ref' !== col.key) return;
+        var arr = cx.tab === 'pk' ? (x.pk = x.pk || []) : (x.kk = x.kk || []);
+        var i = arr.indexOf(mk);
+        if (i >= 0) { if (arr.length > 1) arr.splice(i, 1); }
+        else arr.push(mk);
+      });
+    }
+    return { kind: 'list', cx: cx, cols: cols, chaps: chaps, chName: chName, prod: prod, setTop: setTop, setCell: setCell, removeCol: removeCol, addCoef: addCoef, colKinds: colKinds, toggleKind: toggleKind, onChange: function () { try { save(); } catch (e) {} } };
   }
   /* صفحهٔ ماتریسیِ ضرایب برآورد (مسیر mb:coefMx): همان فرمت ماتریسِ ضرایب پیمان،
      روی فهرستِ d.coefs. فهرستِ قدیمی (coefPage) از «📋 فهرست ضرایب» در دسترس می‌ماند
@@ -7979,7 +8170,29 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       if (list().some(function (x) { return keyOf(x) === col.key && hits(x); })) { setTop(col, v); return; }
       list().push({ id: svMxNid(), name: name, v: (v == null || v === '' ? 1 : +v), side: 'ref', scope: 'all', bank: '', chap: '', its: cx.kinds.slice(), on: true });
     }
-    return { kind: 'doc', doc: d, cx: cx, cols: cols, chaps: chaps, chName: chName, prod: prod, setTop: setTop, setCell: setCell, removeCol: removeCol, addCoef: addCoef, onChange: function () { try { SV(); } catch (e) {} } };
+    /* ADDITION 83 (SV73): نوع‌های ستون = اجتماع its ورودی‌های همان ستون در تب جاری (فقط ورودی‌های روشن و مربوط به رشته نمایش‌داده‌شده)؛ کلیک روی علامت، نوع را برای همه ورودی‌های ستون عوض می‌کند — فقط its، مقدار (v) دست نمی‌خورد؛ هر ورودی دست‌کم یک نوع نگه می‌دارد. */
+    function colKinds(col) {
+      var seen = {}, out = [];
+      list().forEach(function (x) {
+        if (keyOf(x) !== col.key || x.on === false) return;
+        var sc = x.scope || 'all';
+        if (sc !== 'all' && x.bank && x.bank !== cx.bank) return;
+        (x.its || []).forEach(function (k) { if (SV_MX_KIND_ORDER.indexOf(k) >= 0 && !seen[k]) { seen[k] = 1; out.push(k); } });
+      });
+      out.sort(function (a, b) { return SV_MX_KIND_ORDER.indexOf(a) - SV_MX_KIND_ORDER.indexOf(b); });
+      return out;
+    }
+    function toggleKind(col, kind) {
+      if (!kind || SV_MX_KIND_ORDER.indexOf(kind) < 0) return;
+      list().forEach(function (x) {
+        if (keyOf(x) !== col.key) return;
+        var its = x.its || (x.its = []);
+        var i = its.indexOf(kind);
+        if (i >= 0) { if (its.length > 1) its.splice(i, 1); }
+        else its.push(kind);
+      });
+    }
+    return { kind: 'doc', doc: d, cx: cx, cols: cols, chaps: chaps, chName: chName, prod: prod, setTop: setTop, setCell: setCell, removeCol: removeCol, addCoef: addCoef, colKinds: colKinds, toggleKind: toggleKind, onChange: function () { try { SV(); } catch (e) {} } };
   }
 
   /* نوع ردیف از روی نشان fj: 'ف'→فهرستی، 'ج'→قیمت جدید، '*'→ستاره‌دار، 'فا'→فاکتوری. */
@@ -8035,6 +8248,39 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     if (d.svCoefs && Array.isArray(d.svCoefs)) { d.svCoefs = svMxConvertList(d.svCoefs); }
     return d.svCoefs || { kk: [], pk: [] };
   }
+  /* ADDITION 84 (SV74 — آمار زنده هر پیمان برای داشبورد داخل برنامه).
+     فقط خواندن است — هیچ سندی را تغییر نمی‌دهد (svCoefsOf صدا نمی‌شود تا مهاجرت تنبل راه نیفتد).
+     مبلغ‌ها از docNet خام می‌آیند، مثل KPIهای داشبورد صورت وضعیت (dashPage)؛ payable دفترچه‌ها جای خودشان در فهرست اسناد است. */
+  function dashStats84(cid) {
+    var c = null; try { c = (db.contracts || []).find(function (x) { return x.id === cid; }) || null; } catch (e) { c = null; }
+    var b = null; try { b = bucketFor(cid); } catch (e) { b = null; }
+    var docs = (b && b.docs) || [];
+    var out = { id: cid, kind: (c && c.kind) || '', emp: 0, sub: 0, min: 0, sumEmp: 0, sumSub: 0, progress: null, lastDoc: null, needsFix: [], minNoCoef: [], list: [] };
+    var latest = null;
+    docs.forEach(function (d) {
+      if (!d) return;
+      if (d.type === 'emp') out.emp++;
+      else if (d.type === 'sub') out.sub++;
+      else if (d.type === 'min') out.min++;
+      var n = 0; try { n = (docNet(d) || {}).net || 0; } catch (e) { n = 0; }
+      if (d.type === 'emp') out.sumEmp += n;
+      if (d.type === 'sub') out.sumSub += n;
+      if (d.status === 'نیازمند اصلاح') out.needsFix.push({ id: d.id, no: d.no, type: d.type });
+      if (d.type === 'min' && (d.rows || []).length) { var cx = d.svCoefs || null; var hasCx = !!(cx && (((cx.kk || []).length) || ((cx.pk || []).length))); if (!hasCx) out.minNoCoef.push({ id: d.id, no: d.no }); }
+      if (d.type === 'emp' && (d.rows || []).length) { if (!latest || (d.seq || 0) >= (latest.seq || 0)) latest = d; }
+      out.list.push({ id: d.id, no: d.no, date: d.date || '', type: d.type, status: d.status || '', net: n });
+    });
+    out.lastDoc = latest ? { id: latest.id, no: latest.no, date: latest.date || '', status: latest.status || '' } : null;
+    if (latest && out.kind === 'lump') {
+      var tw = 0, tc = 0;
+      (latest.rows || []).forEach(function (r) { var w = (((latest.snap || {})[r.code] || {}).w) || 0; tw += w; tc += w * (Number(r.cum) || 0); });
+      if (tw > 0) out.progress = Math.round(tc / tw * 1000) / 10;
+    }
+    return out;
+  }
+  /* ADDITION 84 — در دسترس داشبورد: window.SV12.dashStats84. */
+  G.dashStats84 = dashStats84;
+
   /* مهاجرت یک‌بارهٔ ضرایب قراردادی به ضرایب per-doc: همهٔ اسناد emp سطل از B().svCoefs تغذیه می‌شوند و بعد B().svCoefs و B().pkCoef حذف می‌شوند (دیگر قالبی نیست؛ مریم دستی وارد می‌کند). فقط از ویرایشگر ضرایب per-doc صدا می‌شود؛ ذخیره‌سازی با فراخواننده است. */
   function svMigrateCoefs() {
     var b = B(); if (!b || !b.svCoefs) return 0;
@@ -9783,6 +10029,8 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
   var SV_MX = null;
   var SV_MX_KIND_ORDER = ['list', 'star', 'new', 'inv'];
   var SV_MX_KIND_LABEL = { list: 'عادی / فهرستی', star: 'ستاره‌دار', new: 'قیمت جدید', inv: 'فاکتوری' };
+  /* ADDITION 83 (SV73): علامت نوع زیر سرستون ضریب — ف فهرستی، ستاره‌دار، ج قیمت جدید، فا فاکتوری */
+  var SV_MX_KIND_MARK = { list: 'ف', star: '⭐', new: 'ج', inv: 'فا' };
   /* ---------- ADDITION 76 (SV66 — مریم ۱۵:۳۰–۱۵:۳۲: ورودی بهتر در سلول‌ها + اعمال گروهی روی فصل‌ها + اکسل + حذف «ضرایب» از منوی اصلی) ---------- */
   /* (۱) منو: مدخل sv:docCoefs از navPatch حذف شد (دستور صریح مریم: «قرار بود همه پاک بشن» — خوانش «برش دار» از ۱۳:۴۷ منسوخ شد)؛ دسترسی فقط از دکمهٔ «🧮 ضرایب» در صفحهٔ سند یا ماتریس برآورد است. anTab: تبِ ذخیره‌شدهٔ قدیمی (cxs/cxe) به «items» برمی‌گردد.
      (۲) اعمال گروهی: چک‌باکس روی هر ردیف فصل + انتخاب همه؛ انتخاب در S.svMxSel با کلید kind|tab|bank نگه‌داشته می‌شود (با عوض‌شدن تب/رشته خالی می‌شود). مقدار خالی = حذف ضریب از فصل‌های انتخاب‌شده (همان معنای setCell(col,ch,'')). اعمال گروهی/ورود اکسل از setCell/setTop استفاده می‌کنند؛ در فروشگاه برآورد (svMxStoreList) یک ورودیِ فصلی که چند فصل را پوشش می‌دهد، با ویرایش یک فصلش به‌کلی حذف می‌شود (ویژگیِ ازپیش‌موجود SV65، نه فقط تک‌سلولی).
@@ -9951,6 +10199,18 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     if (!cols.length) h += '<p class="muted">ضریبی نیست؛ از «نقل از ضرایب دیگر» نقل کنید یا از «افزودن ضریب» بسازید.</p>';
     return h;
   }
+  /* ADDITION 83 (SV73): ردیف علامت‌های نوع زیر نام ستون — علامتِ روشن یعنی ضریب روی آن نوع می‌نشیند، علامتِ کمرنگ یعنی نه؛ در سند قفل‌نشده هر علامت کلیک‌پذیر است و نوع ستون را عوض می‌کند. */
+  function svMxKindMarksHTML(store, col, lk) {
+    var kinds = [];
+    try { kinds = (typeof store.colKinds === 'function') ? store.colKinds(col) : []; } catch (e) { kinds = []; }
+    var h = '<span class="svMxKinds" style="display:block;font-size:.8rem;line-height:1.6">';
+    h += SV_MX_KIND_ORDER.map(function (k) {
+      var on = kinds.indexOf(k) >= 0;
+      var st = (on ? '' : 'opacity:.35;text-decoration:line-through;') + (lk ? '' : 'cursor:pointer;');
+      return '<span class="svMxMark' + (on ? '' : ' svMxMarkOff') + '" data-col="' + E(col.key) + '" data-kind="' + k + '"' + (st ? ' style="' + st + '"' : '') + (lk ? '' : ' onclick="SV12.mxKindCol(this)" title="تغییر نوع این ضریب"') + '>' + E(SV_MX_KIND_MARK[k]) + '</span>';
+    }).join(' ');
+    return h + '</span>';
+  }
   function svMxTableHTML(store) {
     var cx = store.cx, lk = !!store.locked;
     var cols = store.cols(), chaps = store.chaps(cx.bank);
@@ -9958,8 +10218,9 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     var sel = svMxSelGet(store);
     var allOn = chaps.length > 0 && chaps.every(function (c) { return !!sel[c]; });
     var h = '<div class="sv-gridwrap"><table class="mb-grid" id="svMxTbl" style="min-width:0"><thead><tr><th>' + (lk ? 'فصل' : '<input type="checkbox" id="svMxSelAll" title="انتخاب همهٔ فصل‌های این رشته"' + (allOn ? ' checked' : '') + ' onchange="SV12.mxSelAll(this)"> فصل') + '</th>';
+    /* ADDITION 83 (SV73): زیر نام هر ستون، علامت نوع‌های آن ستون */
     cols.forEach(function (col) {
-      h += '<th>' + E(col.name) + (lk ? '' : ' <button class="btn" style="padding:0 .3rem" title="حذف ستون" onclick="SV12.mxDelCol(this)" data-col="' + E(col.key) + '">✕</button>') + '</th>';
+      h += '<th>' + E(col.name) + (lk ? '' : ' <button class="btn" style="padding:0 .3rem" title="حذف ستون" onclick="SV12.mxDelCol(this)" data-col="' + E(col.key) + '">✕</button>') + '<br>' + svMxKindMarksHTML(store, col, lk) + '</th>';
     });
     h += '<th>حاصل‌ضرب</th></tr></thead><tbody>';
     h += '<tr data-ch=""><td><b>همهٔ فصل‌ها</b></td>';
@@ -10008,6 +10269,17 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     S.svMxKinds = ks;
     if (SV_MX && SV_MX.store) SV_MX.store.cx.kinds = ks;
     if (SV_MX && SV_MX.render) SV_MX.render();
+  };
+  /* ADDITION 83 (SV73): کلیک روی علامت نوعِ ستون، نوع را برای همه ورودی‌های همان ستون در تب جاری عوض می‌کند؛ فقط its عوض می‌شود و مقدار دست نمی‌خورد؛ سند قفل‌شده فقط نمایش می‌دهد. */
+  G.mxKindCol = function (el) {
+    if (!SV_MX || !SV_MX.store || SV_MX.store.locked) return;
+    if (!el || !el.dataset) return;
+    var col = G.svMxColOf(el.dataset.col), kind = el.dataset.kind;
+    if (!col || !col.key || !kind) return;
+    if (typeof SV_MX.store.toggleKind !== 'function') return;
+    SV_MX.store.toggleKind(col, kind);
+    SV_MX.store.onChange();
+    if (SV_MX.render) SV_MX.render();
   };
   G.mxCell = function (el) {
     if (!SV_MX || !SV_MX.store || SV_MX.store.locked) return;
@@ -17240,8 +17512,10 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
     return b;
   }
   function show(html, color, acts) {
+    if (window.__dfxOff) return;
     var b = bar(); b.style.display = 'flex'; b.style.background = color; b.style.color = '#fff'; b.innerHTML = '<span style="flex:1;min-width:200px">' + html + '</span>';
     acts.forEach(function (a) { var x = document.createElement('button'); x.className = 'btn'; x.type = 'button'; x.textContent = a[0]; x.onclick = a[1]; b.appendChild(x); });
+    var cx = document.createElement('button'); cx.className = 'btn'; cx.type = 'button'; cx.textContent = '✕'; cx.title = 'بستن'; cx.setAttribute('aria-label', 'بستن'); cx.style.minWidth = '44px'; cx.onclick = function () { window.__dfxOff = 1; b.style.display = 'none'; }; b.appendChild(cx);
   }
   function hide() { var b = document.getElementById('dfx-bar'); if (b) b.style.display = 'none'; }
   var emptyShown = false;
@@ -17298,6 +17572,126 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
     addEventListener('pagehide', function () { if (handle && state === 'ok') writeNow(false); });
   })();
   window.DFX = { choose: chooseFile, write: writeNow, download: manualDownload };
+})();
+</script>
+
+<style id="df-ux103-css">
+/* df-ux103: typography, grouped dashboard, contrast, touch targets, motion */
+:root{--hfont:Vazirmatn,Tahoma,"Segoe UI",Arial,sans-serif;--dy:14px}
+html[data-hfont="1"]{--hfont:'Lalezar',Vazirmatn,Tahoma,"Segoe UI",Arial,sans-serif}
+.head h1,.brand{font-family:var(--hfont)}
+html[data-hfont="1"] .head h1{font-weight:400;font-size:1.9rem;line-height:1.3}
+html[data-hfont="1"] .brand{font-weight:400;font-size:1.5rem}
+.head h1{font-weight:800;letter-spacing:0}
+.stat b,td,th,.faN{font-variant-numeric:tabular-nums}
+/* dashboard stats */
+.stat{display:flex;flex-direction:column;gap:.25rem;min-height:104px}
+.stat small{font-size:.8rem;font-weight:600}
+.stat b{font-size:1.9rem;line-height:1.2;font-weight:800}
+.stat b.txt{font-size:1.05rem;line-height:1.6}
+.stat em{font-style:normal;font-size:.72rem;color:var(--text3)}
+.stat.zero b{opacity:.4}
+/* grouped quick access */
+.dgpanel{background:transparent;border:0;box-shadow:none;padding:0}
+.dgpanel>h3{margin:.2rem 0 .8rem}
+.dgrp{margin:0 0 1.2rem}
+.dgrp>h4{display:flex;align-items:center;gap:.5rem;margin:0 0 .6rem;font-size:.95rem;color:var(--text);font-family:var(--hfont);font-weight:700}
+html[data-hfont="1"] .dgrp>h4{font-weight:400;font-size:1.15rem}
+.dgrp>h4::before{content:"";width:12px;height:12px;border-radius:4px;background:var(--gc)}
+.dgrp>h4 span{font-size:.7rem;background:color-mix(in srgb,var(--gc) 16%,transparent);color:var(--gc);border-radius:999px;padding:1px 8px;font-weight:700}
+.dgrp .cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.dgrp .card{cursor:pointer;margin-bottom:0;border-inline-start:4px solid var(--gc);position:relative}
+.dgrp .card .ico{background:color-mix(in srgb,var(--gc) 14%,transparent);color:var(--gc);min-width:44px;text-align:center}
+.dgrp .card .go{display:inline-block;margin-top:9px;font-size:.78rem;font-weight:700;color:var(--gc)}
+.dgrp .card:focus-visible{outline:2px solid var(--gc);outline-offset:2px}
+.dgrp .card p{color:var(--text2);font-size:.78rem;line-height:1.7}
+/* contrast + touch targets */
+.nav button:not(.on):not(:hover){color:color-mix(in srgb,var(--side-text) 100%,#fff 0%);opacity:.92}
+.nav button:disabled{opacity:.6}
+.btn:disabled,button.btn[disabled]{opacity:.65}
+.btn,.top .btn,.nav button{min-height:44px}
+input[type=checkbox],input[type=radio]{min-width:18px;min-height:18px}
+/* phone header */
+@media(max-width:850px){
+ .side .brand small{display:none}.side .brand{padding:2px 8px 8px}
+ .top{padding:.45rem .7rem;gap:.4rem}
+ .top #title{display:none}
+ .top small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw;font-size:.72rem}
+ .top{flex-wrap:wrap;align-items:center;row-gap:.25rem}
+ .top>div:not(.tr){order:9;flex:1 1 100%;max-width:none}
+ .top small{max-width:100%}
+ .top .btn{padding:.2rem .55rem;min-width:44px}
+ .top .tr{display:contents}
+ .top #active{order:8;flex:1 1 100%;font-size:.74rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #dfx-bar{font-size:.78rem!important;padding:6px 10px!important}
+ .app.sec .top{flex-wrap:nowrap}
+ .app.sec .top>div:not(.tr){display:none}
+ .app.sec .top{justify-content:space-between;overflow:hidden}
+ .app.sec .top .btn{flex:none;min-width:40px}
+ .engnav .gh,.engnav .gi button{white-space:nowrap}
+ .engnav .engg,.engnav .sg{flex:none}
+ .stat{min-height:88px}.stat b{font-size:1.5rem}
+ html[data-hfont="1"] .head h1{font-size:1.6rem}
+}
+/* ---- motion ---- */
+@keyframes dfUp{from{opacity:0;transform:translateY(var(--dy))}to{opacity:1;transform:none}}
+@keyframes dfFade2{from{opacity:0}to{opacity:1}}
+@keyframes dfPop2{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:none}}
+html[data-motion="full"] .content>*,html[data-motion="low"] .content>*{animation:dfUp .38s cubic-bezier(.2,.7,.2,1) both}
+html[data-motion="full"] .content .stat,html[data-motion="full"] .content .dgrp .card{animation:dfUp .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*55ms)}
+html[data-motion="low"]{--dy:0px}
+html[data-motion="low"] .content>*{animation-duration:.18s}
+html[data-motion="full"] dialog[open]{animation:dfPop2 .24s cubic-bezier(.2,.8,.2,1)}
+html[data-motion="full"] dialog[open]::backdrop,html[data-motion="low"] dialog[open]::backdrop{animation:dfFade2 .22s both}
+html[data-motion="full"] .btn,html[data-motion="full"] .nav button,html[data-motion="full"] tbody tr,html[data-motion="full"] .card,html[data-motion="full"] .stat{transition:transform .16s,box-shadow .18s,background-color .15s,color .15s,border-color .15s}
+@media(hover:hover){html[data-motion="full"] .dgrp .card:hover,html[data-motion="full"] .stat:hover{transform:translateY(-3px);box-shadow:0 12px 26px -14px rgba(0,0,0,.4)}}
+html[data-motion="full"] .btn:active{transform:scale(.96)}
+html[data-motion="full"] .nav button.on{animation:dfFade2 .25s both}
+html[data-motion="off"] .content>*,html[data-motion="off"] .content *,html[data-motion="off"] dialog,html[data-motion="off"] dialog::backdrop,html[data-motion="off"] .btn,html[data-motion="off"] .nav button{animation:none!important;transition:none!important}
+</style>
+<script id="df-ux103">
+(function(){
+  var K='df_ux',cfg={motion:'auto',hfont:1};
+  try{var r=JSON.parse(localStorage.getItem(K)||'null');if(r&&typeof r==='object')cfg=Object.assign(cfg,r)}catch(e){}
+  function eff(){if(cfg.motion!=='auto')return cfg.motion;try{return matchMedia('(prefers-reduced-motion: reduce)').matches?'low':'full'}catch(e){return'full'}}
+  function save(){try{localStorage.setItem(K,JSON.stringify(cfg))}catch(e){}}
+  function loadFont(){if(document.getElementById('df-lalezar'))return;var l=document.createElement('link');l.id='df-lalezar';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Lalezar&display=swap';document.head.appendChild(l)}
+  function apply(){var h=document.documentElement;h.setAttribute('data-motion',eff());h.setAttribute('data-hfont',cfg.hfont?'1':'0');if(cfg.hfont)loadFont()}
+  apply();
+  var DIG='۰۱۲۳۴۵۶۷۸۹';
+  function toEnN(t){return Number(String(t).replace(/[۰-۹]/g,function(d){return DIG.indexOf(d)}).replace(/[٬,\s]/g,''))}
+  function fa(n){try{return typeof faR==='function'?faR(n):String(n)}catch(e){return String(n)}}
+  function countUp(el){
+    var t=el.textContent.trim();if(!/^[۰-۹0-9٬,]+$/.test(t))return;var n=toEnN(t);if(!(n>0))return;
+    var d=Math.min(900,350+String(n).length*60),t0=performance.now();el.style.opacity=1;
+    (function f(now){var p=Math.min(1,(now-t0)/d),e=1-Math.pow(1-p,3);el.textContent=fa(Math.round(n*e));if(p<1)requestAnimationFrame(f);else el.textContent=t})(t0);
+  }
+  function post(){
+    var c=document.querySelector('.content');if(!c)return;
+    var i=0;c.querySelectorAll('.stat,.dgrp .card').forEach(function(e){e.style.setProperty('--i',i++)});
+    if(eff()==='full')c.querySelectorAll('.stats .stat b:not(.txt)').forEach(function(b){if(!b.dataset.cu){b.dataset.cu=1;countUp(b)}});
+    box(c);
+  }
+  function box(c){
+    var h=c.querySelector('.head h1');if(!h||h.textContent.indexOf('تنظیمات')<0||c.querySelector('#dfux-box'))return;
+    var d=document.createElement('div');d.className='panel';d.id='dfux-box';
+    function radio(v,l){return '<label style="display:inline-flex;gap:.35rem;align-items:center;margin-left:.9rem"><input type="radio" name="dfuxm" value="'+v+'"'+(cfg.motion===v?' checked':'')+'> '+l+'</label>'}
+    d.innerHTML='<h3>حرکت و فونت عنوان‌ها</h3><p class="muted" style="font-size:.8rem;margin:.2rem 0 .6rem">این تنظیم فقط روی همین دستگاه ذخیره می‌شود. حالت «خودکار» از تنظیم کاهش حرکت گوشی/سیستم پیروی می‌کند.</p>'
+      +'<div style="margin:.4rem 0">'+radio('auto','خودکار')+radio('full','کامل')+radio('low','کم (فقط محو شدن)')+radio('off','خاموش')+'</div>'
+      +'<label style="display:flex;gap:.4rem;align-items:center;margin:.5rem 0"><input type="checkbox" id="dfuxf"'+(cfg.hfont?' checked':'')+'> فونت تزئینی (لاله‌زار) برای عنوان‌ها؛ در نبود اینترنت خودکار به وزیرمتن برمی‌گردد</label>'
+      +'<button class="btn" id="dfuxp" type="button">پیش‌نمایش حرکت</button>';
+    var hd=c.querySelector('.head');(hd.nextElementSibling||hd).insertAdjacentElement('afterend',d);
+    d.querySelectorAll('input[name=dfuxm]').forEach(function(x){x.onchange=function(){cfg.motion=x.value;save();apply();replay()}});
+    d.querySelector('#dfuxf').onchange=function(){cfg.hfont=this.checked?1:0;save();apply()};
+    d.querySelector('#dfuxp').onclick=replay;
+  }
+  function replay(){var c=document.querySelector('.content');if(!c)return;[].forEach.call(c.children,function(e){e.style.animation='none';void e.offsetWidth;e.style.animation=''})}
+  var raf=0;function sched(){if(raf)return;raf=requestAnimationFrame(function(){raf=0;try{post()}catch(e){}})}
+  function start(){var c=document.querySelector('.content');if(!c){setTimeout(start,300);return}
+    new MutationObserver(sched).observe(c,{childList:true});sched();
+    try{matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',apply)}catch(e){}}
+  start();
+  window.DFUX={get:function(){return Object.assign({},cfg,{effective:eff()})},set:function(o){Object.assign(cfg,o);save();apply()}};
 })();
 </script>
 
