@@ -3473,6 +3473,7 @@ function render(){techFlush();
  else if(page==='security')c.innerHTML=secPage();else if(TT[page])techPage();
  else c.innerHTML=`<div class="head"><div><h1>${names[page]}</h1><p>ماژول‌های تخصصی در پروژه فعال: <b>${esc(a&&a.name)}</b></p></div><button class="btn" onclick="go('dashboard')">بازگشت به داشبورد</button></div><div class="notice">در این نسخه، ساختار این حوزه فقط نمایش داده می‌شود؛ فرم‌ها و محاسبات تخصصی آن در مرحله توسعه‌ی بعدی پیاده‌سازی می‌شوند.</div>${cardsHtml(mods[page]||[],'زیرماژول پروژه')}`;
  if(page==='contracts'&&view.cid&&view.tab==='nw'&&$('nw_method'))nwToggle()}
+function escH(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function dashGo(id){if(!activeId&&id!=='projects'){toast('ابتدا یک پروژه را تعریف یا انتخاب کنید.');go('projects');return}go(id)}
 /* ═══ ADDITION 84 (SV74 — داشبورد داخل برنامه، مینیمال: کارت پروژه‌ها، صورت‌وضعیت‌های اخیر، یادآوری‌ها + ناوبری آیکونی با تولتیپ و زیرمنو — مریم ۱۴۰۵/۰۹/۱۵) ═══
    داشبورد از پیش صفحه اول برنامه بود (page='dashboard' و دکمه «▦ داشبورد» در منو)؛ اینجا فقط محتوای آن عوض می‌شود.
