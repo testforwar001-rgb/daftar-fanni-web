@@ -7107,7 +7107,8 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   function undoSnap() { var d = curDoc(); if (!d) return; var vd = d.type === 'emp' ? VD(d) : d; var js = JSON.stringify(vd.rows || []);
     if (UNDO.length && UNDO[UNDO.length - 1].js === js && UNDO[UNDO.length - 1].did === d.id) return;
     UNDO.push({ did: d.id, ver: S.ver, js: js }); if (UNDO.length > 40) UNDO.shift(); REDO.length = 0; }
-  ['rF', 'rCode', 'rDel', 'rDelSel', 'rPaste', 'rAdd'].forEach(function (k) { var f = G[k]; if (typeof f !== 'function') return; G[k] = function () { try { undoSnap(); } catch (e) {} return f.apply(this, arguments); }; });
+  var BATCH = 0; G.bstart = function () { try { undoSnap(); } catch (e) {} BATCH++; }; G.bend = function () { BATCH = Math.max(0, BATCH - 1); };
+  ['rF', 'rCode', 'rDel', 'rDelSel', 'rPaste', 'rAdd'].forEach(function (k) { var f = G[k]; if (typeof f !== 'function') return; G[k] = function () { if (!BATCH) { try { undoSnap(); } catch (e) {} } return f.apply(this, arguments); }; });
   function undoStep(from, to, msg) {
     var d = curDoc(); if (!d || locked(d)) return; var vd = d.type === 'emp' ? VD(d) : d;
     var st = from.pop(); if (!st) { T(msg, 1); return; }
@@ -17949,7 +17950,7 @@ function acShow(inp){
 }
 function acPick(i){var r=acItems[i];if(!r||!acIn)return;var inp=acIn;inp.value=r.code;addRecent(r.code);acClose();inp.dispatchEvent(new Event('change',{bubbles:true}))}
 document.addEventListener('input',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('code-in')&&t.closest('table.mb-grid'))acShow(t)});
-document.addEventListener('focusin',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('code-in')&&t.closest('table.mb-grid')&&!t.value)acShow(t)});
+document.addEventListener('focusin',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('code-in')&&t.closest('table.mb-grid')&&!t.value&&!window.__dfRange)acShow(t)});
 document.addEventListener('focusout',function(e){if(e.target&&e.target.classList&&e.target.classList.contains('code-in'))setTimeout(acClose,120)});
 document.addEventListener('change',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('code-in')&&t.value)addRecent(t.value.trim())},true);
 document.addEventListener('keydown',function(e){if(!ac||!acItems.length)return;var k=e.key;
@@ -18039,6 +18040,130 @@ function palClose(){if(pal){pal.remove();pal=null}}
 document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&(e.key==='k'||e.key==='K')){e.preventDefault();palOpen()}},true);
 if(document.body)boot();else document.addEventListener('DOMContentLoaded',boot);
 setInterval(function(){try{scan();trackLast();chipUpd();dash();setBox()}catch(e){}},900);
+})();
+</script>
+
+<style id="df-ux107-css">
+/* df-ux107: انتخاب بازه‌ای سلول‌ها، کپی/برش/چسباندن/پر کردن مثل اکسل */
+table.mb-grid td.df-sel{background:rgba(37,99,235,.17)!important}
+table.mb-grid td.df-sel input{background:transparent!important}
+table.mb-grid td.df-fp{background:rgba(22,163,74,.16)!important}
+table.mb-grid.df-dr,table.mb-grid.df-dr input{user-select:none;-webkit-user-select:none;cursor:cell}
+#dfFill{position:fixed;width:10px;height:10px;background:#2563eb;border:1.5px solid #fff;border-radius:2px;cursor:crosshair;z-index:7000;display:none;box-shadow:0 0 0 1px #2563eb}
+#dfSelStat{position:fixed;inset-inline-start:12px;bottom:46px;z-index:8200;background:var(--surface,#fff);color:inherit;border:1px solid var(--border,#ccc);border-radius:10px;padding:.25rem .7rem;font-size:.8rem;box-shadow:0 4px 14px rgba(0,0,0,.18);display:none}
+@media(max-width:850px){#dfSelStat{bottom:112px}#dfFill{display:none!important}}
+</style>
+<script id="df-ux107">
+(function(){
+'use strict';
+function tbl(el){return el&&el.closest?el.closest('table.mb-grid'):null}
+function isDataRow(tr){return tr&&tr.querySelector&&tr.querySelector('input[type=text]')&&!tr.classList.contains('sv-partyrow')&&tr.offsetParent!==null}
+function rowsOf(t){return [].filter.call(t.tBodies[0]?t.tBodies[0].rows:[],isDataRow)}
+function ins(tr){return [].filter.call(tr.querySelectorAll('input[type=text]'),function(i){return !i.disabled&&!i.readOnly})}
+function tables(){return document.querySelectorAll('table.mb-grid')}
+function tIdx(t){return [].indexOf.call(tables(),t)}
+function posOf(el){var t=tbl(el),tr=el&&el.closest&&el.closest('tr');if(!t||!tr)return null;var rs=rowsOf(t),ri=rs.indexOf(tr),ci=ins(tr).indexOf(el);return(ri<0||ci<0)?null:{ti:tIdx(t),ri:ri,ci:ci}}
+function cellEl(ti,ri,ci){var t=tables()[ti];if(!t)return null;var tr=rowsOf(t)[ri];return tr?ins(tr)[ci]||null:null}
+function nrm(s){return String(s==null?'':s).replace(/[۰-۹]/g,function(c){return c.charCodeAt(0)-1776}).replace(/[٠-٩]/g,function(c){return c.charCodeAt(0)-1632}).replace(/[٫]/g,'.').replace(/[٬,]/g,'')}
+function fa(n){return(Number(n)||0).toLocaleString('fa-IR',{maximumFractionDigits:4})}
+function tick(){return new Promise(function(r){setTimeout(r,0)})}
+function toast_(m,e){try{if(typeof toast==='function')toast(m,e)}catch(x){}}
+var S=null; /* {ti,ar,ac,er,ec} */
+function rect(){if(!S)return null;return{r1:Math.min(S.ar,S.er),r2:Math.max(S.ar,S.er),c1:Math.min(S.ac,S.ec),c2:Math.max(S.ac,S.ec)}}
+function isActive(){return !!S&&(S.ar!==S.er||S.ac!==S.ec)}
+function clearMarks(){[].forEach.call(document.querySelectorAll('td.df-sel,td.df-fp'),function(td){td.classList.remove('df-sel','df-fp')})}
+var stat=document.createElement('div');stat.id='dfSelStat';var fh=document.createElement('div');fh.id='dfFill';fh.title='بکشید تا مقدار یا شماره پایین‌تر ادامه پیدا کند';
+function boot(){document.body.appendChild(stat);document.body.appendChild(fh)}
+if(document.body)boot();else document.addEventListener('DOMContentLoaded',boot);
+function clearRange(){S=null;window.__dfRange=0;clearMarks();stat.style.display='none';fh.style.display='none';var t=tables()[0];[].forEach.call(tables(),function(x){x.classList.remove('df-dr')})}
+function render(){
+  clearMarks();
+  if(!S){fh.style.display='none';stat.style.display='none';return}
+  var t=tables()[S.ti];if(!t||!t.isConnected){clearRange();return}
+  var R=rect(),rs=rowsOf(t),cells=[],nums=[],lastIn=null;
+  for(var r=R.r1;r<=R.r2;r++){var tr=rs[r];if(!tr)continue;var is=ins(tr);for(var c=R.c1;c<=R.c2;c++){var el=is[c];if(!el)continue;el.closest('td').classList.add('df-sel');cells.push(el);lastIn=el;if(el.classList.contains('num')){var v=parseFloat(nrm(el.value));if(isFinite(v)&&el.value.trim()!=='')nums.push(v)}}}
+  window.__dfRange=isActive()?1:0;
+  if(isActive()&&cells.length){
+    if(nums.length){var sm=nums.reduce(function(a,b){return a+b},0);stat.textContent='انتخاب: '+fa(cells.length)+' خانه · '+fa(nums.length)+' عدد · جمع '+fa(sm)+' · میانگین '+fa(sm/nums.length)}else stat.textContent='انتخاب: '+fa(cells.length)+' خانه';
+    stat.style.display='block'}else stat.style.display='none';
+  placeFill(t,R,rs)}
+function placeFill(t,R,rs){var tr=rs[R.r2];if(!tr){fh.style.display='none';return}var el=ins(tr)[R.c1];if(!el){fh.style.display='none';return}var b=el.closest('td').getBoundingClientRect();if(b.bottom<0||b.bottom>innerHeight){fh.style.display='none';return}fh.style.left=(b.left-5)+'px';fh.style.top=(b.bottom-6)+'px';fh.style.display='block'}
+function focusTL(){if(!S)return;var R=rect(),el=cellEl(S.ti,R.r1,R.c1);if(el&&document.activeElement!==el){el.focus()}}
+/* ---- انتخاب با ماوس ---- */
+var drag=false,filling=null;
+document.addEventListener('mousedown',function(e){
+  if(e.button!==0)return;
+  if(e.target===fh){e.preventDefault();var R=rect();if(!S){var p0=posOf(document.activeElement);if(!p0)return;S={ti:p0.ti,ar:p0.ri,ac:p0.ci,er:p0.ri,ec:p0.ci};R=rect()}filling={ti:S.ti,R:R,end:R.r2};return}
+  var el=e.target;if(!el||el.tagName!=='INPUT'||el.type!=='text'){if(!(el&&el.closest&&el.closest('#dfSelStat')))if(S&&!(el.closest&&el.closest('table.mb-grid')))clearRange();return}
+  var p=posOf(el);if(!p){clearRange();return}
+  if(e.shiftKey){var base=S&&S.ti===p.ti?{ri:S.ar,ci:S.ac}:posOf(document.activeElement);if(base&&(!S||S.ti===p.ti)){e.preventDefault();S={ti:p.ti,ar:base.ri,ac:base.ci,er:p.ri,ec:p.ci};render();focusTL();return}}
+  if(S)clearRange();
+  S={ti:p.ti,ar:p.ri,ac:p.ci,er:p.ri,ec:p.ci};drag=true;
+},true);
+document.addEventListener('mouseover',function(e){
+  if(filling){var td=e.target.closest&&e.target.closest('td');var tr=td&&td.closest('tr');var t=tables()[filling.ti];if(!tr||!t)return;var ri=rowsOf(t).indexOf(tr);if(ri<0)return;filling.end=Math.max(ri,filling.R.r2);
+    [].forEach.call(document.querySelectorAll('td.df-fp'),function(x){x.classList.remove('df-fp')});var rs=rowsOf(t);for(var r=filling.R.r2+1;r<=filling.end;r++){var is=ins(rs[r]);for(var c=filling.R.c1;c<=filling.R.c2;c++)if(is[c])is[c].closest('td').classList.add('df-fp')}return}
+  if(!drag||!S)return;var el=e.target.closest&&e.target.closest('td');if(!el)return;var inp=el.querySelector('input[type=text]');if(!inp)return;var p=posOf(inp);if(!p||p.ti!==S.ti)return;
+  if(p.ri===S.er&&p.ci===S.ec)return;S.er=p.ri;S.ec=p.ci;if(isActive()){var t=tables()[S.ti];t&&t.classList.add('df-dr');try{getSelection().removeAllRanges()}catch(x){}render();focusTL()}
+},true);
+document.addEventListener('mouseup',function(){
+  if(drag){drag=false;[].forEach.call(tables(),function(x){x.classList.remove('df-dr')})}
+  if(filling){var f=filling;filling=null;[].forEach.call(document.querySelectorAll('td.df-fp'),function(x){x.classList.remove('df-fp')});if(f.end>f.R.r2)doFill(f.ti,f.R,f.end)}
+},true);
+/* ---- نوشتن گروهی روی سلول‌ها (یک مرحله برای بازگردانی) ---- */
+async function writeCells(ti,list){
+  if(!list.length)return 0;var batch=window.SV12&&SV12.bstart;if(batch)SV12.bstart();var n=0;
+  try{for(var i=0;i<list.length;i++){var it=list[i];var el=cellEl(ti,it.ri,it.ci);if(!el)continue;if(el.value===it.v)continue;el.value=it.v;el.dispatchEvent(new Event('change',{bubbles:true}));n++;await tick()}}
+  finally{if(batch)SV12.bend()}return n}
+function seriesNext(vals,k){ /* k = شمارندهٔ ردیف جدید از ۱ */
+  var n=vals.length,last=vals[n-1];
+  if(n>=2){var a=parseFloat(nrm(vals[n-2])),b=parseFloat(nrm(last));if(isFinite(a)&&isFinite(b)&&/^\s*-?[\d۰-۹.٫]+\s*$/.test(vals[n-2])&&/^\s*-?[\d۰-۹.٫]+\s*$/.test(last)){var v=b+(b-a)*k;return /[۰-۹]/.test(last)?String(Math.round(v*10000)/10000).replace(/\d/g,function(d){return'۰۱۲۳۴۵۶۷۸۹'[+d]}):String(Math.round(v*10000)/10000)}}
+  if(n===1){var m=/^(.*?)([0-9۰-۹]+)(\D*)$/.exec(last);if(m&&m[2]){var fz=/[۰-۹]/.test(m[2]),x=parseInt(nrm(m[2]),10)+k,s=String(x);if(fz)s=s.replace(/\d/g,function(d){return'۰۱۲۳۴۵۶۷۸۹'[+d]});return m[1]+s+m[3]}}
+  return vals[(k-1)%n]}
+async function doFill(ti,R,endRow){
+  var cols=[];for(var c=R.c1;c<=R.c2;c++){var vs=[];for(var r=R.r1;r<=R.r2;r++){var e=cellEl(ti,r,c);vs.push(e?e.value:'')}cols.push(vs)}
+  var list=[];for(var r2=R.r2+1;r2<=endRow;r2++){var k=r2-R.r2;for(var ci=0;ci<cols.length;ci++){var vs2=cols[ci];var sameAll=vs2.every(function(x){return x===vs2[0]});var v=sameAll&&vs2.length===1&&!/[0-9۰-۹]\D*$/.test(vs2[0])?vs2[0]:seriesNext(vs2,k);list.push({ri:r2,ci:R.c1+ci,v:v})}}
+  var n=await writeCells(ti,list);await tick();S={ti:ti,ar:R.r1,ac:R.c1,er:endRow,ec:R.c2};render();toast_(fa(n)+' خانه پر شد؛ با «بازگردانی» (Ctrl+Alt+Z) برمی‌گردد.')}
+/* ---- کیبورد ---- */
+window.addEventListener('keydown',function(e){
+  var el=e.target;if(!el||el.tagName!=='INPUT'||el.type!=='text'||!tbl(el))return;var k=e.key,ctrl=e.ctrlKey||e.metaKey;
+  var shiftArrow=e.shiftKey&&!ctrl&&!e.altKey&&(k==='ArrowUp'||k==='ArrowDown'||k==='ArrowLeft'||k==='ArrowRight');
+  if(shiftArrow){
+    var horiz=(k==='ArrowLeft'||k==='ArrowRight');
+    if(horiz&&!isActive()){var allSel=el.value===''||(el.selectionStart===0&&el.selectionEnd===el.value.length);if(!allSel)return}
+    if(!S||S.ti!==(posOf(el)||{}).ti){var p=posOf(el);if(!p)return;S={ti:p.ti,ar:p.ri,ac:p.ci,er:p.ri,ec:p.ci}}
+    var t=tables()[S.ti],rs=rowsOf(t);e.preventDefault();e.stopImmediatePropagation();
+    if(k==='ArrowUp')S.er=Math.max(0,S.er-1);else if(k==='ArrowDown')S.er=Math.min(rs.length-1,S.er+1);
+    else{var mc=(ins(rs[S.er])||[]).length-1;S.ec=k==='ArrowLeft'?Math.min(mc,S.ec+1):Math.max(0,S.ec-1)}
+    render();focusTL();return}
+  if(!isActive())return;
+  var R=rect();
+  if(ctrl&&(k==='d'||k==='D')){e.preventDefault();e.stopImmediatePropagation();var ti=S.ti;if(R.r2>R.r1){var list=[];for(var c=R.c1;c<=R.c2;c++){var src=cellEl(ti,R.r1,c);for(var r=R.r1+1;r<=R.r2;r++)list.push({ri:r,ci:c,v:src?src.value:''})}writeCells(ti,list).then(function(n){render();toast_(fa(n)+' خانه از ردیف بالا پر شد.')})}return}
+  if(k==='Delete'||k==='Backspace'){e.preventDefault();e.stopImmediatePropagation();var ti2=S.ti,l2=[];for(var r2=R.r1;r2<=R.r2;r2++)for(var c2=R.c1;c2<=R.c2;c2++)l2.push({ri:r2,ci:c2,v:''});writeCells(ti2,l2).then(function(n){render();toast_('مقدار '+fa(n)+' خانه پاک شد؛ با «بازگردانی» برمی‌گردد.')});return}
+  if(k==='Escape'){e.stopImmediatePropagation();clearRange();return}
+  if(ctrl||k==='Shift'||k==='Control'||k==='Alt'||k==='Meta'||k==='Tab')return;
+  if(k.length===1){try{el.select()}catch(x){}clearRange();return}
+  if(k==='Enter'||k.indexOf('Arrow')===0){clearRange();return}
+},true);
+/* ---- کپی / برش / چسباندن ---- */
+function tsv(){var R=rect(),t=tables()[S.ti],rs=rowsOf(t),out=[];for(var r=R.r1;r<=R.r2;r++){var is=ins(rs[r]),row=[];for(var c=R.c1;c<=R.c2;c++)row.push(is[c]?String(is[c].value).replace(/[\t\r\n]+/g,' '):'');out.push(row.join('\t'))}return out.join('\n')}
+document.addEventListener('copy',function(e){if(!isActive()||!e.clipboardData)return;e.clipboardData.setData('text/plain',tsv());e.preventDefault();toast_('کپی شد: '+fa((rect().r2-rect().r1+1)*(rect().c2-rect().c1+1))+' خانه (قابل چسباندن در اکسل)')},true);
+document.addEventListener('cut',function(e){if(!isActive()||!e.clipboardData)return;e.clipboardData.setData('text/plain',tsv());e.preventDefault();var R=rect(),ti=S.ti,l=[];for(var r=R.r1;r<=R.r2;r++)for(var c=R.c1;c<=R.c2;c++)l.push({ri:r,ci:c,v:''});writeCells(ti,l).then(function(){render()})},true);
+window.addEventListener('paste',function(e){
+  if(!isActive())return;var tx=(e.clipboardData||window.clipboardData).getData('text');if(tx==null)return;var R=rect(),ti=S.ti;
+  var clean=tx.replace(/\r/g,'').replace(/\n$/,'');
+  if(/[\t\n]/.test(clean)){clearRange();return} /* چندخانه‌ای: روش موجود از خانهٔ بالا-چپ ناحیه (که فوکوس دارد) */
+  e.preventDefault();e.stopImmediatePropagation();var l=[];for(var r=R.r1;r<=R.r2;r++)for(var c=R.c1;c<=R.c2;c++)l.push({ri:r,ci:c,v:clean.trim()});
+  writeCells(ti,l).then(function(n){render();toast_(fa(n)+' خانه پر شد؛ با «بازگردانی» برمی‌گردد.')})},true);
+document.addEventListener('focusin',function(e){var t=e.target;if(t&&t.tagName==='INPUT'&&tbl(t)&&!isActive()){var p=posOf(t);if(p){var tr=tables()[p.ti];var rs=rowsOf(tr);placeFill(tr,{r1:p.ri,r2:p.ri,c1:p.ci,c2:p.ci},rs)}}});
+document.addEventListener('focusout',function(){setTimeout(function(){if(!isActive()&&!document.activeElement.closest('table.mb-grid'))fh.style.display='none'},150)});
+addEventListener('scroll',function(){if(S){var t=tables()[S.ti];if(t)placeFill(t,rect(),rowsOf(t))}else if(fh.style.display==='block'){var p=posOf(document.activeElement);if(p){var t2=tables()[p.ti];placeFill(t2,{r1:p.ri,r2:p.ri,c1:p.ci,c2:p.ci},rowsOf(t2))}else fh.style.display='none'}},true);
+setInterval(function(){if(S&&!(tables()[S.ti]&&tables()[S.ti].isConnected))clearRange()},800);
+window.DF_RANGE={get:function(){return S?{ti:S.ti,r:rect()}:null},select:function(ti,r1,c1,r2,c2){S={ti:ti,ar:r1,ac:c1,er:r2,ec:c2};render();focusTL()},clear:clearRange};
+/* ---- نتیجهٔ زنده: ردیف بعد از مکث کوتاه در تایپ ثبت و جمع‌ها به‌روز می‌شود ---- */
+var lt=null;
+document.addEventListener('input',function(e){var t=e.target;if(!t||!t.classList||!t.classList.contains('num')||!tbl(t))return;
+  if(!/^\s*-?[\d۰-۹٫.]*\s*$/.test(t.value))return;clearTimeout(lt);lt=setTimeout(function(){if(document.contains(t)&&document.activeElement===t)t.dispatchEvent(new Event('change',{bubbles:true}))},450)});
 })();
 </script>
 
