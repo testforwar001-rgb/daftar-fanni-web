@@ -6859,6 +6859,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
         '<button class="btn" onclick="SV12.rCopy()">📋 کپی ردیف‌های انتخاب‌شده</button>' +
         '<button class="btn danger" onclick="SV12.rDelSel()">🗑 حذف انتخاب‌شده‌ها</button>' +
         '<button class="btn" onclick="SV12.rPaste()">📥 چسباندن' + (S.clip && S.clip.rows && S.clip.rows.length ? ' (' + fmtQ(S.clip.rows.length) + ' ردیف)' : '') + '</button>' +
+        '<button class="btn" onclick="SV12.tplDlg()" title="ذخیره و درج دوبارهٔ مجموعه ردیف">🧩 الگو</button>' +
         '<button class="btn" onclick="SV12.rRepeat()" title="کپی ردیف‌های انتخاب‌شده برای چند طبقه">🏢 تکرار برای طبقات</button><button class="btn" onclick="SV12.rBulk()">✎ ویرایش گروهی</button>' +
         '<button class="btn" onclick="SV12.undo()" title="Ctrl+Alt+Z">↶ بازگردانی</button><button class="btn" onclick="SV12.redo()" title="Ctrl+Alt+Y">↷ بازانجام</button></div>' +
         '<div class="muted" style="font-size:.74rem;margin:.2rem 0">میان‌بر: Enter / ↑ ↓ جابه‌جایی بین ردیف‌ها · Ctrl+Enter ردیف جدید زیر این ردیف · Ctrl+D پر کردن از ردیف بالا · چسباندن چندخانه‌ای از اکسل · راست‌کلیک یا لمس طولانی روی ردیف: منوی ردیف</div>');
@@ -7203,6 +7204,41 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       d.updated = Date.now(); SV(); docPage(); close(); T('ستون «' + F.filter(function (x) { return x[0] === f; })[0][1] + '» برای ' + fmtQ(rows.length) + ' ردیف تغییر کرد؛ با «بازگردانی» برمی‌گردد.');
     };
     dg.showModal(); dg.querySelector('#bkV').focus();
+  };
+  /* df-ux108: الگوی ردیف (ذخیرهٔ ردیف‌های انتخاب‌شده با نام و درج دوباره) */
+  function tplAll() { try { return JSON.parse(localStorage.getItem('df_svtpl') || '[]') || []; } catch (e) { return []; } }
+  function tplPut(a) { try { localStorage.setItem('df_svtpl', JSON.stringify(a)); } catch (e) { T('ذخیرهٔ الگو ممکن نشد (حافظه مرورگر پر است).', 1); } }
+  G.tplDlg = function () {
+    var d = curDoc(); if (!d) return; var lk = locked(d), vd = d.type === 'emp' ? VD(d) : d;
+    var sel = (vd.rows || []).filter(function (r) { return (S.sel || {})[r.id]; });
+    var dg = document.createElement('dialog'); dg.className = 'mb-d'; dg.style.width = '520px';
+    function draw() {
+      var L = tplAll();
+      dg.innerHTML = '<h3 style="margin:.1rem 0 .5rem">🧩 الگوی ردیف</h3>' +
+        '<div style="border:1px solid var(--border,#ddd);border-radius:10px;padding:.5rem .7rem;margin-bottom:.6rem"><b>ذخیرهٔ ردیف‌های انتخاب‌شده (' + fmtQ(sel.length) + ') به‌عنوان الگو</b>' +
+        '<div class="mb-tools" style="margin-top:.4rem"><input type="text" id="tpN" placeholder="نام الگو، مثلاً ستون بتنی" style="flex:1"><button class="btn primary" id="tpS"' + (sel.length ? '' : ' disabled') + '>ذخیره</button></div>' +
+        (sel.length ? '' : '<div class="muted" style="font-size:.78rem;margin-top:.3rem">ابتدا ردیف‌ها را با تیک کنار شماره ردیف انتخاب و دوباره این پنجره را باز کنید.</div>') + '</div>' +
+        (L.length ? L.map(function (t, i) { return '<div class="mb-tools" style="border-bottom:1px solid var(--border,#eee);padding:.3rem 0"><b style="flex:1">' + E(t.name) + ' <small class="muted">(' + fmtQ(t.rows.length) + ' ردیف)</small></b><label style="font-size:.78rem">طبقه <input type="text" data-f="' + i + '" style="width:5rem" placeholder="اختیاری"></label><button class="btn" data-ap="' + i + '"' + (lk ? ' disabled' : '') + '>درج در انتها</button><button class="btn danger" data-dl="' + i + '">حذف</button></div>'; }).join('') : '<div class="muted">هنوز الگویی ذخیره نشده است.</div>') +
+        '<div class="mb-tools" style="justify-content:flex-end;margin-top:.6rem"><button class="btn" id="tpX">بستن</button></div>';
+      dg.querySelector('#tpX').onclick = close;
+      var sb = dg.querySelector('#tpS'); if (sb) sb.onclick = function () {
+        var n = dg.querySelector('#tpN').value.trim(); if (!n) { T('نام الگو را بنویسید.', 1); return; }
+        var A = tplAll().filter(function (x) { return x.name !== n; });
+        A.push({ name: n, rows: sel.map(function (r) { return { code: r.code || '', sub: r.sub || '', floor: r.floor || '', axis: r.axis || '', count: r.count == null ? null : r.count, len: r.len == null ? null : r.len, wid: r.wid == null ? null : r.wid, hgt: r.hgt == null ? null : r.hgt, wgt: r.wgt == null ? null : r.wgt, note: r.note || '', pk: r.pk ? 1 : undefined }; }) });
+        tplPut(A); T('الگوی «' + n + '» ذخیره شد.'); draw(); };
+      [].forEach.call(dg.querySelectorAll('[data-ap]'), function (b) { b.onclick = function () { var t = tplAll()[+b.dataset.ap]; var fl = (dg.querySelector('[data-f="' + b.dataset.ap + '"]') || {}).value || ''; if (t) { G.tplApply(t.name, fl); close(); } }; });
+      [].forEach.call(dg.querySelectorAll('[data-dl]'), function (b) { b.onclick = function () { var A = tplAll(); A.splice(+b.dataset.dl, 1); tplPut(A); draw(); }; });
+    }
+    function close() { try { dg.close(); } catch (e) {} dg.remove(); }
+    dg.oncancel = function () { dg.remove(); };
+    document.body.appendChild(dg); draw(); dg.showModal();
+  };
+  G.tplApply = function (name, floor) {
+    var d = curDoc(); if (!d || locked(d)) return; var vd = d.type === 'emp' ? VD(d) : d;
+    var t = tplAll().filter(function (x) { return x.name === name; })[0]; if (!t) return;
+    undoSnap(); vd.rows = vd.rows || [];
+    t.rows.forEach(function (src) { var r = JSON.parse(JSON.stringify(src)); r.id = nid('svr'); if (floor) r.floor = floor; if (!r.pk) delete r.pk; vd.rows.push(r); });
+    d.updated = Date.now(); SV(); docPage(); T('الگوی «' + name + '» با ' + fmtQ(t.rows.length) + ' ردیف درج شد؛ با «بازگردانی» برمی‌گردد.');
   };
   G.where = function () { var d = curDoc(); return d ? { cid: (function () { try { return CID(); } catch (e) { return ''; } })(), id: d.id, type: d.type, no: d.no || '', subject: d.subject || '', ver: S.ver } : null; };
   /* نوع ردیف: کارکرد (پیش‌فرض) یا مصالح پایکار (f.pk=1) — گروه‌بندی ریز متره با تغییر پرچم عوض می‌شود، پس صفحه تازه می‌شود */
@@ -18045,6 +18081,8 @@ setInterval(function(){try{scan();trackLast();chipUpd();dash();setBox()}catch(e)
 
 <style id="df-ux107-css">
 /* df-ux107: انتخاب بازه‌ای سلول‌ها، کپی/برش/چسباندن/پر کردن مثل اکسل */
+table.mb-grid tr.df-fh{display:none!important}
+#dfFilt{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:.3rem 0;font-size:.85rem}#dfFilt input[type=search]{min-width:220px;flex:1;max-width:420px}
 table.mb-grid td.df-sel{background:rgba(37,99,235,.17)!important}
 table.mb-grid td.df-sel input{background:transparent!important}
 table.mb-grid td.df-fp{background:rgba(22,163,74,.16)!important}
@@ -18159,6 +18197,24 @@ document.addEventListener('focusin',function(e){var t=e.target;if(t&&t.tagName==
 document.addEventListener('focusout',function(){setTimeout(function(){if(!isActive()&&!document.activeElement.closest('table.mb-grid'))fh.style.display='none'},150)});
 addEventListener('scroll',function(){if(S){var t=tables()[S.ti];if(t)placeFill(t,rect(),rowsOf(t))}else if(fh.style.display==='block'){var p=posOf(document.activeElement);if(p){var t2=tables()[p.ti];placeFill(t2,{r1:p.ri,r2:p.ri,c1:p.ci,c2:p.ci},rowsOf(t2))}else fh.style.display='none'}},true);
 setInterval(function(){if(S&&!(tables()[S.ti]&&tables()[S.ti].isConnected))clearRange()},800);
+
+/* ---- جستجو و فیلتر داخل جدول ---- */
+var FQ='',FW=false;
+function normF(x){return nrm(x).toLowerCase().replace(/[‌\s]+/g,' ')}
+function applyFilter(){
+  var t=tables()[0];if(!t)return;var bar=document.getElementById('dfFilt');
+  if(!bar||!bar.isConnected){bar=document.createElement('div');bar.id='dfFilt';bar.innerHTML='<input type="search" placeholder="جستجو در ردیف‌ها: کد، شرح، طبقه، محور…" aria-label="جستجو در جدول"><label><input type="checkbox"> فقط ردیف‌های دارای هشدار</label><span class="muted" id="dfFc"></span>';
+    var host=t.closest('.tablewrap')||t;host.parentNode.insertBefore(bar,host);
+    var qi=bar.querySelector('input[type=search]'),cb=bar.querySelector('input[type=checkbox]');qi.value=FQ;cb.checked=FW;
+    qi.oninput=function(){FQ=qi.value;if(S)clearRange();applyFilter()};cb.onchange=function(){FW=cb.checked;if(S)clearRange();applyFilter()};
+    qi.addEventListener('keydown',function(e){if(e.key==='Escape'){qi.value='';FQ='';applyFilter()}})}
+  var rows=[].filter.call(t.tBodies[0].rows,function(r){return r.querySelector('input.code-in')});var q=normF(FQ).trim(),shown=0;
+  rows.forEach(function(r){var ok=true;if(q){var tx=[].map.call(r.querySelectorAll('input[type=text]'),function(i){return i.value}).join(' ')+' '+((r.querySelector('.sv-item-desc')||{}).textContent||'');ok=normF(tx).indexOf(q)>=0}
+    if(ok&&FW)ok=r.classList.contains('df-wn')||r.classList.contains('df-wd')||r.classList.contains('df-wo');
+    r.classList.toggle('df-fh',!ok);if(ok)shown++});
+  var c=bar.querySelector('#dfFc');if(c)c.textContent=(q||FW)?('نمایش '+fa(shown)+' از '+fa(rows.length)+' ردیف'):'';
+}
+setInterval(function(){try{applyFilter()}catch(e){}},900);
 window.DF_RANGE={get:function(){return S?{ti:S.ti,r:rect()}:null},select:function(ti,r1,c1,r2,c2){S={ti:ti,ar:r1,ac:c1,er:r2,ec:c2};render();focusTL()},clear:clearRange};
 /* ---- نتیجهٔ زنده: ردیف بعد از مکث کوتاه در تایپ ثبت و جمع‌ها به‌روز می‌شود ---- */
 var lt=null;
