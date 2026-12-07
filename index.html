@@ -7203,7 +7203,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     };
     dg.showModal(); dg.querySelector('#bkV').focus();
   };
-  G.where = function () { var d = curDoc(); return d ? { id: d.id, type: d.type, no: d.no || '', subject: d.subject || '', ver: S.ver } : null; };
+  G.where = function () { var d = curDoc(); return d ? { cid: (function () { try { return CID(); } catch (e) { return ''; } })(), id: d.id, type: d.type, no: d.no || '', subject: d.subject || '', ver: S.ver } : null; };
   /* نوع ردیف: کارکرد (پیش‌فرض) یا مصالح پایکار (f.pk=1) — گروه‌بندی ریز متره با تغییر پرچم عوض می‌شود، پس صفحه تازه می‌شود */
   G.rPk = function (id, el) { var d = curDoc(); if (!d || locked(d)) return; var vd = VD(d); var r = vd.rows.find(function (x) { return x.id === id; }); if (!r) return;
     if (el.value === '1') r.pk = 1; else delete r.pk; d.updated = Date.now(); SV(); docPage(); };
@@ -17883,6 +17883,8 @@ table.mb-grid input:focus{outline:2px solid var(--primary,#c2410c);outline-offse
 .dash84-navbtn{height:auto!important;min-height:56px;flex-direction:column;gap:.15rem;padding:.3rem .2rem!important;width:72px!important}
 .dash84-navbtn::after{content:attr(aria-label);font-size:.66rem;line-height:1.2;font-weight:600;color:var(--muted,#667);text-align:center;max-width:68px}
 table.mb-grid tr.df-wn td:first-child{box-shadow:inset 3px 0 0 #d97706}
+table.mb-grid tr.df-wo td{background:rgba(220,38,38,.09)}
+table.mb-grid tr.df-wo td:first-child{box-shadow:inset 3px 0 0 #dc2626}
 table.mb-grid tr.df-wd td:first-child{box-shadow:inset 3px 0 0 #dc2626}
 table.mb-grid input.df-badf{outline:2px solid #dc2626;outline-offset:-2px}
 #dfAc{position:fixed;z-index:9000;background:var(--surface,#fff);color:var(--text,#111);border:1px solid var(--border,#ccc);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.22);max-height:280px;overflow:auto;min-width:300px;max-width:min(520px,94vw);direction:rtl}
@@ -17967,19 +17969,21 @@ var lastSig='';
 function scan(){
   var rows=gridRows(),has=rows.length>0&&!!window.SV12;
   if(!has){sum.classList.remove('on');sum.style.display='none';gb.classList.remove('on');document.body.classList.remove('df-gb');return}
+  var ov={},ow=0;try{var w0=SV12.where(),L0=(window.__chOver||{})[w0&&w0.cid]||[];L0.forEach(function(x){ov[String(x.code)]=x})}catch(e){}
   var seen={},nc=0,dp=0,tot=0;
   $$('table.mb-grid input.num').forEach(function(x){if(x.getAttribute('inputmode')!=='decimal')x.setAttribute('inputmode','decimal')});
   rows.forEach(function(r){
     var code=r.querySelector('input.code-in').value.trim(),ns=$$('input.num',r),anyNum=ns.some(function(x){return x.value.trim()!==''}),sub=(r.querySelectorAll('input[type=text]')[2]||{}).value||'';
     var sg=[code,sub].concat($$('input[type=text]',r).map(function(x){return x.value})).join('|');
-    r.classList.remove('df-wn','df-wd');
+    r.classList.remove('df-wn','df-wd','df-wo');
+    if(code&&ov[code]&&r.querySelector('input.num')){r.classList.add('df-wo');r.title='مقدار کل این ردیف در صورت‌وضعیت‌ها ('+fa(ov[code].c)+') از مقدار پیمان ('+fa(ov[code].q)+') گذشته است — '+fa(ov[code].pct)+'٪';ow++;}
     if(!code&&anyNum){r.classList.add('df-wn');r.title='کد فهرست‌بها خالی است';nc++}
     else if(anyNum&&seen[sg]){r.classList.add('df-wd');r.title='ردیف تکراری (همهٔ ستون‌ها مثل ردیف بالاتر)';dp++}
     seen[sg]=1;
     var a=r.querySelector('td.res[id^="sva_"]');if(a){var v=parseFloat(norm(a.textContent));if(isFinite(v))tot+=v}
   });
-  var html='<span>ردیف‌ها: <b>'+fa(rows.length)+'</b></span><span>جمع مبلغ این سند/نسخه: <b>'+fa(Math.round(tot))+'</b> ریال</span>'+((nc+dp)?'<span class="w" id="dfWarnGo">⚠ '+fa(nc)+' ردیف بدون کد · '+fa(dp)+' تکراری</span>':'');
-  if(html!==lastSig){sum.innerHTML=html;lastSig=html;var g=$('#dfWarnGo',sum);if(g)g.onclick=function(){var r=$('tr.df-wn,tr.df-wd');if(r)r.scrollIntoView({block:'center',behavior:'smooth'})}}
+  var html='<span>ردیف‌ها: <b>'+fa(rows.length)+'</b></span><span>جمع مبلغ این سند/نسخه: <b>'+fa(Math.round(tot))+'</b> ریال</span>'+((nc+dp+ow)?'<span class="w" id="dfWarnGo">⚠ '+fa(nc)+' ردیف بدون کد · '+fa(dp)+' تکراری'+(ow?' · '+fa(ow)+' بیش از مقدار پیمان':'')+'</span>':'');
+  if(html!==lastSig){sum.innerHTML=html;lastSig=html;var g=$('#dfWarnGo',sum);if(g)g.onclick=function(){var r=$('tr.df-wo,tr.df-wn,tr.df-wd');if(r)r.scrollIntoView({block:'center',behavior:'smooth'})}}
   sum.style.display='flex';sum.classList.add('on');gb.classList.add('on');document.body.classList.add('df-gb');
 }
 /* ۷) ادامه کار: ثبت آخرین سند */
