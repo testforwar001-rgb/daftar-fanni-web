@@ -6394,16 +6394,20 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   }
 
   /* ---------- یافتن ردیف فهرست‌بها برای snap ---------- */
+  /* ADDITION 93 (SV83 — مریم ۱۴۰۵/۰۹/۱۸: «من با فهرست 1403 پیمان باز کردم . لی آیتم ها رو که میزنم ریال فهرست 1404 را میاره»): سال پیمان (plYear) در resolveCode و bankListFor هم رعایت می‌شود — پیش از این هر دو نخستین ردیف کد را برمی‌گرداندند و چون در بانک ردیف ۱۴۰۴ جلوتر است، برای پیمان ۱۴۰۳ هم ریال ۱۴۰۴ می‌آمد. حالا ردیف سال دقیق پیمان برمی‌گردد؛ اگر نبود ردیف بدون سال (قدیمی)؛ ردیف سال دیگر هرگز قبول نیست. وقتی plYear خالی است رفتار پیشین می‌ماند (نخستین ردیف). */
   function resolveCode(code) {
     code = String(code || '').trim(); if (!code) return null;
+    var y93 = 0; try { var _c93 = (db.contracts || []).find(function (x) { return x.id === CID(); }); y93 = _c93 && _c93.adj && _c93.adj.plYear ? +_c93.adj.plYear : 0; } catch (e) {}
     var keys = Object.keys(BANKKEY);
     for (var i = 0; i < keys.length; i++) { var arr = (typeof db !== 'undefined' && db.mod && db.mod[BANKKEY[keys[i]]]) || [];
-      for (var j = 0; j < arr.length; j++) if (String(arr[j].code).trim() === code) return { bank: keys[i], code: code, desc: arr[j].desc || '', unit: arr[j].unit || '', price: num(arr[j].price) }; }
+      var rows93 = []; for (var j = 0; j < arr.length; j++) if (String(arr[j].code).trim() === code) rows93.push(arr[j]);
+      var r93 = null, leg93 = null; for (var k = 0; k < rows93.length; k++) { var ry93 = String(rows93[k].year || ''); if (y93 && ry93 === String(y93)) { r93 = rows93[k]; break; } if (!ry93 && !leg93) leg93 = rows93[k]; } if (!r93) r93 = y93 ? leg93 : (rows93[0] || null);
+      if (r93) return { bank: keys[i], code: code, desc: r93.desc || '', unit: r93.unit || '', price: num(r93.price) }; }
     var mb = (typeof db !== 'undefined' && db.mb && CID()) ? db.mb[CID()] : null;
     if (mb && mb.stars) { var st = mb.stars.find(function (x) { return String(x.code).trim() === code; }); if (st) return { bank: svBankOf(code) || 'abn', code: code, desc: st.desc || '', unit: st.unit || '', price: num(st.price) }; } /* ADDITION 66 */
     return null;
   }
-  function bankListFor(bk) { var arr = (typeof db !== 'undefined' && db.mod && db.mod[BANKKEY[bk]]) || []; return arr.map(function (r) { return { bank: bk, code: String(r.code), desc: r.desc || '', unit: r.unit || '', price: num(r.price) }; }); }
+  function bankListFor(bk) { var arr = (typeof db !== 'undefined' && db.mod && db.mod[BANKKEY[bk]]) || []; var y93 = 0; try { var _c93 = (db.contracts || []).find(function (x) { return x.id === CID(); }); y93 = _c93 && _c93.adj && _c93.adj.plYear ? +_c93.adj.plYear : 0; } catch (e) {} var byCode = {}, order = []; for (var i = 0; i < arr.length; i++) { var c = String(arr[i].code).trim(); if (!c) continue; if (!byCode[c]) { byCode[c] = []; order.push(c); } byCode[c].push(arr[i]); } return order.map(function (c) { var rows93 = byCode[c], r93 = null, leg93 = null; for (var k = 0; k < rows93.length; k++) { var ry93 = String(rows93[k].year || ''); if (y93 && ry93 === String(y93)) { r93 = rows93[k]; break; } if (!ry93 && !leg93) leg93 = rows93[k]; } if (!r93) r93 = y93 ? leg93 : (rows93[0] || null); if (!r93) return null; return { bank: bk, code: c, desc: r93.desc || '', unit: r93.unit || '', price: num(r93.price) }; }).filter(function (x) { return !!x; }); }
 
   /* ---------- مهاجرت از صورت‌یار (کپی؛ منبع دست‌نخورده می‌ماند) ---------- */
   function idbOpen(name) { return new Promise(function (res, rej) { var rq; try { rq = indexedDB.open(name); } catch (e) { rej(e); return; } rq.onsuccess = function () { res(rq.result); }; rq.onerror = function () { rej(rq.error); }; rq.onblocked = function () { rej(new Error('blocked')); }; }); }
@@ -17551,7 +17555,19 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
       }
     } catch (e) {}
   }, 650);
-  /* دکمهٔ «گزارش چاپی» صفحهٔ سند ← همان دیالوگ واحد با «بستهٔ کامل» ازپیش‌انتخاب‌شده */
+  /* ADDITION 94 (SV84 — مریم: «آیکون چاپ هم کار نمی کنه بیشتر دکوری گذاشتی»): دکمهٔ «گزارش چاپی» صفحه‌ی سند تا امروز فقط دیالوگ قالب واحد را باز می‌کرد و هیچ‌وقت چاپ نمی‌کرد — onclick خودش هم با همین stopPropagation خنثی می‌شد. حالا مستقیم همان مسیر کاری چاپ را می‌رود: بستهٔ کامل → پیش‌نمایش → دکمه‌ی چاپ → openPrint. اگر خروجی‌ای نبود (سند یا پروژه انتخاب نشده)، دیالوگ باز می‌شود. */
+  /* ADDITION 94 — چاپ مستقیم بسته‌ی کامل سند جاری؛ همان منطق دکمهٔ «نمایش» دیالوگ (genDocHtml + showPreview) */
+  function printPkg94(preset) {
+    try {
+      if (!window.showPreview || !window.showPreview.__df55) return false;
+      if (preset) { if (preset.chain) UNI.chain = preset.chain; if (preset.docId) UNI.docId = preset.docId; }
+      UNI.item = 'pkg';
+      var html = genDocHtml('pkg');
+      if (!html || !/<table/.test(html)) return false;
+      showPreview(html, itemTitle('pkg'));
+      return true;
+    } catch (e) { return false; }
+  }
   document.addEventListener('click', function (ev) {
     try {
       var btn = ev.target && ev.target.closest ? ev.target.closest('button') : null;
@@ -17563,7 +17579,7 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
       var doc = null;
       if (UNI.lastDocId && b) doc = (b.docs || []).find(function (d) { return d.id === UNI.lastDocId; });
       if (doc) { preset.chain = doc.type; preset.docId = doc.id; }
-      openDlg(preset);
+      if (!printPkg94(preset)) { try { openDlg(preset); } catch (e2) {} }
     } catch (e) {}
   }, true);
 })();
