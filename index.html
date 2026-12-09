@@ -3617,6 +3617,10 @@ function pgDashboard0(a) {
     '.dash84-rem{display:flex;gap:.5rem;align-items:center;padding:.45rem .2rem;border-bottom:1px solid var(--border)}' +
     '.dash84-rem:last-child{border-bottom:0}' +
     '.dash84-rt{flex:1}' +
+    /* ADDITION 87 (SV77-1) — سطر یادآوری: تیک قانون سراسری input{width:100%} را می‌گرفت و در سطر فلکس پایه آن ۱۰۰٪ می‌شد و متن را به کمترین عرض می‌فشرد؛ اینجا تیک به عرض ذاتی برمی‌گردد تا متن فضای آزاد را بگیرد. */
+    '.dash84-rem input[type=checkbox]{width:auto;min-width:0;flex:0 0 auto;margin:0}' +
+    '.dash84-rem .dash84-rt{min-width:0}' +
+    '.dash84-rem .btn{flex:0 0 auto;white-space:nowrap}' +
     '.dash84-done{opacity:.55}' +
     '.dash84-done .dash84-rt{text-decoration:line-through}' +
     '</style>';
@@ -14674,6 +14678,10 @@ input,select,textarea{max-width:100%}
 #engSub .gi button:hover,#engSub .gi button.on{background:var(--side-on)!important;color:#fff!important}
 #engSub .gi .sh,#engSub .sh{color:#f3d9b8!important;opacity:.65!important}
 #engSub .gi button.lk{color:#f3d9b8!important;opacity:.6!important}
+@media(min-width:851px){
+/* ADDITION 87 (SV77-3) — زیرمنوی مهندسی کلاس engnav را هم دارد و قانون .engnav در صفحه مهندسی آن را چسبان با پس زمینه شفاف می‌کرد؛ هنگام اسکرول سایدبار، دکمه‌ها زیر آن از پشت دیده می‌شدند و روی ردیف‌ها کرکره ای می‌افتادند. در دسکتاپ #engSub به جریان عادی برمی‌گردد؛ در موبایل قانون fixed خودش سر جایش می‌ماند. */
+#engSub{position:static!important;max-height:none!important;overflow:visible!important;width:auto!important}
+}
 </style>
 <style id="df-fix38">
 /* df-fix38 (final42): synchronize the collapsed rail's animation with
@@ -15938,6 +15946,8 @@ table.mb-grid th .df50-rz:hover{background:rgba(194,65,12,.25)}
 /* df-fix51 — جمع‌کردن کامل منوی کناری با دکمه «☰ منو» در هدر؛ در همه‌ی عرض‌ها کار می‌کند */
 .app.df51-noside{grid-template-columns:1fr!important}
 .app.df51-noside .side{display:none!important}
+/* ADDITION 87 (SV77-2) — وقتی منو با «☰ منو» جمع می‌شود، سقف ۱۴۰۰ پیکسلی محتوا هم برداشته می‌شود تا صفحه تمام‌عرض شود؛ با برگشت منو، چیدمان متمرکز برمی‌گردد. */
+.app.df51-noside .content{max-width:none}
 #df51Btn.on{background:var(--soft)}
 </style>
 <script id="df-fix51">
