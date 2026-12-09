@@ -6271,6 +6271,8 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
 
   /* ---------- سرجمع: ساختار شکست و قیمت (عین صورت‌یار) ---------- */
   function isLump(p) { return !!p && p.kind === 'lump'; }
+  /* ADDITION 90 (SV80): سند سرجمع با پرچم d.lump مشخص می‌شود، نه با نوع پروژه؛ سند جزء در پروژه سرجمع متره‌ای است و تجمعی خود سند را دارد. پس نگهبان ADD32 باید سند را بسنجد نه پروژه را: سند کارفرما در پروژه سرجمع هنوز سرجمع است، ولی سند جزء (و هر سند بدون پرچم lump) متره‌ای است. */
+  function isLumpDoc(d, p) { return !!d && (!!d.lump || (d.type === 'emp' && isLump(p))); }
   function lumpOf(p) { var L = p.lump = p.lump || {}; L.wbs = L.wbs || []; L.mul = L.mul || []; L.add = L.add || []; L.seq = L.seq || 0; return L; }
   function parseTiers(t) { return String(t || '').split(/[\n;؛]+/).map(function (l) { return l.split('|').map(function (x) { return x.trim(); }); }).filter(function (a) { return a.length >= 2 && a[0]; }).map(function (a) { return { from: Number(digits(a[0]).replace(/[,٬٪%]/g, '')) || 0, rate: Number(digits(a[1]).replace(/[,٬]/g, '')) || 0 }; }).filter(function (a) { return a.from > 0 && a.from < 100 && a.rate > 0; }).sort(function (a, b) { return a.from - b.from; }); }
   /* ADDITION 80 (SV70): رشتهٔ pricing ستون‌های «درصد|نرخ|سال مبنا|سه‌ماههٔ مبنا» دارد؛ خالی = null (در تعدیل به مبنای تنظیمات برمی‌گردد) */
@@ -6534,8 +6536,9 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       var rows = arr.map(function (d) { var n = docNet(d); var net31 = n.net, cum31 = null;
         /* ADDITION 31 (مریم ۰۹:۲۲ — «داخل صورت وضعیت درست شد» ولی «اینجا تغییر نکرده»): فهرست اسناد مبلغ خالص/تجمعی را از docNet/cumNet می‌آورد — خام، بدون ضرایب صورت وضعیت — و از دفترچه‌ها (svCalc) کمتر نشان می‌داد. حالا فقط نمایش این دو ستون برای صورت‌وضعیت کارفرمای فهرست‌بهایی از svCalc می‌آید (خالص = payable همان سند، تجمعی = svCalc.cum) تا عین دفترچه‌ها باشد. docNet/pkSplit/cumNet دست‌نخورده می‌مانند — تعدیل (chapCalc/adjCalc) عمداً از همین عدد خام می‌خواند («تعدیل هم از همین عدد می خونه»). سند پیش‌نویسِ خالی payable صفر دارد و تجمعی‌اش برابر تجمعیِ سند تأییدشدهٔ قبلی می‌ماند. */
         /* ADDITION 32 (مریم ۰۹:۴۱–۰۹:۴۵ — «2 نباید با 1 جمع بشه»، «بکلی تجمیعی است صورت وضعیت»): هر صورت‌وضعیت از پیش تجمعی است — payable همان سند (svAgg) یعنی تجمعی تا آن سند. svCalc.cum (جمع payable همهٔ اسناد تا اینجا) دوبار می‌شمرد (شماره ۲: ۳۲٫۵۵B + ۱۲۶٫۶۹B = ۱۵۹٫۲۴B به‌جای ۱۲۶٫۶۹B). پس تجمعی = payable همان سند (k.payable)؛ سند خالی (payable صفر) تجمعیِ سند قبلی را می‌گیرد. ADDITION 88 (SV78): همین قاعده برای سند جزء هم اعمال می‌شود — سند جزء هم از پیش تجمعی است، پس تجمعیِ فهرست دیگر جمع دوره‌ای نیست. */
-        if ((d.type === 'emp' || d.type === 'sub') && !isLump(P())) { try { var _c31 = svCalc(d); if (_c31 && _c31.k) { net31 = _c31.k.payable; cum31 = _c31.k.payable; } } catch (e) {} }
-        if (cum31 == null) { cum += net31; cum31 = cum; } else { if (cum31 === 0) { cum31 = cum; } else { cum = cum31; } }
+        /* ADDITION 90 (SV80): نگهبان سند است نه پروژه؛ خالص = تفاضل دوره‌ای (تجمعی این سند منهای تجمعی سند قبلی همین گروه). */
+        if ((d.type === 'emp' || d.type === 'sub') && !isLumpDoc(d, P())) { try { var _c31 = svCalc(d); if (_c31 && _c31.k) { net31 = _c31.k.payable; cum31 = _c31.k.payable; } } catch (e) {} }
+        if (cum31 == null) { cum += net31; cum31 = cum; } else { if (cum31 === 0) { cum31 = cum; } else { net31 = cum31 - cum; cum = cum31; } }
         return '<tr><td>' + E(TYPES[d.type]) + '</td><td class="sv-num">' + E(d.no) + '</td><td>' + E(d.date || '') + '</td><td>' + E(d.subject || '') + '</td><td>' + E(d.party || '') + '</td>' +
           '<td><span class="sv-chip" style="background:' + (SC[d.status] || '#888') + '">' + E(d.status) + '</span></td>' +
           '<td class="sv-num">' + fmtM(net31) + '</td><td class="sv-num">' + fmtM(cum31) + '</td>' +
@@ -6684,7 +6687,8 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     if (khol88) khol88.textContent = fmtQ(codes88.length) + ' کد · مبلغ: ' + fmtM(tot88) + ' ریال';
     var cum88 = null;
     try {
-      if ((d.type === 'emp' || d.type === 'sub') && !isLump(P())) {
+      /* ADDITION 90 (SV80): نگهبان سند است نه پروژه — «تجمعی تا این سند» سند جزء در پروژه سرجمع هم payable خود سند است. */
+      if ((d.type === 'emp' || d.type === 'sub') && !isLumpDoc(d, P())) {
         var c88 = svCalc(d);
         if (c88 && c88.k) cum88 = svWithCoefs() ? c88.k.payable : (((c88.k.rawK || 0) + (c88.k.rawP || 0) + (c88.k.coefRows || 0)));
       }
@@ -6781,7 +6785,8 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     /* ADDITION 30 (مریم ۰۹:۰۶): «تجمعی تا این سند» و «خالص صورت‌وضعیت قبلی» از docNet/cumNet می‌آمدند — خام، بدون ضرایب صورت وضعیت — و از «مبلغ کارکرد تا این تاریخ» در دفترچه‌ها (svCalc.cum، با ضرایب) کمتر بودند. حالا هر دو از svAgg/svCalc می‌آیند تا عین چاپ باشند. فقط صورت‌وضعیت فهرست‌بهایی؛ سرجمع و بقیهٔ سندها دست‌نخورده می‌مانند. */
     /* ADDITION 32 (مریم ۰۹:۴۵ — «تجمعی تا این سند» در سربرگ صورت وضعیت ۲ هم ۱۵۹٫۲۴B بود، درست ۱۲۶٫۶۹B است): مثل فهرست — هر صورت‌وضعیت از پیش تجمعی است، پس «تجمعی تا این سند» = payable همان سند (k.payable) در حالت با ضرایب، و جمع خام همان سند در حالت بدون ضرایب؛ نه جمع جاری svCalc.cum. ADDITION 88 (SV78): همین قاعده برای سند جزء هم هست — «تجمعی تا این سند» روی صفحه سند جزء هم payable همان سند است، نه جمع جاری؛ تا با فهرست و دفترچه‌ها یکی باشد. */
     var prevNet30 = null;
-    if ((d.type === 'emp' || d.type === 'sub') && !isLump(p)) {
+    /* ADDITION 90 (SV80): نگهبان سند است نه پروژه — سند جزء در پروژه سرجمع هم از همین قاعده پیروی می‌کند. */
+    if ((d.type === 'emp' || d.type === 'sub') && !isLumpDoc(d, p)) {
       try { var _c30b = svCalc(d); var _k30 = _c30b.k; cum = svWithCoefs() ? _k30.payable : (((_k30.rawK || 0) + (_k30.rawP || 0) + (_k30.coefRows || 0))); } catch (e) {}
       if (prev) { try { prevNet30 = svAgg(prev).payable; } catch (e) { prevNet30 = null; } }
     }
@@ -8865,7 +8870,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
         '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + (ownCats47.pk.cof ? fmtM(ownCats47.pk.cof) : '') + '</td>' +
         '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + fmtM(calc.k.payable || 0) + '</td></tr>';
     }
-    var tbl = tblHtml(['نام دفترچه', 'فهرست بها', 'ستاره‌دار', 'قیمت جدید', 'فاکتوری', 'مصالح پایکار', 'مبلغ دفترچه'], sumRows);
+    var tbl = tblHtml(['نام دفترچه', 'فهرست بها (ریال)', 'ستاره‌دار (ریال)', 'قیمت جدید (ریال)', 'فاکتوری (ریال)', 'مصالح پایکار (ریال)', 'مبلغ دفترچه (ریال)'], sumRows);
     /* ADDITION 42: مبلغ تجهیز (فصل ۹۹ «تجهیز و برچیدن کارگاه») زیر جدول — همان مبلغ جمع فصلِ فصل ۹۹ در خلاصه فصول (با/بدون ضرایب مثل خلاصه فصول). ADDITION 63 (SV55) این را عوض کرد: تجهیز دیگر فقط اطلاع‌رسانی نیست — از «مبلغ کارکرد تا این تاریخ» کم می‌شود و پایینِ آن واقعاً اضافه می‌شود. اگر فصل ۹۹ نیست، خط‌های تجهیز نمی‌آیند. */
     /* ADDITION 46 (مریم ۱۴:۰۷ — «این قسمت اضافه میشود تجهیز کارگاه هم باید عدد پیمانکار با مشاور و کارفرما اضافه بشه»): خط تجهیز هم مثل ردیف‌های رشته زنجیرهٔ سه‌طرفه نشان می‌دهد — مبلغ فصل ۹۹ از هر سه نسخه (calc.p/c/k؛ همان جست‌وجوی فصل ۹۹: بانک abn اول، بعد هر بانک) خوانده و با svChain زنجیر می‌شود. اگر هر سه نسخه ۰ باشند، خط‌های تجهیز نمی‌آیند. «جمع کل تجهیز به حروف» از مقدار نهایی (کارفرما) می‌آید. */
     /* ADDITION 63 (SV55): جست‌وجوی فصل ۹۹ حالا از svTaj99Of مشترک می‌آید (همان منطق: بانک abn اول، بعد هر بانک)، با تفکیک خام/با ضرایب و کارکرد/پایکار — روکش هم از همان تابع استفاده می‌کند. */
@@ -8884,7 +8889,21 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     var base47ex = base47 - tajhiz;
     var words = '';
     try { var _w61kark = svToWords(base47ex); if (_w61kark) words = '<div style="margin-top:.5rem;font-size:.9rem">جمع کل کارکرد به حروف: ' + E(_w61kark) + ' ریال</div>'; } catch (e) {}
-    var inner = tbl + '<div style="margin-top:.6rem;font-size:.95rem;font-weight:700">مبلغ کارکرد تا این تاریخ: ' + (withC ? fmtM(base47ex) + ' ریال' : fmtM(base47ex) + ' ریال<div style="font-size:.85em;font-weight:400">با ضرایب: ' + fmtM((calc.k.payable || 0) - taj99.k.cof) + ' ریال</div>') + '</div>' + words + tajHtml;
+    /* ADDITION 89 (SV79 — مریم ۱۴۰۵/۰۹/۱۸: «کسورات در این روکش نمیاد فقط عدد نهایی آورده میشه»): ردیف‌های روش مالی (d.coef — اضافات و کسورات) پیش از این در دفترچه‌ها تفکیک نمی‌شدند — «مبلغ کارکرد تا این تاریخ» آن‌ها را در خودش داشت ولی خواننده کسر را نمی‌دید. حالا همان ردیف‌ها با همان مقدارهای coefVals (همان مبنا و گردکردن روکش) زیر جدول می‌آیند: نام ردیف یا — اگر نام خالی است — «کسورات» برای مقدار منفی و «اضافات» برای مقدار مثبت. جمع آن‌ها همان coefRows است، پس عدد نهایی عوض نمی‌شود. */
+    var coefList89 = [];
+    try { var _vd89 = svVerData(d, (typeof S !== 'undefined' && S.ver) || 'k') || d; coefList89 = (_vd89 && _vd89.coef) || []; } catch (e) { coefList89 = []; }
+    var coefVals89 = [];
+    try { coefVals89 = coefVals(coefList89, (calc.k.rawK || 0) + (calc.k.rawP || 0)); } catch (e) { coefVals89 = []; }
+    var coefHtml89 = '';
+    if (coefList89.length) {
+      coefHtml89 = '<div style="margin-top:.8rem;font-size:.95rem;font-weight:700">روش مالی — اضافات و کسورات</div>';
+      coefList89.forEach(function (c, i) {
+        var v89 = coefVals89[i] || 0;
+        var nm89 = String(c.name || '').trim() || (v89 < 0 ? 'کسورات' : (v89 > 0 ? 'اضافات' : 'روش مالی'));
+        coefHtml89 += '<div style="margin-top:.25rem;font-size:.9rem">' + E(nm89) + ': ' + (v89 < 0 ? '−' : '+') + fmtM(Math.abs(v89)) + ' ریال</div>';
+      });
+    }
+    var inner = tbl + coefHtml89 + '<div style="margin-top:.6rem;font-size:.95rem;font-weight:700">مبلغ کارکرد تا این تاریخ: ' + (withC ? fmtM(base47ex) + ' ریال' : fmtM(base47ex) + ' ریال<div style="font-size:.85em;font-weight:400">با ضرایب: ' + fmtM((calc.k.payable || 0) - taj99.k.cof) + ' ریال</div>') + '</div>' + words + tajHtml;
     /* ADDITION 47 — کسورات دفترچه مبالغ (مریم ۱۴:۰۷–۱۴:۱۱): در آخرِ همین برگه، بعد از «مبلغ کارکرد تا این تاریخ» و «جمع کل کارکرد به حروف» — ردیف‌های کسورات (شرح + مبلغ با + برای اضافه و − برای کسر)، بعد «مبلغ نهایی صورت وضعیت» (مبنا + خالص کسورات) و «مبلغ نهایی صورت وضعیت به حروف». اگر کسوراتی نیست، این قسمت کاملاً نمی‌آید. */
     var kosList47 = svKosooratList(d), kosNet47 = svKosooratNet(d);
     if (kosList47.length) {
@@ -9263,6 +9282,13 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
         '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + qCh + '</td>' +
         '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + runCh + '</td>' + td(E(r.note || r.remark || '')) + '</tr>';
     }
+    /* ADDITION 91 (SV81 — مریم ۱۴۰۵/۰۹/۱۸: «در صورت وضعیت پیمانکاران آیتم ها در ریز متره جدا نمی شوند» + «همان منطق صورت وضعیت به کارفرما را در همه صورت وضعیت ها لحاظ کن» + «باید آیتم ها تفکیک شده باشند»): باند فصل و زیرمجموع «جمع نوع» برای سند جزء هم بود (svRizSec برای emp/sub/min بایت‌به‌بایت یکی است — در هارنس اثبات شد)، ولی خود آیتم‌ها هیچ جدایی نداشتند: ردیف‌های یک آیتم با شرح تکراری پشت سر هم می‌آمدند و مرز آیتم فقط شماره ردیف بود. حالا هر آیتم (کد) بلوک خودش را دارد — باند «کد — شرح» بالای ردیف‌هایش و ردیف «جمع شرح» با جمع جزئی/کلی سه‌طرفه پایینش (همان الگوی rizGrouped55 در قالب واحد، که روی بخش‌های data-sv اعمال نمی‌شود؛ پس تفکیک باید در خود svRizSec باشد). برای همه نوع سند یکسان است. ردیف جمع amt:0 دارد تا در «نقل از/به صفحه» دوبار شمرده نشود (مثل «جمع نوع»). */
+    function totRow91(label, sP, sC, sK) {
+      return { html: '<tr><td colspan="10" style="border:1px solid #bbb;padding:.28rem;font-weight:700;background:#f3ead2;text-align:right">جمع ' + E(label) + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + qtyChain21(sP, sC, sK) + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + qtyChain21(sP, sC, sK) + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem"></td></tr>', amt: 0 };
+    }
     codeOrder.forEach(function (code) {
       var sn = svSnapRes(dd, code); /* ADDITION 41: قیمتِ صفر/خالیِ اسنپ از ستاره‌دار/بانک خوانده می‌شود (ریز متره هم ریالِ درست را نشان می‌دهد). */
       var bk = svBankOf(code) || sn.bank || 'abn', ch = chOf(bk, code), fkey = bk + '|' + ch; /* ADDITION 66 */
@@ -9275,26 +9301,31 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       var rows71 = [], sP71 = 0, sC71 = 0, sK71 = 0;
       if (kRows.length) {
         itemNo++;
+        rows71.push({ html: '<tr><td colspan="13" style="background:#f3ead2;font-weight:700">' + E(code) + ' — ' + E(sn.desc || '') + '</td></tr>', amt: 0, band: true });
         var gP = rowsFor21(rowsP21, code, false), gC = rowsFor21(rowsC21, code, false), gK = rowsFor21(rowsK21, code, false);
-        var runP = 0, runC = 0, runK = 0;
+        var runP = 0, runC = 0, runK = 0, kP91 = 0, kC91 = 0, kK91 = 0;
         kRows.forEach(function (r, i) {
           var qP = gP[i] ? partial(gP[i]) : 0, qC = gC[i] ? partial(gC[i]) : 0, qK = gK[i] ? partial(gK[i]) : 0;
           runP = r6(runP + qP); runC = r6(runC + qC); runK = r6(runK + qK);
           sP71 = r6(sP71 + qP); sC71 = r6(sC71 + qC); sK71 = r6(sK71 + qK);
+          kP91 = r6(kP91 + qP); kC91 = r6(kC91 + qC); kK91 = r6(kK91 + qK);
           rows71.push({ html: rowHtml(itemNo, i + 1, r, qtyChain21(qP, qC, qK), qtyChain21(runP, runC, runK), sn), amt: Math.round(partial(r) * (sn.price || 0)) });
         });
+        rows71.push(totRow91(sn.desc || code, kP91, kC91, kK91));
       }
       if (pkRows.length) {
         itemNo++;
         rows71.push({ html: '<tr><td colspan="13" style="background:#f3ead2;font-weight:700">' + E(sn.desc || code) + ' — مصالح پایکار</td></tr>', amt: 0, band: true });
         var hP = rowsFor21(rowsP21, code, true), hC = rowsFor21(rowsC21, code, true), hK = rowsFor21(rowsK21, code, true);
-        var runP2 = 0, runC2 = 0, runK2 = 0;
+        var runP2 = 0, runC2 = 0, runK2 = 0, pP91 = 0, pC91 = 0, pK91 = 0;
         pkRows.forEach(function (r, i) {
           var qP = hP[i] ? partial(hP[i]) : 0, qC = hC[i] ? partial(hC[i]) : 0, qK = hK[i] ? partial(hK[i]) : 0;
           runP2 = r6(runP2 + qP); runC2 = r6(runC2 + qC); runK2 = r6(runK2 + qK);
           sP71 = r6(sP71 + qP); sC71 = r6(sC71 + qC); sK71 = r6(sK71 + qK);
+          pP91 = r6(pP91 + qP); pC91 = r6(pC91 + qC); pK91 = r6(pK91 + qK);
           rows71.push({ html: rowHtml(itemNo, i + 1, r, qtyChain21(qP, qC, qK), qtyChain21(runP2, runC2, runK2), sn), amt: Math.round(partial(r) * (sn.price || 0)) });
         });
+        rows71.push(totRow91((sn.desc || code) + ' (مصالح پایکار)', pP91, pC91, pK91));
       }
       (g71.byType[t71] || (g71.byType[t71] = [])).push({ rows: rows71, sP: sP71, sC: sC71, sK: sK71 });
     });
@@ -9374,7 +9405,8 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     }
     var cvs = [];
     try { cvs = coefVals(vd.coef || [], a.rawK + a.rawP); } catch (e) { cvs = []; }
-    (vd.coef || []).forEach(function (c, i) { rows += '<tr>' + td(E(c.name || '')) + td(fmtM(cvs[i] || 0), 1) + '</tr>'; });
+    /* ADDITION 89 (SV79): ردیف روش مالی بی‌نام در روکش با شرح خالی می‌آمد — عدد منفی تنها بود. نام خالی حالا برچسب می‌گیرد: مقدار منفی «کسورات»، مقدار مثبت «اضافات». */
+    (vd.coef || []).forEach(function (c, i) { var _v89 = cvs[i] || 0; var _nm89 = String(c.name || '').trim() || (_v89 < 0 ? 'کسورات' : (_v89 > 0 ? 'اضافات' : 'روش مالی')); rows += '<tr>' + td(E(_nm89)) + td(fmtM(_v89), 1) + '</tr>'; });
     if (tajAnyR) rows += '<tr>' + td('اضافه می شود مبلغ تجهیز') + td('+' + fmtM(tajRwz), 1) + '</tr>';
     if (kosNet47r) rows += '<tr>' + td('کسورات دفترچه مبالغ') + td((kosNet47r > 0 ? '+' : '−') + fmtM(Math.abs(kosNet47r)), 1) + '</tr>';
     rows += '<tr>' + td('<b>مبلغ قابل پرداخت</b>') + td('<b>' + (withC ? fmtM(a.payable + kosNet47r) : svStack(payR + kosNet47r, a.payable + kosNet47r)) + '</b>', 1) + '</tr>';
