@@ -9309,14 +9309,14 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     function rowHtml(itemNo, subNo, r, qCh, runCh, snIn) {
       var sn = snIn || svSnapRes(dd, r.code);
       var loc = [r.sub, r.floor, r.axis].filter(Boolean).join(' · ');
-      return '<tr>' + td(fmtQ(itemNo) + '-' + fmtQ(subNo), 1) + td(E(r.code)) + td(E(svRizMark(r.code, r.fj)), 1) + td(E(sn.desc || '')) + td(E(loc)) +
+      return '<tr>' + td(fmtQ(itemNo) + '-' + fmtQ(subNo), 1) + td(E(r.code)) + td(E(svRizMark(r.code, r.fj)), 1) + td(E(loc)) +
         td(r.count == null ? '' : fmtQ(r.count), 1) + td(r.len == null ? '' : fmtQ(r.len), 1) + td(r.wid == null ? '' : fmtQ(r.wid), 1) + td(r.hgt == null ? '' : fmtQ(r.hgt), 1) + td(r.wgt == null ? '' : fmtQ(r.wgt), 1) +
         '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + qCh + '</td>' +
         '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + runCh + '</td>' + td(E(r.note || r.remark || '')) + '</tr>';
     }
     /* ADDITION 91 (SV81 — مریم ۱۴۰۵/۰۹/۱۸: «در صورت وضعیت پیمانکاران آیتم ها در ریز متره جدا نمی شوند» + «همان منطق صورت وضعیت به کارفرما را در همه صورت وضعیت ها لحاظ کن» + «باید آیتم ها تفکیک شده باشند»): باند فصل و زیرمجموع «جمع نوع» برای سند جزء هم بود (svRizSec برای emp/sub/min بایت‌به‌بایت یکی است — در هارنس اثبات شد)، ولی خود آیتم‌ها هیچ جدایی نداشتند: ردیف‌های یک آیتم با شرح تکراری پشت سر هم می‌آمدند و مرز آیتم فقط شماره ردیف بود. حالا هر آیتم (کد) بلوک خودش را دارد — باند «کد — شرح» بالای ردیف‌هایش و ردیف «جمع شرح» با جمع جزئی/کلی سه‌طرفه پایینش (همان الگوی rizGrouped55 در قالب واحد، که روی بخش‌های data-sv اعمال نمی‌شود؛ پس تفکیک باید در خود svRizSec باشد). برای همه نوع سند یکسان است. ردیف جمع amt:0 دارد تا در «نقل از/به صفحه» دوبار شمرده نشود (مثل «جمع نوع»). */
     function totRow91(label, sP, sC, sK) {
-      return { html: '<tr><td colspan="10" style="border:1px solid #bbb;padding:.28rem;font-weight:700;background:#f3ead2;text-align:right">جمع ' + E(label) + '</td>' +
+      return { html: '<tr><td colspan="9" style="border:1px solid #bbb;padding:.28rem;font-weight:700;background:#f3ead2;text-align:right">جمع ' + E(label) + '</td>' +
         '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + qtyChain21(sP, sC, sK) + '</td>' +
         '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + qtyChain21(sP, sC, sK) + '</td>' +
         '<td style="border:1px solid #bbb;padding:.28rem"></td></tr>', amt: 0 };
@@ -9333,7 +9333,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       var rows71 = [], sP71 = 0, sC71 = 0, sK71 = 0;
       if (kRows.length) {
         itemNo++;
-        rows71.push({ html: '<tr><td colspan="13" style="background:#f3ead2;font-weight:700">' + E(code) + ' — ' + E(sn.desc || '') + '</td></tr>', amt: 0, band: true });
+        rows71.push({ html: '<tr><td colspan="12" style="background:#f3ead2;font-weight:700">' + E(code) + ' — ' + E(sn.desc || '') + '</td></tr>', amt: 0, band: true });
         var gP = rowsFor21(rowsP21, code, false), gC = rowsFor21(rowsC21, code, false), gK = rowsFor21(rowsK21, code, false);
         var runP = 0, runC = 0, runK = 0, kP91 = 0, kC91 = 0, kK91 = 0;
         kRows.forEach(function (r, i) {
@@ -9347,7 +9347,7 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
       }
       if (pkRows.length) {
         itemNo++;
-        rows71.push({ html: '<tr><td colspan="13" style="background:#f3ead2;font-weight:700">' + E(sn.desc || code) + ' — مصالح پایکار</td></tr>', amt: 0, band: true });
+        rows71.push({ html: '<tr><td colspan="12" style="background:#f3ead2;font-weight:700">' + E(sn.desc || code) + ' — مصالح پایکار</td></tr>', amt: 0, band: true });
         var hP = rowsFor21(rowsP21, code, true), hC = rowsFor21(rowsC21, code, true), hK = rowsFor21(rowsK21, code, true);
         var runP2 = 0, runC2 = 0, runK2 = 0, pP91 = 0, pC91 = 0, pK91 = 0;
         pkRows.forEach(function (r, i) {
@@ -9369,27 +9369,28 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
         var blks = g.byType[t];
         if (!blks || !blks.length) return;
         var suffix71 = (t === 'فهرستی') ? '' : ' — ' + t;
-        units.push({ html: '<tr><td colspan="13" style="background:#f3ead2;font-weight:700">' + fmtQ(g.ch) + ' — ' + E(svFaslTitle(g.bk, g.ch)) + suffix71 + ' (' + E(SV_RESHTE_FULL[g.bk] || g.bk) + ')</td></tr>', amt: 0, band: true, breakBefore: firstBand71 ? (sep && !firstFasl71) : false });
+        units.push({ html: '<tr><td colspan="12" style="background:#f3ead2;font-weight:700">' + fmtQ(g.ch) + ' — ' + E(svFaslTitle(g.bk, g.ch)) + suffix71 + ' (' + E(SV_RESHTE_FULL[g.bk] || g.bk) + ')</td></tr>', amt: 0, band: true, breakBefore: firstBand71 ? (sep && !firstFasl71) : false });
         firstBand71 = false;
         var sP = 0, sC = 0, sK = 0;
         blks.forEach(function (b) {
           b.rows.forEach(function (u) { units.push(u); });
           sP = r6(sP + b.sP); sC = r6(sC + b.sC); sK = r6(sK + b.sK);
         });
-        units.push({ html: '<tr><td colspan="10" style="border:1px solid #bbb;padding:.28rem;font-weight:700;background:#f3ead2;text-align:right">جمع ' + t + '</td>' +
+        units.push({ html: '<tr><td colspan="9" style="border:1px solid #bbb;padding:.28rem;font-weight:700;background:#f3ead2;text-align:right">جمع ' + t + '</td>' +
           '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + qtyChain21(sP, sC, sK) + '</td>' +
           '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + qtyChain21(sP, sC, sK) + '</td>' +
           '<td style="border:1px solid #bbb;padding:.28rem"></td></tr>', amt: 0 });
       });
       firstFasl71 = false;
     });
-    var cols = ['ردیف', 'کد فهرست', 'نوع', 'شرح مختصر', 'شرح عملیات / محل', 'تعداد', 'طول', 'عرض', 'ارتفاع', 'وزن', 'جمع جزئی', 'جمع کلی', 'ملاحظات'];
+    /* ADDITION 97 (SV87 — مریم ۱۴۰۵/۰۹/۱۹: «از برگه ریز متره کلا شرح مختصر رو بردار اول هر آیتم شرحش میاد با کد دیگه توی برگه نمی خواد بزاری تکراری است و جا می گیره»): ستون «شرح مختصر» از چاپ ریز متره برداشته شد — سربرگ + سلول هر ردیف جزئی؛ همان شرح (sn.desc) را باند «کد — شرح» (SV81) بالای هر بلوک آیتم نشان می‌دهد، پس ستون تکراری بود و جا می‌گرفت. فقط نمایش است — مبلغ‌ها، نقل‌ها و «جمع شرح» عوض نمی‌شوند؛ colspans از ۱۳ به ۱۲ و از ۱۰ به ۹ می‌رسند. خلاصه متره، قالب v14 و ریز متره صورت‌جلسه دست نمی‌خورند (آنجا شرح تکراری نیست). */
+    var cols = ['ردیف', 'کد فهرست', 'نوع', 'شرح عملیات / محل', 'تعداد', 'طول', 'عرض', 'ارتفاع', 'وزن', 'جمع جزئی', 'جمع کلی', 'ملاحظات'];
     var chunks = svChunkRows(units, SV_RIZ_PER_PAGE);
     return chunks.map(function (ck, idx) {
       var body = '';
-      if (idx > 0) body += svNaqlRow('نقل از صفحه قبل', ck.carryIn, 13);
+      if (idx > 0) body += svNaqlRow('نقل از صفحه قبل', ck.carryIn, 12);
       body += ck.rows.map(function (u) { return u.html; }).join('');
-      if (idx < chunks.length - 1) body += svNaqlRow('نقل به صفحه بعد', ck.carryOut, 13);
+      if (idx < chunks.length - 1) body += svNaqlRow('نقل به صفحه بعد', ck.carryOut, 12);
       return repSection(p, d, 'ریز متره', sub, tblHtml(cols, body), { sv: 1, ls: 1 });
     }).join('');
   }
@@ -15263,6 +15264,8 @@ input,select,textarea{max-width:100%}
     'table.r23-sig,table.r23-sig td,table.t5-sig,table.t5-sig td{border:0!important}' +
     'table.r23-sig td{height:auto!important;max-height:none!important;padding:6mm 2mm 0!important;vertical-align:top!important}' +
     '.df46-sig{display:flex;justify-content:space-between;gap:4mm;margin-top:8mm;font-family:\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif;font-size:12.5px;font-weight:700;color:#000}' +
+    /* ADDITION 98 (SV88 — مریم ۱۴۰۵/۰۹/۱۹ «برای هر گزارش هم صفحه بزار» + «و بنویس صفحه 1از 180» + «پشت هم، یک شماره برای کل گزارش»): شماره صفحه در پایین هر بخش — در پیش‌نمایش زیر بلوک امضا می‌نشیند (margin-top:auto امضا هر دو را به پایین می‌برد)؛ در چاپ، margin-top:auto آن در PRINT_CSS پس از حذف امضا آن را به پایین بخش می‌برد. */
+    '.df98-pgno{text-align:center;font-family:"B Titr","B Nazanin","B Mitra",Vazirmatn,Tahoma,serif;font-size:10px;font-weight:700;color:#000;padding-top:1mm}' +
     'section.page.df46-flex{display:flex;flex-direction:column;min-height:252mm;box-sizing:border-box}' +
     'section.page.ls.df46-flex{min-height:165mm}' +
     'section.page.df46-flex .sig,section.page.df46-flex .df46-sig,section.page.df46-flex table.r23-sig{margin-top:auto}' +
@@ -15450,9 +15453,37 @@ input,select,textarea{max-width:100%}
       var bands = '';
       var css = CSS; if (html.indexOf('t5p') >= 0) css = css.split(T5_MARGIN).join('');
       body.insertAdjacentHTML('beforeend', bands + css);
+      /* ADDITION 98: شماره صفحه پیوسته (SV88) — در همین گذر transform تا پیش‌نمایش و چاپ هر دو شماره بگیرند. */
+      try { svPageNos98Doc(body); } catch (e) {}
       return body.innerHTML;
     } catch (e) { return html; }
   }
+  /* ADDITION 98 (SV88): شماره صفحه پیوسته برای کل بسته چاپ — «صفحه X از Y» در پایین هر بخش (section.page = یک برگ). شمارنده @page در کروم کار نمی‌کند (جعبه‌های حاشیه @page نادیده گرفته می‌شوند — همان فرض خراب ADDITION 39) و فوتر ثابت .dffx-f روی همه برگ‌ها یکی تکرار می‌شود، پس شماره باید در خود بخش باشد. جدول ۵ شماره خودش را در سربرگ دارد و شماره دوم نمی‌گیرد. اگر بخشی از یک برگ سرریز کند، شماره روی آخرین برگ آن بخش می‌آید (چانک‌بندی ۱۰/۱۵ واحدی جلوی سرریز را می‌گیرد). */
+  function svPageNos98Doc(root) {
+    if (!root || !root.querySelectorAll) return;
+    var secs = root.querySelectorAll('section.page');
+    if (!secs.length) return;
+    root.querySelectorAll('.df98-pgno').forEach(function (el) { el.remove(); });
+    var list = [];
+    secs.forEach(function (s) { if (!s.classList.contains('t5p')) list.push(s); });
+    if (!list.length) return;
+    var Y = list.length;
+    list.forEach(function (s, i) {
+      var d = (root.ownerDocument || document).createElement('div');
+      d.className = 'df98-pgno';
+      d.textContent = 'صفحه\u0654 ' + faDigits(String(i + 1)) + ' از ' + faDigits(String(Y));
+      s.appendChild(d);
+    });
+  }
+  function svPageNos98(html) {
+    if (!html || html.indexOf('section') < 0) return html;
+    try {
+      var doc = new DOMParser().parseFromString(html, 'text/html');
+      svPageNos98Doc(doc.body);
+      return doc.body.innerHTML;
+    } catch (e) { return html; }
+  }
+  window.svPageNos98 = svPageNos98;
   window.__df46 = { transform: transform };
   /* pagination choice (persisted) */
   try { window.__pgMode = localStorage.getItem('df_pgmode') || 'sep'; } catch (e) { window.__pgMode = 'sep'; }
@@ -15580,7 +15611,8 @@ input,select,textarea{max-width:100%}
   window.printGeom92 = printGeom92;
   window.printCss92 = printCss92;
   window.PRINT92_DEF = PRINT92_DEF;
-  var PRINT_CSS = 'body{margin:0;background:#fff}section.page.t5p{box-sizing:border-box!important;height:286mm!important;page:t5}section.page:last-of-type{page-break-after:auto!important;break-after:auto!important}.df47-rot{width:200mm;height:257mm;position:relative;overflow:hidden;page-break-after:always;break-after:page;margin:0 auto}.df47-rotin{position:absolute;left:0;top:0;width:257mm;height:200mm;transform-origin:top left;transform:translateY(257mm) rotate(-90deg)}.df47-rotin>section.page{page:auto!important;width:257mm!important;height:200mm!important;min-height:200mm!important;margin:0!important;box-shadow:none!important}section.page[data-sv] thead{display:table-header-group}section.page[data-sv] tfoot{display:table-footer-group}section.page[data-sv] tr.uni-rep-h>td,section.page[data-sv] tr.uni-rep-f>td{border:0!important;padding:0!important;background:none!important;overflow:visible!important}section.page[data-sv] tr.uni-rep-f .df46-sig{width:100%;margin-top:4mm}section.page[data-sv] tr.uni-rep-f .df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}section.page[data-sv] tr.uni-rep-f>td{padding-bottom:8mm!important}section.page[data-sv].df46-flex>.df46-sig{width:100%;padding-bottom:8mm}section.page[data-sv].df46-flex>.df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}@page{size:A4 portrait;margin:5mm 5mm 35mm}@page ls{size:A4 landscape;margin:5mm 5mm 35mm}section.page.ls{page:ls}@page t5{size:A4 portrait;margin:0}.dffx-f{position:fixed;left:5mm;right:5mm;bottom:0;display:flex;justify-content:space-between;gap:4mm;margin:0;border-top:1px solid #000;padding:0 1mm;font-family:\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif;font-size:10px;font-weight:700;line-height:1.15;color:#000;z-index:5}.dffx-f span{flex:1;min-width:0;text-align:center;white-space:nowrap}section.page[data-sv],section.page[data-uni]{font-family:"B Nazanin","B Mitra",Vazirmatn,Tahoma,serif}section.page[data-sv] .rep-hd>div:first-child,section.page[data-uni] .uni-title,section.page[data-sv] th,section.page[data-uni] th,.dffx-f{font-family:"B Titr","B Nazanin","B Mitra",Vazirmatn,Tahoma,serif}';
+  /* ADDITION 98 (SV88): در سند چاپ، شماره صفحه پس از حذف امضا با margin-top:auto به پایین بخش می‌رسد (قاعده پایه در CSS پیش‌نمایش است؛ اینجا فقط چاپ است). */
+  var PRINT_CSS = 'body{margin:0;background:#fff}section.page.t5p{box-sizing:border-box!important;height:286mm!important;page:t5}section.page:last-of-type{page-break-after:auto!important;break-after:auto!important}.df47-rot{width:200mm;height:257mm;position:relative;overflow:hidden;page-break-after:always;break-after:page;margin:0 auto}.df47-rotin{position:absolute;left:0;top:0;width:257mm;height:200mm;transform-origin:top left;transform:translateY(257mm) rotate(-90deg)}.df47-rotin>section.page{page:auto!important;width:257mm!important;height:200mm!important;min-height:200mm!important;margin:0!important;box-shadow:none!important}section.page[data-sv] thead{display:table-header-group}section.page[data-sv] tfoot{display:table-footer-group}section.page[data-sv] tr.uni-rep-h>td,section.page[data-sv] tr.uni-rep-f>td{border:0!important;padding:0!important;background:none!important;overflow:visible!important}section.page[data-sv] tr.uni-rep-f .df46-sig{width:100%;margin-top:4mm}section.page[data-sv] tr.uni-rep-f .df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}section.page[data-sv] tr.uni-rep-f>td{padding-bottom:8mm!important}section.page[data-sv].df46-flex>.df46-sig{width:100%;padding-bottom:8mm}section.page[data-sv].df46-flex>.df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}@page{size:A4 portrait;margin:5mm 5mm 35mm}@page ls{size:A4 landscape;margin:5mm 5mm 35mm}section.page.ls{page:ls}@page t5{size:A4 portrait;margin:0}.dffx-f{position:fixed;left:5mm;right:5mm;bottom:0;display:flex;justify-content:space-between;gap:4mm;margin:0;border-top:1px solid #000;padding:0 1mm;font-family:\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif;font-size:10px;font-weight:700;line-height:1.15;color:#000;z-index:5}.dffx-f span{flex:1;min-width:0;text-align:center;white-space:nowrap}section.page[data-sv],section.page[data-uni]{font-family:"B Nazanin","B Mitra",Vazirmatn,Tahoma,serif}section.page[data-sv] .rep-hd>div:first-child,section.page[data-uni] .uni-title,section.page[data-sv] th,section.page[data-uni] th,.dffx-f{font-family:"B Titr","B Nazanin","B Mitra",Vazirmatn,Tahoma,serif}.df98-pgno{margin-top:auto}';
   /* Rotation and bottom-anchoring must be decided at the sheet's REAL print
      width: measured in the phone-width preview, a wide landscape sheet looks
      far taller than it is, so it was left unrotated and Android squeezed it
@@ -15678,6 +15710,8 @@ input,select,textarea{max-width:100%}
      علت: anchorSigs در عرض پیش‌نمایش (۱۳۰۰–۱۹۰۰px) بخش را «یک‌صفحه‌ای» می‌داند و امضا را از tfoot بیرون می‌کشد؛ openPrint با عرض دقیق چاپ (۱۰۸۵/۷۵۶) می‌بیند بخش ۲ صفحه است و نه df46-flex می‌دهد نه zoom — امضا یک div معمولی در انتهای بخش می‌شود و فقط یک بار در برگ آخر، زیر جدول، می‌آید؛ برگ ۱ هیچ فوتری ندارد. و حتی وقتی امضا در tfoot می‌ماند، کروم آن را زیر آخرین ردیف هر صفحه می‌نشاند، نه پایین برگ (محدودیت مستند ADDITION 23/24).
      راه‌حل: در کروم، عنصر position:fixed در سند چاپ در هر صفحه تکرار می‌شود و با bottom:0 پایینِ هر برگ می‌نشیند. کلاس .dffx-f از قبل در CSS ‏df46‏ تعریف شده بود ولی هیچ عنصری آن را نمی‌گرفت — قاعده‌اش به PRINT_CSS اضافه شد (قاعدهٔ کپی‌شدهٔ برنامه ۱۱px است و با padding ‏۱mm‏ ≈۶٫۲mm می‌شود؛ قاعدهٔ PRINT_CSS ‏۱۰px‏ است و برنده است).
      اندازه: فونت ۱۰ پیکسل است، نه ۱۲٫۵ — امضای چاپ تا امروز هم در PRINT_CSS ‏۱۰ پیکسل است (قاعدهٔ tfoot)؛ با ۱۰ پیکسل ارتفاع فوتر ≈۴٫۲mm است و کاملاً در حاشیهٔ ۵mm پایین برگ جا می‌شود، پس @page بزرگ نمی‌شود. بزرگ‌کردن حاشیهٔ پایین @page به ۱۴mm هندسهٔ چاپ را می‌شکند: .df47-rot با ارتفاع ۲۸۷mm در ناحیهٔ محتوای ۲۷۸mm می‌شکند (فرم‌های افقی نصف می‌شوند) و min-height ‏۲۸۲/۱۹۵mm بخش‌های df46-flex بخشِ دقیقاً یک‌صفحه‌ای را به برگ دومِ خالی می‌اندازد. ADDITION 73 (مریم ۱۲:۵۰ «زیر فوتر افتاده»): ادعای اندازهٔ بالا اشتباه بود — فوتر دولایه است (≈۸mm: نقش + نام شرکت از sigPass93)، پس در حاشیهٔ ۵mm جا نمی‌شد و ~۳mm روی محتوا می‌افتاد؛ حاشیهٔ پایین @page ‏۳۵mm شد (فاصله ≈۲٫۷ سانتی‌متر) + هماهنگی کامل هندسه — ببینید ADDITION 73 کنار PRINT_CSS. */
+  /* ADDITION 98 (SV88): تور امن چاپ — اگر مسیری بدون پیش‌نمایش به چاپ برسد، شماره صفحه اینجا هم زده می‌شود (تابع idempotent است؛ شماره تکراری نمی‌شود). */
+  function pgNos98(h) { try { return (typeof window.svPageNos98 === 'function') ? window.svPageNos98(h) : h; } catch (e) { return h; } }
   function df69PrintFooter(html) {
     var doc = new DOMParser().parseFromString(html, 'text/html');
     if (!doc.querySelector('section.page[data-sv]')) return html;
@@ -15712,7 +15746,7 @@ input,select,textarea{max-width:100%}
     if (!w) return false;
     measure(raw, styles, function (res) {
       var html = '<!DOCTYPE html><html dir="rtl" lang="fa"><head><meta charset="utf-8"><title>چاپ گزارش</title>' + styles +
-        '<style>' + printCss92(printSet92()) + '</style></head><body>' + df69PrintFooter(applyMeasure(raw, res)) +
+        '<style>' + printCss92(printSet92()) + '</style></head><body>' + pgNos98(df69PrintFooter(applyMeasure(raw, res))) +
         '<scr' + 'ipt>window.onload=function(){setTimeout(function(){window.print()},400)}<\/scr' + 'ipt></body></html>';
       try { w.document.open(); w.document.write(html); w.document.close(); } catch (e) {}
     });
@@ -15737,7 +15771,7 @@ input,select,textarea{max-width:100%}
     document.body.appendChild(pf);
     measure(raw, styles, function (res) {
       var html = '<!DOCTYPE html><html dir="rtl" lang="fa"><head><meta charset="utf-8"><title>چاپ گزارش</title>' + styles +
-        '<style>' + printCss92(printSet92()) + '</style></head><body>' + df69PrintFooter(applyMeasure(raw, res)) + '</body></html>';
+        '<style>' + printCss92(printSet92()) + '</style></head><body>' + pgNos98(df69PrintFooter(applyMeasure(raw, res))) + '</body></html>';
       try {
         var pd = pf.contentDocument;
         pd.open(); pd.write(html); pd.close();
