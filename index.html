@@ -3430,14 +3430,8 @@ function mergeDb(L,R,conf,path=''){const out=Object.assign({},R,L);for(const k o
 async function syncReq(method,body,rev){const c=syncCfg();if(!c.url)throw new Error('نشانی سرور تنظیم نشده است.');const h={Authorization:'Bearer '+(c.token||''),'Content-Type':'application/json'};if(rev!=null)h['If-Match']=String(rev);
  const r=await fetch(c.url.replace(/\/$/,'')+'/api/state',{method,headers:h,body:body?JSON.stringify(body):undefined});let j={};try{j=await r.json()}catch(e){}return{status:r.status,j}}
 let _syncBusy=false;
-function syncHttpHint(st,what){const g=/api\.github\.com/.test((syncCfg().url||''));
- if(st===401)return 'توکن رد شد (401): '+(g?'توکن GitHub نامعتبر، منقضی یا ابطال‌شده است. در GitHub یک توکن تازه بسازید (Fine-grained: فقط همین مخزن، دسترسی Contents = Read and write؛ یا Classic با دسترسی repo) و در همین کادر «توکن دسترسی» جایگزین کنید.':'توکن یا کلید دسترسی سرور درست نیست.');
- if(st===403)return 'دسترسی رد شد (403): '+(g?'توکن اجازهٔ نوشتن در این مخزن را ندارد (باید Contents = Read and write باشد) یا سقف درخواست GitHub پر شده؛ کمی بعد دوباره امتحان کنید.':'اجازهٔ نوشتن ندارید.');
- if(st===404)return 'یافت نشد (404): '+(g?'نشانی مخزن/مسیر فایل اشتباه است، یا توکن به این مخزن (به‌ویژه مخزن خصوصی) دسترسی ندارد. نام کاربر، نام مخزن و /contents/ را بررسی کنید.':'نشانی سرور درست نیست.');
- if(st===422)return 'درخواست پذیرفته نشد (422): نام فایل یا شاخهٔ مقصد معتبر نیست.';
- return 'خطا در '+what+' ('+st+')'}
 async function syncNow(silent){if(_syncBusy)return;if(!can('projects','manage')&&db.sec.enabled&&!(secUser()&&secUser().admin))return secDeny();_syncBusy=true;const set=t=>{syncSet({last:t,lastAt:new Date().toISOString()});if(page==='settings')render()};
- try{{const u0=(syncCfg().url||'').trim();if(/(ghp_|github_pat_|gho_)/.test(u0)||/\.[a-z]{2,5}[A-Za-z0-9_\-]{16,}$/.test(u0.split('?')[0]))throw new Error('به نظر می‌رسد متن توکن به انتهای «نشانی سرور» چسبیده است. نشانی باید دقیقاً به نام فایل ختم شود (مثلاً …/contents/sync/state.json)؛ توکن را فقط در کادر «توکن دسترسی» بگذارید.');if(/api\.github\.com/.test(u0)&&u0.indexOf('/contents/')<0)throw new Error('نشانی GitHub باید به شکل https://api.github.com/repos/<کاربر>/<مخزن>/contents/<نام‌فایل>.json باشد (بخش /contents/… ناقص است).')}for(let i=0;i<3;i++){const g=await syncReq('GET');if(g.status===401)throw new Error('توکن نادرست است.');if(g.status!==200)throw new Error(g.status===404&&/api\.github\.com/.test(syncCfg().url||'')?syncHttpHint(404,'دریافت'):g.status===403?syncHttpHint(403,'دریافت'):'پاسخ نامعتبر سرور ('+g.status+')');
+ try{{const u0=(syncCfg().url||'').trim();if(/api\.github\.com/.test(u0)&&u0.indexOf('/contents/')<0)throw new Error('نشانی GitHub باید به شکل https://api.github.com/repos/<کاربر>/<مخزن>/contents/<نام‌فایل>.json باشد (بخش /contents/… ناقص است).')}for(let i=0;i<3;i++){const g=await syncReq('GET');if(g.status===401)throw new Error('توکن نادرست است.');if(g.status!==200)throw new Error('پاسخ نامعتبر سرور ('+g.status+')');
    const conf=[];let merged=JSON.parse(JSON.stringify(db));if(g.j.db){merged=mergeDb(db,g.j.db,conf);}
    try{if(typeof AN!=='undefined'&&AN&&typeof anSave==='function')anSave(true)}catch(e){}
    const ext={an:{}};let anChanged=0;const anConf=[];
@@ -3452,7 +3446,7 @@ async function syncNow(silent){if(_syncBusy)return;if(!can('projects','manage')&
     syncSet({seenRev:p.j.rev});
     if(remoteNew||anConf.length)setTimeout(()=>{try{syncNotice(g.j,conf,anChanged,anConf)}catch(e){}},300);Object.keys(db).forEach(k=>delete db[k]);Object.assign(db,merged);migrate&&migrate(db);syncSet({rev:p.j.rev,dirty:false});db.syncConflicts=conf.map(c=>({path:c.path,id:c.id,local:c.local,remote:c.remote,by:g.j.by||'',at:new Date().toISOString()}));save();let fs0={};try{fs0=await syncFiles()}catch(e){fs0={fail:1,err:e.message}}const fsT=(fs0.up||fs0.down||fs0.fail)?' — پیوست: '+(fs0.up||0)+' ارسال، '+(fs0.down||0)+' دریافت'+(fs0.fail?'، '+fs0.fail+' ناموفق':''):'';
     set('موفق — نسخه‌ی سرور '+p.j.rev+fsT+(conf.length?' — '+conf.length+' تعارض (نسخه‌ی جدیدتر برنده شد)':''));if(!silent)toast('همگام‌سازی انجام شد'+(conf.length?' — '+faR(conf.length)+' تعارض ثبت شد.':'.'));render();return}
-   if(p.status!==409)throw new Error(syncHttpHint(p.status,'ارسال'))}
+   if(p.status!==409)throw new Error('خطا در ارسال ('+p.status+')')}
   throw new Error('به‌دلیل تغییرات هم‌زمان، پس از چند تلاش ادغام نشد؛ دوباره امتحان کنید.')}
  catch(e){syncSet({dirty:true});set('ناموفق: '+(e.message==='Failed to fetch'?(/api\.github\.com/.test(syncCfg().url||'')?'اتصال به GitHub برقرار نشد — اینترنت/فیلترشکن را بررسی کنید و دوباره بزنید (تغییرات محلی حفظ شده‌اند)':'سرور در دسترس نیست (حالت آفلاین؛ تغییرات محلی حفظ شده‌اند)'):e.message));if(!silent)toast('همگام‌سازی ناموفق: '+e.message,1)}finally{_syncBusy=false}}
 /* اطلاع از تغییرات دستگاه/کاربر دیگر + تعارض (دو نفر روی یک مورد) با پرسش از کاربر */
