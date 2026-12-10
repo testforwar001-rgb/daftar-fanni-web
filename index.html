@@ -364,7 +364,8 @@ window.showPreview=window.showPreview||function(html,title){
   m.querySelector("#pvp").onclick=()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){alert("چاپ مستقیم در این دستگاه ممکن نیست.")}};
   /* ADDITION 92 (SV82): پنل تنظیمات چاپ — مقدارها از db.printSet می‌آیند و همان‌جا ذخیره می‌شوند؛ تغییر هر ورودی پیش‌نمایش را همان‌جا به‌روز می‌کند و در چاپ واقعی از printCss92 می‌آید. */
   try {
-    var pv92Btn = m.querySelector('#pv92Btn'), pv92Box = m.querySelector('#pv92Box');
+    /* ADDITION 95: id جعبه در HTML «pv92box» است؛ کوئری با B بزرگ null برمی‌گرداند و شرط نگهبان onclick را نصب نمی‌کرد — برای همین دکمهٔ ⚙️ هیچ‌وقت باز نمی‌شد. */
+    var pv92Btn = m.querySelector('#pv92Btn'), pv92Box = m.querySelector('#pv92box');
     var pv92HintFn = function () { var g = printGeom92(printSet92()); var el = m.querySelector('#pv92Hint'); if (el) el.textContent = 'ناحیه محتوا: عمودی ' + g.contentP + ' / افقی ' + g.contentL + ' میلی‌متر — فاصله متن تا فوتر: ' + g.gap + ' میلی‌متر'; };
     var pv92FillFn = function () { var s = printSet92(); [['Top', 'top'], ['Header', 'header'], ['Bottom', 'bottom'], ['Footer', 'footer']].forEach(function (kv) { var el = m.querySelector('#pv92' + kv[0]); if (el) el.value = s[kv[1]]; }); pv92HintFn(); };
     var pv92ApplyFn = function () { try { pv92Apply92(f); } catch (e) {} pv92HintFn(); };
@@ -15560,6 +15561,12 @@ input,select,textarea{max-width:100%}
     c += 'section.page.df46-flex{min-height:' + (g.contentP - 5) + 'mm!important}section.page.ls.df46-flex{min-height:' + (g.contentL - 5) + 'mm!important}.df46-sheet.df46-flex{min-height:' + (g.contentP - 5) + 'mm!important}.dffx-f{min-height:' + g.footer + 'mm}section.page[data-sv]{padding-top:' + g.header + 'mm!important}';
     return c;
   }
+  /* ADDITION 95: نام‌های تنظیمات چاپ فقط در حوزه‌ی این IIFE بودند؛ showPreview و دیالوگ گزارش چاپی که در بلوک دیگری‌اند آن‌ها را نمی‌دیدند و ⚙️ پیش‌نمایش هیچ‌وقت کار نکرد. حالا روی window در دسترس‌اند تا همان تابع‌ها هم در پیش‌نمایش و هم در دیالوگ استفاده شوند. */
+  window.printSet92 = printSet92;
+  window.printSetSave92 = printSetSave92;
+  window.printGeom92 = printGeom92;
+  window.printCss92 = printCss92;
+  window.PRINT92_DEF = PRINT92_DEF;
   var PRINT_CSS = 'body{margin:0;background:#fff}section.page.t5p{box-sizing:border-box!important;height:286mm!important;page:t5}section.page:last-of-type{page-break-after:auto!important;break-after:auto!important}.df47-rot{width:200mm;height:257mm;position:relative;overflow:hidden;page-break-after:always;break-after:page;margin:0 auto}.df47-rotin{position:absolute;left:0;top:0;width:257mm;height:200mm;transform-origin:top left;transform:translateY(257mm) rotate(-90deg)}.df47-rotin>section.page{page:auto!important;width:257mm!important;height:200mm!important;min-height:200mm!important;margin:0!important;box-shadow:none!important}section.page[data-sv] thead{display:table-header-group}section.page[data-sv] tfoot{display:table-footer-group}section.page[data-sv] tr.uni-rep-h>td,section.page[data-sv] tr.uni-rep-f>td{border:0!important;padding:0!important;background:none!important;overflow:visible!important}section.page[data-sv] tr.uni-rep-f .df46-sig{width:100%;margin-top:4mm}section.page[data-sv] tr.uni-rep-f .df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}section.page[data-sv] tr.uni-rep-f>td{padding-bottom:8mm!important}section.page[data-sv].df46-flex>.df46-sig{width:100%;padding-bottom:8mm}section.page[data-sv].df46-flex>.df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}@page{size:A4 portrait;margin:5mm 5mm 35mm}@page ls{size:A4 landscape;margin:5mm 5mm 35mm}section.page.ls{page:ls}@page t5{size:A4 portrait;margin:0}.dffx-f{position:fixed;left:5mm;right:5mm;bottom:0;display:flex;justify-content:space-between;gap:4mm;margin:0;border-top:1px solid #000;padding:0 1mm;font-family:\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif;font-size:10px;font-weight:700;line-height:1.15;color:#000;z-index:5}.dffx-f span{flex:1;min-width:0;text-align:center;white-space:nowrap}section.page[data-sv],section.page[data-uni]{font-family:"B Nazanin","B Mitra",Vazirmatn,Tahoma,serif}section.page[data-sv] .rep-hd>div:first-child,section.page[data-uni] .uni-title,section.page[data-sv] th,section.page[data-uni] th,.dffx-f{font-family:"B Titr","B Nazanin","B Mitra",Vazirmatn,Tahoma,serif}';
   /* Rotation and bottom-anchoring must be decided at the sheet's REAL print
      width: measured in the phone-width preview, a wide landscape sheet looks
@@ -17231,6 +17238,12 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
       SV41_REPORTS.forEach(function (t, i) { h += r('sv' + (i + 1), (i + 1) + '. ' + t, !isEmp); });
       return h;
     }
+    /* ADDITION 95: تنظیمات چاپ داخل خود دیالوگ، کنار دکمهٔ «نمایش» — مریم: تنظیمات باید قبل از چاپ بیاید، در همان قسمتی که گزارش می‌خواهد بگیرد، کنار گزارشی که می‌خواهد کلیک کند. ورودی‌ها همان چهار میلی‌متر پیش‌نمایش‌اند و در db.printSet ذخیره می‌شوند تا پیش‌نمایش و چاپ همان‌ها را بگیرند. */
+    var uniSetOpen95 = false;
+    function uniPrintGeom95() { try { if (typeof window.printGeom92 === 'function' && typeof window.printSet92 === 'function') return window.printGeom92(window.printSet92()); } catch (e) {} return { contentP: 257, contentL: 170, gap: 27 }; }
+    function uniPrintDef95() { try { if (window.PRINT92_DEF) return window.PRINT92_DEF; } catch (e) {} return { top: 5, header: 12, bottom: 35, footer: 8 }; }
+    function uniPrintFill95() { var s; try { s = (typeof window.printSet92 === 'function') ? window.printSet92() : uniPrintDef95(); } catch (e) { s = uniPrintDef95(); } [['Top', 'top'], ['Header', 'header'], ['Bottom', 'bottom'], ['Footer', 'footer']].forEach(function (kv) { var el = dlg.querySelector('#uni' + kv[0]); if (el) el.value = s[kv[1]]; }); var h = dlg.querySelector('#uniPrintHint'); if (h) { var g = uniPrintGeom95(); h.textContent = 'ناحیه محتوا: عمودی ' + g.contentP + ' / افقی ' + g.contentL + ' میلی‌متر — فاصله متن تا فوتر: ' + g.gap + ' میلی‌متر'; } }
+    function uniPrintRead95() { var v = {}; [['Top', 'top'], ['Header', 'header'], ['Bottom', 'bottom'], ['Footer', 'footer']].forEach(function (kv) { var el = dlg.querySelector('#uni' + kv[0]); if (el) { var n = parseFloat(el.value); if (isFinite(n)) v[kv[1]] = n; } }); try { if (typeof window.printSetSave92 === 'function') window.printSetSave92(v); else if (typeof db !== 'undefined' && db) { db.printSet = v; if (typeof save === 'function') save(); } } catch (e) {} uniPrintFill95(); }
     function draw() {
       dlg.innerHTML = '<h3 style="margin:.1rem 0 .6rem">گزارشات صورت‌وضعیت — قالب واحد</h3>' +
         '<div style="display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:.5rem">' +
@@ -17246,7 +17259,8 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
         '<div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin:.2rem 0 .4rem"><span>تیک بررسی:</span>' +
         [['p', 'پیمانکار'], ['c', 'مشاور'], ['k', 'کارفرما']].map(function (o) { return '<label style="display:inline-flex;gap:.35rem;align-items:center;cursor:pointer"><input type="checkbox" name="uniRev" value="' + o[0] + '"' + (UNI.rev && UNI.rev.indexOf(o[0]) >= 0 ? ' checked' : '') + ' style="width:auto"> ' + o[1] + '</label>'; }).join('') + '</div>' +
         '<div id="uniItems">' + itemsHtml() + '</div>' +
-        '<div class="mb-tools" style="justify-content:flex-end;margin-top:.7rem"><button class="btn" id="uniX">بستن</button><button class="btn" id="uniXls">📗 اکسل</button><button class="btn primary" id="uniShow">نمایش</button></div>';
+        '<div id="uniPrintSet" style="display:none;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 10px;background:#243447;color:#fff;font-size:13px;border-radius:8px;margin-top:.5rem"><b>تنظیمات چاپ (میلی‌متر)</b><label style="display:flex;gap:4px;align-items:center">حاشیه بالا <input id="uniTop" type="number" min="0" max="30" step="1" style="width:56px"></label><label style="display:flex;gap:4px;align-items:center">ارتفاع هدر <input id="uniHeader" type="number" min="0" max="40" step="1" style="width:56px"></label><label style="display:flex;gap:4px;align-items:center">حاشیه پایین <input id="uniBottom" type="number" min="10" max="80" step="1" style="width:56px"></label><label style="display:flex;gap:4px;align-items:center">ارتفاع فوتر <input id="uniFooter" type="number" min="4" max="30" step="1" style="width:56px"></label><button id="uniPrintReset" style="background:#fff;color:#000;border:0;border-radius:4px;padding:6px 12px;cursor:pointer">بازنشانی به پیش‌فرض</button><span id="uniPrintHint" style="flex:1;min-width:200px"></span></div>' +
+        '<div class="mb-tools" style="justify-content:flex-end;margin-top:.7rem"><button class="btn" id="uniX">بستن</button><button class="btn" id="uniXls">📗 اکسل</button><button class="btn" id="uniSetBtn">⚙️ تنظیمات چاپ</button><button class="btn primary" id="uniShow">نمایش</button></div>';
       dlg.querySelectorAll('[name=uniChain]').forEach(function (r) { r.onchange = function () { UNI.chain = r.value; UNI.docId = ''; draw(); }; });
       var ds = dlg.querySelector('#uniDocSel'); if (ds) ds.onchange = function () { UNI.docId = ds.value; };
       var vs = dlg.querySelector('#uniVerSel'); if (vs) vs.onchange = function () { UNI.ver = vs.value; };
@@ -17257,6 +17271,14 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
       dlg.querySelectorAll('[name=uniItem]').forEach(function (r) { r.onchange = function () { UNI.item = r.value; }; });
       try { if (window.__df48 && __df48.inject) __df48.inject(dlg, dlg.querySelector('#uniItems')); } catch (e) {}
       dlg.querySelector('#uniX').onclick = function () { dlg.close(); };
+      var ups95 = dlg.querySelector('#uniPrintSet');
+      if (ups95) ups95.style.display = uniSetOpen95 ? 'flex' : 'none';
+      var usb95 = dlg.querySelector('#uniSetBtn');
+      if (usb95) usb95.onclick = function () { uniSetOpen95 = !uniSetOpen95; var s2 = dlg.querySelector('#uniPrintSet'); if (s2) { s2.style.display = uniSetOpen95 ? 'flex' : 'none'; if (uniSetOpen95) uniPrintFill95(); } };
+      [['Top', 'top'], ['Header', 'header'], ['Bottom', 'bottom'], ['Footer', 'footer']].forEach(function (kv) { var el = dlg.querySelector('#uni' + kv[0]); if (el) el.onchange = uniPrintRead95; });
+      var upr95 = dlg.querySelector('#uniPrintReset');
+      if (upr95) upr95.onclick = function () { try { if (typeof window.printSetSave92 === 'function') window.printSetSave92(window.PRINT92_DEF || uniPrintDef95()); else if (typeof db !== 'undefined' && db) { db.printSet = uniPrintDef95(); if (typeof save === 'function') save(); } } catch (e) {} uniPrintFill95(); };
+      if (uniSetOpen95) uniPrintFill95();
       function produce() {
         var it = UNI.item;
         if (it.indexOf('sv') === 0 && UNI.chain !== 'emp') it = 'pkg';
@@ -17555,19 +17577,7 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
       }
     } catch (e) {}
   }, 650);
-  /* ADDITION 94 (SV84 — مریم: «آیکون چاپ هم کار نمی کنه بیشتر دکوری گذاشتی»): دکمهٔ «گزارش چاپی» صفحه‌ی سند تا امروز فقط دیالوگ قالب واحد را باز می‌کرد و هیچ‌وقت چاپ نمی‌کرد — onclick خودش هم با همین stopPropagation خنثی می‌شد. حالا مستقیم همان مسیر کاری چاپ را می‌رود: بستهٔ کامل → پیش‌نمایش → دکمه‌ی چاپ → openPrint. اگر خروجی‌ای نبود (سند یا پروژه انتخاب نشده)، دیالوگ باز می‌شود. */
-  /* ADDITION 94 — چاپ مستقیم بسته‌ی کامل سند جاری؛ همان منطق دکمهٔ «نمایش» دیالوگ (genDocHtml + showPreview) */
-  function printPkg94(preset) {
-    try {
-      if (!window.showPreview || !window.showPreview.__df55) return false;
-      if (preset) { if (preset.chain) UNI.chain = preset.chain; if (preset.docId) UNI.docId = preset.docId; }
-      UNI.item = 'pkg';
-      var html = genDocHtml('pkg');
-      if (!html || !/<table/.test(html)) return false;
-      showPreview(html, itemTitle('pkg'));
-      return true;
-    } catch (e) { return false; }
-  }
+  /* ADDITION 95 (SV85 — مریم: «گزارش چاپی رو کلا پاک کردی» + «تنظیمات نمیشه رفت» + «مستقیم میره برای چاپ»): ADDITION 94 زیادی رفته بود — دکمه مستقیم به پیش‌نمایش می‌رفت و دیالوگ قالب واحد با همهٔ انتخاب‌هایش از دسترس می‌افتاد. حالا دکمه دوباره دیالوگ را باز می‌کند و زنجیره دیالوگ → پیش‌نمایش (با ⚙️ تنظیمات چاپ) → چاپ تا آخر کار می‌کند. چاپ مستقیم ADDITION 94 و تابع printPkg94 حذف شدند؛ دیالوگ خودش با genDocHtml + showPreview پیش‌نمایش را باز می‌کند. */
   document.addEventListener('click', function (ev) {
     try {
       var btn = ev.target && ev.target.closest ? ev.target.closest('button') : null;
@@ -17579,7 +17589,7 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
       var doc = null;
       if (UNI.lastDocId && b) doc = (b.docs || []).find(function (d) { return d.id === UNI.lastDocId; });
       if (doc) { preset.chain = doc.type; preset.docId = doc.id; }
-      if (!printPkg94(preset)) { try { openDlg(preset); } catch (e2) {} }
+      try { openDlg(preset); } catch (e2) {}
     } catch (e) {}
   }, true);
 })();
