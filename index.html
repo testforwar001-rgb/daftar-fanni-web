@@ -15080,8 +15080,11 @@ input,select,textarea{max-width:100%}
       for (var j = 1; j < parts.length; j++) { if (parts[j] !== 'ori-l' && ['ls', 'an27', 'adjs', 'adjr', 'adjcalc'].indexOf(parts[j]) === -1) return m; }
       var ix = parts.indexOf('ls');
       if (mode === 'l') {
+        /* ADDITION 96 — تصمیم جداگانه SV69 حالا گرفته شد: انتخاب «افقی» نشانگر صریح 'ori-l' را هم اضافه می‌کند، نه فقط 'ls' را؛ تا اینجا بخش افقی دیالوگ نشانگر نداشت و در چاپ با بخش چرخیده قاطی می‌شد. حالا جهت افقی تعریف شده است و در همه مسیر همان می‌ماند. */
+        var hasOri96 = parts.indexOf('ori-l') !== -1;
         if (ix === -1) parts.splice(1, 0, 'ls');
-        else return m;
+        if (!hasOri96) parts.push('ori-l');
+        else if (ix !== -1) return m;
       } else if (mode === 'p') {
         var ch79 = false;
         if (ix !== -1) { parts.splice(ix, 1); ch79 = true; }
@@ -15547,6 +15550,10 @@ input,select,textarea{max-width:100%}
     g.flexLpx = Math.floor(g.contentL * 3.7795);
     g.fitTargetPpx = g.flexPpx - 11;
     g.fitTargetLpx = g.flexLpx - 7;
+    /* ADDITION 96 (SV86) — هندسه چرخش: بخش چرخیده در قاب ۲۰۰ میلی‌متری جا می‌گیرد (عرض کاغذ عمودی منهای حاشیه‌ها)؛ پس ارتفاع قابل‌فیت آن ۷۵۵ پیکسل است و عرض چیدمان آن همان عرض محتوای عمودی است. */
+    g.rotWpx = g.flexPpx;
+    g.rotHpx = Math.floor(200 * 3.7795);
+    g.fitTargetRotpx = g.rotHpx - 7;
     return g;
   }
   function printFit92(hPx, orient, g) {
@@ -15555,6 +15562,12 @@ input,select,textarea{max-width:100%}
     var tgt = (orient === 'ls') ? g.fitTargetLpx : g.fitTargetPpx;
     if (!hPx || hPx <= flex) return 0;
     return +Math.min(1, tgt / hPx).toFixed(3);
+  }
+  /* ADDITION 96 (SV86) — فیت بخش چرخیده: ارتفاع در عرض چرخش سنجیده شده و سقف آن ارتفاع قاب چرخش است، نه سقف افقی. */
+  function printFitRot92(hPx, g) {
+    if (!g) g = printGeom92(printSet92());
+    if (!hPx || hPx <= g.rotHpx) return 0;
+    return +Math.min(1, g.fitTargetRotpx / hPx).toFixed(3);
   }
   function printCss92(s) {
     var g = printGeom92(s || printSet92());
@@ -15610,26 +15623,38 @@ input,select,textarea{max-width:100%}
       go();
       setTimeout(go, 1500);
     }
+    /* ADDITION 96 (SV86 — مدل ورد، به خواست مریم): فیت فقط در عرض است — اگر بخش از عرض کاغذ بیرون بزند، به اندازه عرض کوچک می‌شود؛ در ارتفاع هیچ کوچک‌سازی نیست و محتوا وقتی به فوتر برسد به صفحه بعد می‌رود (مرورگر خودش صفحه‌شکنی می‌کند؛ سربرگ جدول و فوتر ثابت در هر صفحه تکرار می‌شوند). هیچ بخشی چرخانده نمی‌شود؛ جهت هر بخش از تعریف خودش می‌آید (ls یعنی صفحه افقی واقعی با @page ls، نبودن آن یعنی عمودی). کد چرخش در applyMeasure می‌ماند ولی چون measure دیگر rot نمی‌دهد، هرگز اجرا نمی‌شود؛ printFit92 و printFitRot92 هم به عنوان ابزار می‌مانند. */
+    function widthZoom96(sec) {
+      try {
+        if (!sec || !sec.scrollWidth || !sec.clientWidth) return 0;
+        if (sec.scrollWidth <= sec.clientWidth) return 0;
+        var w96 = sec.clientWidth / sec.scrollWidth;
+        if (!isFinite(w96) || w96 <= 0 || w96 >= 1) return 0;
+        return +w96.toFixed(3);
+      } catch (e) { return 0; }
+    }
     clone(1085, function (cd) {
       cd.querySelectorAll('section.page.ls:not(.t5p)').forEach(function (sec, i) {
         if (!sec.offsetHeight) return;
         /* ADDITION 77 (SV67 — مریم ۱۴۰۵/۰۹/۱۳ «توی پیشنمایش افقی هست ولی توی چاپ عمودی میشه» + «نچرخیدن کاغذ هست در هنگام چاپ» + ۱۲:۴۷ «قسمت چاپ در تعدیل 2 فرم دارد که یکیش محاسبات هست یکیش هم خلاصه تعدیل»): چاپ تعدیل دو فرم جدا دارد — خلاصه تعدیل (جدول ۱، adjs) که از قبل افقیِ واقعی است و جا می‌شود و دست نمی‌خورد (min-height:170mm روی .adjs-wrap به‌علاوهٔ padding بخش ≈۶۹۵px است، پس هرگز به آستانهٔ ۶۴۲px نمی‌رسد و عملاً هم هیچ‌وقت نمی‌چرخید)، و محاسبات (جدول ۳، adjr) که کوتاه است و measure() تا امروز فقط از روی ارتفاع (≤۶۴۲px) آن را می‌چرخاند؛ صفحهٔ ۲ PDF عمودی با محتوای چرخیده می‌آمد و ستون «مبلغ تعدیل» بریده می‌شد. فقط فرم محاسبات از چرخش معاف می‌شود تا مثل پیش‌نمایش روی کاغذ افقی (page:ls) چاپ شود و هرگز در قاب چرخیدهٔ .df47-rot روی کاغذ عمودی نیفتد. ریسک ثبت‌شده (ADDITION 14): چاپگرهایی که @page نام‌دار را نادیده می‌گیرند (Microsoft Print to PDF) این صفحات را عمودیِ نچرخیده چاپ می‌کنند؛ مسیر واقعی مریم Chrome ← Save as PDF است که @page نام‌دار را رعایت می‌کند (صفحهٔ ۱ همان PDF افقی است) و چاپ باید با پیش‌نمایش برابر باشد، پس افقی واقعی انتخاب شد. */
         /* ADDITION 77 — ادامه (مریم ۱۲:۴۹ + 03-02.pdf): فرم محاسباتِ گزارش (۷ ستون، adjcalc) هم از چرخش معاف است؛ خلاصهٔ گزارش بدون ls است و هرگز در فهرست چرخش measure() نیست. */
         /* ADDITION 79 (SV69 — مریم ۱۴۰۵/۰۹/۱۳ ۱۳:۱۲–۱۳:۱۳ «هر دو حالت باید بشه» + «قابلیت انتخاب داشته باشه» + «تعدیل معمولا بدیلی زیاد بودن سل ها به صورت افقی چاپ میشه» + «مثل خلاصه تعدیل»): بخش‌های گزارش تعدیل پیش‌فرض افقی‌اند و نشانگر 'ori-l' (افقیِ مشخص‌شده) را می‌گیرند — مثل adjr/adjcalc هرگز در .df47-rot نمی‌چرخند و صفحهٔ افقیِ واقعی (page:ls) می‌گیرند. 'ori-l' نشانگرِ ساخت است (در adjRepFrag/tatbighForm گذاشته می‌شود)، نه کلاس CSS — هیچ قاعدهٔ ظاهری ندارد؛ شاخهٔ fitL برای data-sv دست نمی‌خورد (خارج از محدوده). */
-        var noRot = sec.classList.contains('adjr') || sec.classList.contains('adjcalc') || sec.classList.contains('ori-l');
-        if (sec.offsetHeight <= 642 && sec.offsetHeight <= limL92m) { if (!noRot) res.rot.push(i); res.flexL.push(i); }
-        /* an official form (برگه مالی…) that overflows its page by a modest
-           amount is one page by design — shrink it slightly to fit instead
-           of spilling its totals/signatures onto a second sheet */
-        else if (sec.hasAttribute('data-sv')) { var z92l = 0; if (g92m && typeof printFit92 === 'function') z92l = printFit92(sec.offsetHeight, 'ls', g92m); else if (sec.offsetHeight <= 983) z92l = +(635 / sec.offsetHeight).toFixed(3); if (z92l) { res.fitL[i] = z92l; res.flexL.push(i); res.rot.push(i); } }
-        else if ((sec.classList.contains('an27') || sec.hasAttribute('data-sv')) && sec.offsetHeight <= 983) { res.fitL[i] = +(635 / sec.offsetHeight).toFixed(3); res.flexL.push(i); if (sec.hasAttribute('data-sv')) res.rot.push(i); }
+        /* ADDITION 96 — مدل ورد: فیت در عرض، صفحه‌شکنی در ارتفاع، بدون چرخش. */
+        if (sec.offsetHeight <= 642 && sec.offsetHeight <= limL92m) res.flexL.push(i);
+        else if (sec.hasAttribute('data-sv')) res.flexL.push(i);
+        else if (sec.classList.contains('an27') && sec.offsetHeight <= 983) res.flexL.push(i);
+        var wz96l = widthZoom96(sec);
+        if (wz96l) res.fitL[i] = wz96l;
       });
       clone(756, function (cd2) {
         cd2.querySelectorAll('section.page:not(.ls):not(.t5p)').forEach(function (sec, i) {
           if (!sec.offsetHeight) return;
+          /* ADDITION 96 — مدل ورد: فیت در عرض، صفحه‌شکنی در ارتفاع، بدون چرخش. */
           if (sec.offsetHeight <= 971 && sec.offsetHeight <= limP92m) res.flexP.push(i);
-          else if (sec.hasAttribute('data-sv')) { var z92p = 0; if (g92m && typeof printFit92 === 'function') z92p = printFit92(sec.offsetHeight, 'p', g92m); else if (sec.offsetHeight <= 1459) z92p = +(960 / sec.offsetHeight).toFixed(3); if (z92p) { res.fitP[i] = z92p; res.flexP.push(i); } }
-          else if (sec.classList.contains('an27') && sec.offsetHeight <= 1459) { res.fitP[i] = +(960 / sec.offsetHeight).toFixed(3); res.flexP.push(i); }
+          else if (sec.hasAttribute('data-sv')) res.flexP.push(i);
+          else if (sec.classList.contains('an27') && sec.offsetHeight <= 1459) res.flexP.push(i);
+          var wz96p = widthZoom96(sec);
+          if (wz96p) res.fitP[i] = wz96p;
         });
         cd2.querySelectorAll('.df46-sheet').forEach(function (sec, i) { if (sec.offsetHeight && sec.offsetHeight <= 971) res.flexS.push(i); });
         cb(res);
@@ -15662,6 +15687,8 @@ input,select,textarea{max-width:100%}
   function df69PrintFooter(html) {
     var doc = new DOMParser().parseFromString(html, 'text/html');
     if (!doc.querySelector('section.page[data-sv]')) return html;
+    /* ADDITION 96 (SV86 — مهر با جدول می‌چرخد): اگر سند بخش چرخیده دارد، فوتر ثابت را نمی‌سازیم و امضای هر بخش سر جایش می‌ماند تا با جدول بچرخد؛ فوتر ثابت افقی با جدول چرخیده ۹۰ درجه اختلاف جهت داشت و در کاغذ عمودی هم از فرم جدا می‌افتاد. */
+    if (doc.querySelector('.df47-rot')) return html;
     var first = doc.querySelector('.df46-sig');
     if (!first) return html;
     var f = doc.createElement('div');
