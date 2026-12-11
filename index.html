@@ -7139,30 +7139,44 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   };
   G.xlIn = function () {
     var d = curDoc(); if (!d || locked(d)) return;
-    pickFile('.xlsx', async function (f) {
+    pickFile('.xlsx,.csv', async function (f) {
       try {
-        var x = await readXlsx(await f.arrayBuffer()); var rows = x.sheets[x.names[0]] || [];
+        var rows;
+        if (/\.csv$/i.test(f.name)) {
+          var tx = new TextDecoder('utf-8').decode(await f.arrayBuffer()).replace(/^\uFEFF/, '');
+          var l0 = tx.split(/\r?\n/)[0] || '', dl = ',';
+          [';', '\t'].forEach(function (z) { if (l0.split(z).length > l0.split(dl).length) dl = z; });
+          rows = []; var cur = [], cell = '', q = false;
+          for (var i = 0; i < tx.length; i++) { var ch = tx[i];
+            if (q) { if (ch === '"') { if (tx[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+            else if (ch === '"') q = true; else if (ch === dl) { cur.push(cell); cell = ''; }
+            else if (ch === '\n' || ch === '\r') { if (ch === '\r' && tx[i + 1] === '\n') i++; cur.push(cell); cell = ''; if (cur.some(function (z) { return z !== ''; })) rows.push(cur); cur = []; }
+            else cell += ch; }
+          if (cell !== '' || cur.length) { cur.push(cell); if (cur.some(function (z) { return z !== ''; })) rows.push(cur); }
+        } else { var x = await readXlsx(await f.arrayBuffer()); rows = x.sheets[x.names[0]] || []; }
         if (rows.length < 2) { T('فایل خالی است.', 1); return; }
         var hdr = rows[0].map(function (h) { return normTxt(h); });
         var ix = function (re) { for (var i = 0; i < hdr.length; i++) if (re.test(hdr[i])) return i; return -1; };
         var c = { code: ix(/^(کد|شماره ردیف|شماره)/), sub: ix(/محل|عملیات/), floor: ix(/طبقه/), axis: ix(/محور/), count: ix(/تعداد/), len: ix(/طول/), wid: ix(/عرض/), hgt: ix(/ارتفاع/), wgt: ix(/وزن/), pk: ix(/نوع|پایکار|پای‌کار/), note: ix(/ملاحظات|توضیح/) };
-        if (c.code < 0) { T('ستون «کد» (یا «شماره ردیف») در سطر اول فایل پیدا نشد.', 1); return; }
+        if (c.code < 0 && c.sub < 0) { T('ستون «کد» یا «محل / شرح عملیات» در سطر اول فایل پیدا نشد.', 1); return; }
         var vd = d.type === 'emp' ? VD(d) : d; vd.snap = vd.snap || {}; vd.rows = vd.rows || [];
-        var n = 0, unk = [];
+        var n = 0, unk = [], nocode = 0;
         var txt = function (r, k) { return c[k] >= 0 && r[c[k]] != null ? String(r[c[k]]) : ''; };
         var nv = function (r, k) { if (c[k] < 0) return null; var v = r[c[k]]; return (v === '' || v == null) ? null : num(v); };
         rows.slice(1).forEach(function (r) {
-          var code = digits(r[c.code]).trim(); if (!code) return;
-          var rf = resolveCode(code);
-          if (!rf) { if (unk.indexOf(code) < 0) unk.push(code); }
+          var code = c.code >= 0 ? digits(r[c.code]).trim() : '';
+          if (!code) { var emp = ['sub', 'count', 'len', 'wid', 'hgt', 'wgt'].every(function (k) { return c[k] < 0 || r[c[k]] == null || String(r[c[k]]).trim() === ''; }); if (emp) return; nocode++; }
+          var rf = code ? resolveCode(code) : null;
+          if (!code) { }
+          else if (!rf) { if (unk.indexOf(code) < 0) unk.push(code); }
           else if (!vd.snap[code]) vd.snap[code] = { bank: rf.bank, code: code, desc: rf.desc, unit: rf.unit, price: rf.price };
           var row = { id: nid('svr'), code: code, sub: txt(r, 'sub'), floor: txt(r, 'floor'), axis: txt(r, 'axis'), count: nv(r, 'count'), len: nv(r, 'len'), wid: nv(r, 'wid'), hgt: nv(r, 'hgt'), wgt: nv(r, 'wgt'), note: txt(r, 'note') };
           if (d.type === 'emp' && c.pk >= 0 && /پایکار|پای‌کار/.test(normTxt(r[c.pk]))) row.pk = 1;
           vd.rows.push(row); n++;
         });
         d.updated = Date.now(); SV(); docPage();
-        T(fmtQ(n) + ' ردیف از اکسل وارد شد.' + (unk.length ? ' کدهای نامشخص در بانک: ' + unk.slice(0, 6).join('، ') + (unk.length > 6 ? ' …' : '') : ''), unk.length ? 1 : 0);
-      } catch (e) { T('خواندن اکسل ناموفق بود: ' + (e.message || e), 1); }
+        T(fmtQ(n) + ' ردیف از فایل وارد شد.' + (nocode ? ' ' + fmtQ(nocode) + ' ردیف بدون کد است؛ کد فهرست‌بها را در جدول وارد کنید.' : '') + (unk.length ? ' کدهای نامشخص در بانک: ' + unk.slice(0, 6).join('، ') + (unk.length > 6 ? ' …' : '') : ''), unk.length || nocode ? 1 : 0);
+      } catch (e) { T('خواندن فایل ناموفق بود: ' + (e.message || e), 1); }
     });
   };
 
