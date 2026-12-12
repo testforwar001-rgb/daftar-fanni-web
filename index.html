@@ -9019,7 +9019,7 @@ function svChain(vals) { var opts104 = arguments[1] || {}; // ADDITION 13: زن�
         var codes = byType71[t];
         if (!codes || !codes.length) return;
         if (t !== 'فهرستی' && !chp.starAll) {
-          units71.push({ k100: 'fasl', html: '<tr><td colspan="9" style="background:#f3ead2;font-weight:700;padding:.3rem .5rem;text-align:right">' + fmtQ(chp.ch) + ' — ' + E(chp.title) + (isPk ? ' — مصالح پایکار' : '') + ' — ' + t + ' (' + E(SV_RESHTE_FULL[chp.bank] || chp.bank) + ')' + '</td></tr>' });
+          units71.push({ k100: 'fasl', html: '<tr><td colspan="8" style="background:#f3ead2;font-weight:700;padding:.3rem .5rem;text-align:right">' + fmtQ(chp.ch) + ' — ' + E(chp.title) + (isPk ? ' — مصالح پایکار' : '') + ' — ' + t + ' (' + E(SV_RESHTE_FULL[chp.bank] || chp.bank) + ')' + '</td></tr>' });
         }
         var sub71 = { p: 0, c: 0, k: 0 };
         codes.forEach(function (code) {
@@ -9041,7 +9041,7 @@ function svChain(vals) { var opts104 = arguments[1] || {}; // ADDITION 13: زن�
             { v: aC.raw, html: aC.raw ? fmtM(aC.raw) : '', col: SV_PARTY_COL.c },
             { v: aK.raw, html: aK.raw ? fmtM(aK.raw) : '', col: SV_PARTY_COL.k }
           ], { wbr: 1 }); /* ADDITION 104 */
-          units71.push({ k100: 'det', g100: code, html: '<tr>' + td(fmtQ(rowNo71[code]), 1) + td('', 1) + td(E(code)) + td(E(svRizMark(code, it.fj)), 1) + td(E(it.desc || '')) + td(E(it.unit || '')) + td(fmtM(it.price), 1) +
+          units71.push({ k100: 'det', g100: code, html: '<tr>' + td(fmtQ(rowNo71[code]), 1) + td(E(code)) + td(E(svRizMark(code, it.fj)), 1) + td(E(it.desc || '')) + td(E(it.unit || '')) + td(fmtM(it.price), 1) +
             '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + qtyChain + '</td>' +
             '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + amtChain + '</td></tr>' });
         });
@@ -9074,23 +9074,25 @@ function svChain(vals) { var opts104 = arguments[1] || {}; // ADDITION 13: زن�
       var fl = isPk ? (chp.coefListP || []) : (chp.coefListK || []);
       if (isPk && pkC && isFinite(pkC) && pkC !== 1) fl = fl.concat([{ val: pkC }]);
       var fml = svCoefFormula(fl);
-      var fmlCell = fml ? '<td style="border:1px solid #bbb;padding:.28rem;text-align:center"><div style="font-size:.85em;line-height:1.55">' + fml.replace(/×/g, '×<wbr>') + '</div></td>' : '';
-      return { k100: 'tot', html: '<tr><td colspan="' + (fml ? 7 : 8) + '" style="border:1px solid #bbb;padding:.28rem;font-weight:700;text-align:right"><div>جمع فصل بریال:</div>' + cofChain + '</td>' + fmlCell + '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + rawChain + '</td></tr>' };
+      /* ADDITION 107 (SV96 — مریم ۱۴۰۵/۰۹/۲۱: «یکم ضریب فصل رو جاش رو بزرگتر کن»): سلول فرمول ضرایب در ردیف جمع فصل روی سه ستون میانی (واحد + بهای واحد + مقدار، ۲۸٫۵٪) ادغام شد تا فرمول سه تا چهار ضریبی در یک خط جا شود؛ شکست فقط بعد از × می‌ماند و وسط ضریب رخ نمی‌دهد. برچسب و زنجیره با ضرایب روی چهار ستون راست می‌نشینند و مبلغ خام زیر ستون مبلغ می‌ماند. مبلغ‌ها عوض نمی‌شوند. */
+      var fmlCell = fml ? '<td colspan="3" style="border:1px solid #bbb;padding:.28rem;text-align:center"><div style="font-size:.85em;line-height:1.55">' + fml.replace(/×/g, '×<wbr>') + '</div></td>' : '';
+      return { k100: 'tot', html: '<tr><td colspan="' + (fml ? 4 : 7) + '" style="border:1px solid #bbb;padding:.28rem;font-weight:700;text-align:right"><div>جمع فصل بریال:</div>' + cofChain + '</td>' + fmlCell + '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + rawChain + '</td></tr>' };
     }
     /* ADDITION 24 (مریم ۰۸:۲۸ — «جای امضا ها در برگه مالی اصلاح نشده»): در حالت «جداگانه» (sep) برگه مالی به یک بخش برای هر بلوکِ فصل تقسیم می‌شود — هر بلوک (کارکرد یا مصالح پایکار) یک صفحه است و امضایش با همان سازوکارِ موجودِ fixDom + anchorSigs (مثل chunkهای ریز متره) به پایین برگ می‌رود. علت: امضای tfootِ یک جدولِ چندصفحه‌ای در کروم درست زیر محتوای هر صفحه می‌نشیند و به پایین برگ نمی‌رسد؛ با تقسیم به بخش‌های تک‌صفحه‌ای، anchorSigs امضا را به فرزند مستقیم بخش بدل می‌کند و margin-top:auto آن را به انتهای برگ می‌برد. در حالت «پشت سر هم» (cont) همان یک جدولِ واحد می‌ماند (فصل‌ها روی یک صفحه جاری‌اند و یک امضای tfootِ تکراری لازم است). */
     /* ADDITION 68 (مریم ۱۱:۵۹ — «باید جدابشه»): باند هر فصل « (رشته)» دارد (مثل خلاصه متره/ریز متره) تا فصل‌های هم‌شمارهٔ رشته‌های مختلف در چاپ مشخص باشند؛ سربرگ «فهرست بهای واحد پایه رشته X» فقط در اولین بلوک هر رشته می‌ماند. */
     /* ADDITION 105 (SV94 — مریم ۱۴۰۵/۰۹/۲۱ ۱۳:۲۴–۱۳:۲۷ «صفحه بندی در ریز متره مالی و .. رو درست کن» + «توی مالی رفته روی امضا جداول» + اسکرین‌شات برگه مالی صبا صورت ۷ که ردیف ۷۹ روی مهر افتاده بود): برگه مالی با همان بسته‌بند ریز/خلاصه صفحه‌بندی می‌شود — هر صفحه تا بالای ناحیه‌ مهر پر می‌شود، بلوک فصل در مرز آیتم‌ها می‌شکند، باند فصل روی صفحه‌ ادامه تکرار می‌شود و سرستون در هر صفحه می‌آید؛ پیش‌تر بلوک بلند با جریان طبیعی از لبه‌ برگ می‌گذشت و روی مهر می‌رفت. در حالت جداگانه هر بلوک فصل از برگ تازه شروع می‌شود (مثل قبل) و در حالت پشت سر هم فصل‌ها پشت هم پر می‌شوند. */
     /* ADDITION 106 (SV95 — مریم ۱۴۰۵/۰۹/۲۱: «فرم برگه مالی رو اصلاح کن الان 2تا ستاره دار است در فرم»): ستاره سرستون برگه مالی و نشان ٭ ردیف‌ها برداشته شد — آیتم ستاره‌دار فقط با علامت نوع ⭐ مشخص می‌شود؛ ستون با همان عرض می‌ماند تا چیدمان و عرض‌ها عوض نشوند. */
-    var BARGE_HDR105 = ['ردیف', '', 'شماره', 'نوع', 'شرح کامل', 'واحد', 'بهای واحد', 'مقدار', 'مبلغ'];
-    var BARGE_W105 = ['5%', '3.5%', '9.5%', '5%', '31%', '6.5%', '11%', '11%', '17.5%'];
+    /* ADDITION 107 (SV96 — مریم ۱۴۰۵/۰۹/۲۱: «ستون خالی رو هم حذف کن و شرح رو بزرگتر کن» + «اون ستون خالی حذف بشه»؛ ستون ردیف می‌ماند: «نه اون باشه»): ستون خالی ستاره که در SV95 فقط خالی شده بود حالا کلاً برداشته شد — سرستون، سلول ردیف‌ها، باندها و عرضش رفتند و عرض آزادشده (۳٫۵٪) به شرح کامل رسید (۳۱٪ به ۳۴٫۵٪). برگه مالی ۸ ستون شد و علامت نوع ⭐ می‌ماند. مبلغ‌ها عوض نمی‌شوند. */
+    var BARGE_HDR105 = ['ردیف', 'شماره', 'نوع', 'شرح کامل', 'واحد', 'بهای واحد', 'مقدار', 'مبلغ'];
+    var BARGE_W105 = ['5%', '9.5%', '5%', '34.5%', '6.5%', '11%', '11%', '17.5%'];
     function bargeSecs105(units) {
       var chunks = svPack100(units, svBudget100(p, d, sub, true), svBudget100(p, d, sub, false), 'barge');
       return chunks.map(function (c, i) {
         return repSection(p, d, 'برگه مالی', sub, tblHtml(BARGE_HDR105, c.rows.map(function (u) { return u.html; }).join(''), BARGE_W105), i === 0 ? { sv: 1, ls: 1 } : { sv: 1, ls: 1, hd: 'title' });
       }).join('');
     }
-    function reshteBand105(bk) { return { k100: 'fasl', html: '<tr><td colspan="9" style="background:#f3ead2;font-weight:700;padding:.3rem .5rem;text-align:right">فهرست بهای واحد پایه رشته ' + E(SV_RESHTE_FULL[bk] || bk) + '</td></tr>' }; }
-    function faslBand105(chp, isPk) { return { k100: 'fasl', html: '<tr><td colspan="9" style="background:#f3ead2;font-weight:700;padding:.3rem .5rem;text-align:right">' + fmtQ(chp.ch) + ' — ' + E(chp.title) + (isPk ? ' — مصالح پایکار' : '') + (chp.starAll ? ' — ستاره‌دار' : '') + ' (' + E(SV_RESHTE_FULL[chp.bank] || chp.bank) + ')' + '</td></tr>' }; }
+    function reshteBand105(bk) { return { k100: 'fasl', html: '<tr><td colspan="8" style="background:#f3ead2;font-weight:700;padding:.3rem .5rem;text-align:right">فهرست بهای واحد پایه رشته ' + E(SV_RESHTE_FULL[bk] || bk) + '</td></tr>' }; }
+    function faslBand105(chp, isPk) { return { k100: 'fasl', html: '<tr><td colspan="8" style="background:#f3ead2;font-weight:700;padding:.3rem .5rem;text-align:right">' + fmtQ(chp.ch) + ' — ' + E(chp.title) + (isPk ? ' — مصالح پایکار' : '') + (chp.starAll ? ' — ستاره‌دار' : '') + ' (' + E(SV_RESHTE_FULL[chp.bank] || chp.bank) + ')' + '</td></tr>' }; }
     if (sep) {
       var secs24 = '';
       banksOrder.forEach(function (bk) {
@@ -9370,7 +9372,8 @@ function svChain(vals) { var opts104 = arguments[1] || {}; // ADDITION 13: زن�
     /* ADDITION 103 (SV92): شرح ریز متره پهن‌تر شد (۳۸٪) و ملاحظات باریک‌تر (۹٫۵٪)، پس نویسه در سطر شرح ۵۴ و ملاحظات ۱۷ شد؛ ردیف‌های «جمع …» با فونت بزرگ‌تر (.95rem) و برچسب بلندشان حالا با شکست خط شمرده می‌شوند (۸۸ نویسه در سطر روی سلول برچسب ۷۱٫۵٪ عرض، ارتفاع پایه ۸mm و هر سطر اضافه ۵٫۶mm) — پیش‌تر همیشه یک سطر حساب می‌شدند و بسته‌بندی ارتفاعشان را کم می‌شمرد. */
     /* ADDITION 105: نقشه‌ شکست خط هر فرم — برگه مالی شرح کامل ۳۱٪ افقی (۸۲٫۸mm) یعنی ۴۳ نویسه؛ دفترچه‌ها ستون نام ۱۲٪ عمودی (۲۱٫۶mm) یعنی ۱۱ نویسه؛ خلاصه فصول شرح فصول ۱۲٪ یعنی ۱۱ نویسه؛ روکش شرح ۶۸٪ عمودی (۱۲۲mm) یعنی ۶۵ نویسه. */
     /* ADDITION 106: مدل ارتفاع با ستون‌های تازه ریز و خلاصه و خط‌های زنجیره هماهنگ شد — ملاحظات ریز ۱۸٪ یعنی ۲۴ نویسه در سطر، جمع کل ۱۳٪ یعنی ۱۷، شرح خلاصه ۵۶٪ یعنی ۷۶؛ ردیف جمع فصل برگه مالی برچسب + خط‌های زنجیره + شکست فرمول شمرده می‌شود. */
-    var wrap = (form === 'khol') ? { 3: 76 } : (form === 'barge') ? { 4: 43 } : (form === 'daf') ? { 0: 9 } : (form === 'fosul') ? { 1: 10 } : (form === 'rook') ? { 0: 65 } : { 1: 47, 7: 17, 8: 24 }; /* ADDITION 105: شرح مختصر خلاصه ۴۹٪ شد پس ۶۶ نویسه در سطر (۱۳۰٫۸mm منهای پدینگ با نویسه ۱٫۸۵mm حدود ۶۹ می‌شود و ۶۶ محافظه‌کارانه است)؛ شرح ریز ۳۳٫۵٪ شد پس ۴۷ نویسه در سطر (۸۹٫۴mm با همان نویسه حدود ۴۷) و ملاحظات ۱۲٪ شد پس ۱۶ نویسه در سطر (۳۲mm منهای پدینگ حدود ۱۶)؛ شاخص ستون شرح خلاصه همان ۴ می‌ماند چون ستون حذف‌شده بعد از شرح بود. */ /* ADDITION 104: شرح خلاصه پهن‌تر شد (۴۴٪) پس ۶۰ نویسه در سطر؛ ملاحظات ریز ۲۵٫۴mm با نویسه ۱٫۸۵mm فقط ۱۴ نویسه می‌گیرد (۱۷ زیاد بود) */
+    /* ADDITION 107 (SV96): مدل ارتفاع برگه مالی با ۸ ستون هماهنگ شد — شرح کامل ستون سوم با ۳۴٫۵٪ یعنی ۴۸ نویسه در سطر، زنجیره مقدار و مبلغ در سلول‌های ۶ و ۷ شمرده می‌شوند و سلول فرمول ادغام‌شده ۲۸٫۵٪ یعنی ۴۲ نویسه در سطر می‌گیرد تا فرمول چهارضریبی یک خط حساب شود. */
+    var wrap = (form === 'khol') ? { 3: 76 } : (form === 'barge') ? { 3: 48 } : (form === 'daf') ? { 0: 9 } : (form === 'fosul') ? { 1: 10 } : (form === 'rook') ? { 0: 65 } : { 1: 47, 7: 17, 8: 24 }; /* ADDITION 105: شرح مختصر خلاصه ۴۹٪ شد پس ۶۶ نویسه در سطر (۱۳۰٫۸mm منهای پدینگ با نویسه ۱٫۸۵mm حدود ۶۹ می‌شود و ۶۶ محافظه‌کارانه است)؛ شرح ریز ۳۳٫۵٪ شد پس ۴۷ نویسه در سطر (۸۹٫۴mm با همان نویسه حدود ۴۷) و ملاحظات ۱۲٪ شد پس ۱۶ نویسه در سطر (۳۲mm منهای پدینگ حدود ۱۶)؛ شاخص ستون شرح خلاصه همان ۴ می‌ماند چون ستون حذف‌شده بعد از شرح بود. */ /* ADDITION 104: شرح خلاصه پهن‌تر شد (۴۴٪) پس ۶۰ نویسه در سطر؛ ملاحظات ریز ۲۵٫۴mm با نویسه ۱٫۸۵mm فقط ۱۴ نویسه می‌گیرد (۱۷ زیاد بود) */
     cells.forEach(function (t, i) {
       var cpl = wrap[i];
       if (cpl && t.length > cpl) lines = Math.max(lines, Math.ceil(t.length / cpl));
@@ -9378,11 +9381,11 @@ function svChain(vals) { var opts104 = arguments[1] || {}; // ADDITION 13: زن�
     /* ADDITION 105: سلول‌های مبلغ دفترچه‌ها/خلاصه فصول تیک‌ها را زیر مبلغ دارند (svChain below) پس دست‌کم دو سطرند؛ در برگه مالی مبلغ و مقدار با تیک‌های درون‌خطی اگر از پهنای سلول بگذرند دو سطر می‌شوند؛ ردیف «جمع فصل بریال» برچسب و مبلغش روی سلول پهن می‌نشیند (۹۵ نویسه در سطر)؛ روکش در حالت بدون ضرایب خط «با ضرایب» دوم دارد. */
     /* ADDITION 105: تیک‌ها درون‌خطی شدند پس سطر اضافه‌ تیک نیست؛ شکست خط سلول مبلغ از طول متن زنجیره (مبلغ خط‌خورده + مبلغ تازه + تیک‌ها) با نویسه‌در‌سطر همان ستون شمرده می‌شود. */
     if (form === 'barge') {
-      if ((cells[8] || '').length > 22 || (cells[7] || '').length > 18) lines = Math.max(lines, 2);
+      if ((cells[7] || '').length > 22 || (cells[6] || '').length > 18) lines = Math.max(lines, 2);
       if (u.k100 === 'tot') {
         var g106 = ((cells[0] || '').match(/[۰-۹][۰-۹٬٫]*/g) || []).length;
         lines = Math.max(lines, 1 + (g106 >= 2 ? 2 : 1));
-        if (cells.length > 2) lines = Math.max(lines, Math.ceil((cells[1] || '').length / 18));
+        if (cells.length > 2) lines = Math.max(lines, Math.ceil((cells[1] || '').length / 42));
         lines = Math.max(lines, Math.ceil((cells[cells.length - 1] || '').length / 23));
       }
     }
