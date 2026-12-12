@@ -2621,12 +2621,12 @@ function fxCfgJson(){const o={};(db.mod.frm_cfg||[]).filter(c=>String(c.fid).sta
 const V14_LOC='دفتر فنی ← صورت‌وضعیت و آنالیز بها';
 const V14DEF={
  'v14:rep:s':{title:'خروجی چاپی: خلاصه متره',where:V14_LOC+' ← گزارش چاپی ← خلاصه متره',rw:1,ex:1,cols:[['row','ردیف',6],['bank','رشته',10],['code','کد فهرست',12],['desc','شرح',34],['qty','مقدار',12,1],['unit','واحد',10],['note','توضیحات',16]]},
- 'v14:rep:m':{title:'خروجی چاپی: ریزمتره',where:V14_LOC+' ← گزارش چاپی ← ریزمتره',rw:1,ex:1,cols:[['code','کد فهرست',11,1],['desc','شرح مختصر / شرح عملیات',25],['count','تعداد',6],['len','طول',7],['wid','عرض',7],['hgt','ارتفاع',7],['wgt','وزن یا ضریب',8],['part','جمع جزئی',8,1],['cum','جمع کلی',14,1],['note','ملاحظات',14]]},
+ 'v14:rep:m':{title:'خروجی چاپی: ریزمتره',where:V14_LOC+' ← گزارش چاپی ← ریزمتره',rw:1,ex:1,cols:[['code','کد فهرست',11,1],['desc','شرح مختصر / شرح عملیات',25],['count','تعداد',6],['len','طول',7],['wid','عرض',7],['hgt','ارتفاع',7],['wgt','وزن یا ضریب',8],['part','جمع کل',14,1],['note','ملاحظات',22]]},
  'v14:rep:f':{title:'خروجی چاپی: روکش مالی',where:V14_LOC+' ← گزارش چاپی ← روکش مالی',rw:1,ex:1,cols:[['row','ردیف',6],['code','کد فهرست',12],['desc','شرح',34],['unit','واحد',9],['qty','مقدار',11],['price','قیمت واحد (ریال)',14],['amt','مبلغ (ریال)',14,1]]},
  'v14:rep:w':{title:'خروجی چاپی: پیوست کسورات انبار',where:V14_LOC+' ← گزارش چاپی ← کسورات انبار',rw:1,ex:1,cols:[['row','ردیف',6],['date','تاریخ',12],['taker','تحویل‌گیرنده',18],['desc','شرح کالا',30],['qty','مقدار',12],['price','قیمت واحد',11],['amt','مبلغ (ریال)',11,1]]},
  'v14:rep:hdr':{title:'خروجی چاپی: سربرگ و پاورقی گزارش‌های صورت‌وضعیت',where:V14_LOC+' ← گزارش چاپی ← سربرگ همه‌ی صفحات',notes:1,fsOnly:1,cols:[['employer','کارفرما:'],['consultant','مشاور:'],['contractor','پیمانکار:'],['title','عنوان پروژه:'],['contractNo','شماره قرارداد:'],['no','شماره صورت‌جلسه:'],['page','صفحه:'],['contractDate','تاریخ قرارداد:'],['date','تاریخ صورت‌جلسه:'],['attach','تعداد پیوست:'],['subject','موضوع صورت‌جلسه:']]},
  'v14:rep:foot':{title:'خروجی چاپی: پاورقی و امضاها (پایین همه‌ی صفحات)',where:V14_LOC+' ← گزارش چاپی ← بخش امضاها',fsOnly:1,cols:[['sg0','پیمانکار:'],['sg1','مشاور:'],['sg2','کارفرما:'],['sg3','بهره‌بردار:']]},
- 'v14:grid':{title:'فرم ورود ریزمتره (جدول ورود)',where:V14_LOC+' ← ورود ریزمتره',nohdr:1,cols:[['row','ردیف',0,1],['code','کد',0,1],['desc','شرح آیتم',0,1],['sub','شرح عملیات / محل',0,1],['floor','طبقه'],['axis','محور'],['count','تعداد',0,1],['len','طول',0,1],['wid','عرض',0,1],['hgt','ارتفاع',0,1],['wgt','وزن',0,1],['part','جزئی',0,1],['note','ملاحظات']]}};
+ 'v14:grid':{title:'فرم ورود ریزمتره (جدول ورود)',where:V14_LOC+' ← ورود ریزمتره',nohdr:1,cols:[['row','ردیف',0,1],['code','کد',0,1],['desc','شرح آیتم',0,1],['sub','شرح عملیات / محل',0,1],['floor','طبقه'],['axis','محور'],['count','تعداد',0,1],['len','طول',0,1],['wid','عرض',0,1],['hgt','ارتفاع',0,1],['wgt','وزن',0,1],['part','جمع کل',0,1],['note','ملاحظات']]}};
 function frmRegistry(){const R=[];
  Object.keys(MODS).forEach(k=>{if(k==='frm_cfg'||k==='frm_ent'||k==='frm_tpl')return;const m=MODS[k];let sp;try{sp=typeof m.spec==='function'?m.spec({}):m.spec}catch(e){sp=null}if(!Array.isArray(sp)||!sp.some(f=>f.k))return;
   let where='',page='',tab=k;for(const p in TT){const t=TT[p].find(x=>x[0]===k);if(t){where=names[p]+' ← '+t[1];page=p;break}}
@@ -6983,7 +6983,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     }
     var trs = grouped(kRows, 'm:');
     if (pRows.length) trs += '<tr class="sv-pksep"><td colspan="' + NC + '">مصالح پایکار</td></tr>' + grouped(pRows, 'mp:');
-    return GRP_CSS + (anyGrp ? grpTools('m:') : '') + '<h4 style="margin:.7rem 0 .3rem">ریز متره</h4><div class="sv-gridwrap"><table class="mb-grid"><thead><tr><th>ردیف</th><th>کد</th><th>نوع</th><th>شرح آیتم</th><th>شرح عملیات / محل اجرا</th><th>طبقه</th><th>محور</th><th>تعداد</th><th>طول</th><th>عرض</th><th>ارتفاع</th><th>وزن</th><th>جزئی</th><th>مبلغ (ریال)</th>' + (isEmp ? '<th>کارکرد / پایکار</th>' : '') + '<th>ملاحظات</th><th></th></tr></thead><tbody>' + trs + '</tbody></table></div>' +
+    return GRP_CSS + (anyGrp ? grpTools('m:') : '') + '<h4 style="margin:.7rem 0 .3rem">ریز متره</h4>' + '' /* ADDITION 106 (SV95): سرستون جدول ورود ریز متره «جزئی» به «جمع کل» عوض شد — روی صفحه فقط یک ستون مقدار بود و رفتار ویرایش عوض نمی‌شود. */ + '<div class="sv-gridwrap"><table class="mb-grid"><thead><tr><th>ردیف</th><th>کد</th><th>نوع</th><th>شرح آیتم</th><th>شرح عملیات / محل اجرا</th><th>طبقه</th><th>محور</th><th>تعداد</th><th>طول</th><th>عرض</th><th>ارتفاع</th><th>وزن</th><th>جمع کل</th><th>مبلغ (ریال)</th>' + (isEmp ? '<th>کارکرد / پایکار</th>' : '') + '<th>ملاحظات</th><th></th></tr></thead><tbody>' + trs + '</tbody></table></div>' +
       (lk ? '' : '<div class="mb-tools"><button class="btn" onclick="SV12.rAdd()">＋ ردیف جدید</button>' +
         '<button class="btn" onclick="SV12.selAll(true)">☑ انتخاب همه</button><button class="btn" onclick="SV12.selAll(false)">☐ برداشتن انتخاب</button>' +
         '<button class="btn" onclick="SV12.rCopy()">📋 کپی ردیف‌های انتخاب‌شده</button>' +
@@ -7562,7 +7562,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
           sumGroups(src).map(function (g) { var sn = (src.snap || {})[g.code] || {}; return '<tr><td><input type="checkbox" data-code="' + E(g.code) + '"' + (g.allX ? ' disabled' : '') + '></td><td><b>' + E(g.code) + '</b></td><td>' + E(sn.desc || '') + '</td><td class="res">' + fmtQ(r6(g.tot)) + '</td><td>' + E(sn.unit || '') + '</td><td>' + (g.allX ? 'منتقل‌شده' : '') + '</td></tr>'; }).join('') + '</tbody></table>' +
           '<p class="muted" style="margin:.4rem 0 0">برای هر آیتم یک ردیف با جمع مقدار صورت‌جلسه ساخته می‌شود و در شرح آن نوشته می‌شود: «نقل از صورت جلسه شماره ' + E(src.no || '') + '»</p>';
       } else {
-        dlg.querySelector('#xfL').innerHTML = '<table class="mb-grid" style="min-width:0"><thead><tr><th></th><th>کد</th><th>شرح عملیات</th><th>طبقه/محور</th><th>جزئی</th><th>وضعیت</th></tr></thead><tbody>' +
+        dlg.querySelector('#xfL').innerHTML = '<table class="mb-grid" style="min-width:0"><thead><tr><th></th><th>کد</th><th>شرح عملیات</th><th>طبقه/محور</th><th>جمع کل</th><th>وضعیت</th></tr></thead><tbody>' +
           (src.rows || []).map(function (r) { return '<tr><td><input type="checkbox" data-rid="' + r.id + '"' + (r.xfer ? ' disabled' : '') + '></td><td><b>' + E(r.code || '') + '</b></td><td>' + E(r.sub || '') + '</td><td>' + E(((r.floor || '') + ' ' + (r.axis || '')).trim()) + '</td><td class="res">' + fmtQ(partial(r)) + '</td><td>' + (r.xfer ? 'منتقل‌شده به سند ' + E(r.xfer.no || '') : '') + '</td></tr>'; }).join('') + '</tbody></table>';
       }
     }
@@ -8339,10 +8339,11 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   function svRevParties() { return svRevModeGet(); }
   function svRevHas(k) { if (!k) return true; return svRevModeGet().indexOf(k) >= 0; }
   /* ADDITION 10 (اصلاح «بدون ضرایب»): عدد خالص روی خط اصلی، عدد با ضرایب زیر آن — ضرایب همیشه اعمال می‌شوند، فقط نمایش فرق می‌کند */
-  function svStack(net, cof) { if (!net && !cof) return fmtM(net || 0); if (cof === net) return fmtM(net); return fmtM(net) + '<div style="font-size:.78em;color:#666">با ضرایب: ' + fmtM(cof) + '</div>'; }
+  function svStack(net, cof) { if (!net && !cof) return fmtM(net || 0); if (cof === net) return fmtM(net); return fmtM(net) + '<div style="font-size:.78em;line-height:1.5;color:#666">با ضرایب: ' + fmtM(cof) + '</div>'; }
   function svAmtCell(raw, cof) { if (!raw && !cof) return ''; return svWithCoefs() ? fmtM(cof) : svStack(raw, cof); }
 var SV_PARTY_COL = { p: '#000000', c: '#1a56db', k: '#c81e1e' }; // ADDITION 13: رنگ هر طرف — پیمانکار سیاه، مشاور آبی، کارفرما قرمز (پیش‌فرض؛ مریم می‌تواند بخواهد عوضشان کند)
 function svRevKeyOf(col) { if (col === SV_PARTY_COL.p) return 'p'; if (col === SV_PARTY_COL.c) return 'c'; if (col === SV_PARTY_COL.k) return 'k'; return ''; } // ADDITION 21: رنگ → کلید طرف (برای فیلتر تیک بررسی)
+/* ADDITION 106 (SV95 — مریم ۱۴۰۵/۰۹/۲۱، اسکرین‌شات برگه مالی: «برگه مالی ضرایب رو درست نکردی با اعداد ادغام شده»): خط‌های زنجیره سه‌طرفه ارتفاع خط صریح ۱٫۵۵ گرفتند تا بالای رقم‌های مقدار خط‌خورده بریده نشود؛ در ردیف جمع فصل بریال برچسب خط خودش را دارد و فرمول ضرایب با شکست تمیز میان ضریب‌ها در سلول خودش می‌نشیند تا با عددها ادغام نشود. مبلغ‌ها عوض نمی‌شوند. */
 function svChain(vals) { var opts104 = arguments[1] || {}; // ADDITION 13: زنجیرهٔ تصحیح سه‌طرفه — vals: [{v:عدد، html:نمایش، col:رنگ}] به‌ترتیب پیمانکار، مشاور، کارفرما؛ اگر عدد طرف بعدی با قبلی برابر باشد تیک ✓ به رنگ آن طرف می‌خورد، اگر فرق کند عدد قبلی خط می‌خورد و عدد جدید در خط بعد می‌آید
   var lines = [], curV = null;
   vals.forEach(function (pt, i) {
@@ -8354,10 +8355,10 @@ function svChain(vals) { var opts104 = arguments[1] || {}; // ADDITION 13: زن�
     var t = ln.ticks.map(function (c) { return '<span style="color:' + c + '">✓</span>'; }).join(' ');
     var h104 = opts104.wbr ? String(ln.html).replace(/٬/g, '٬<wbr>') : ln.html;
     /* ADDITION 104 (SV93 — مریم ۱۴۰۵/۰۹/۲۱: «یک سری مشکل داره» — تیک‌ها و مبلغ از لبه جدول بیرون می‌زدند): در فرم‌های مبلغی عمودی (دفترچه‌ها و خلاصه فصول) تیک‌ها در خط جدا زیر مبلغ می‌آیند تا «مبلغ + دو تیک» از سلول بیرون نزند؛ wbr بعد از جداکننده هزارگان می‌گذارد مبلغ خیلی بلند سر جداکننده بشکند و از مرز سلول رد نشود. حالت پیش‌فرض (ریز/خلاصه متره) دست‌نخورده است. */
-    if (opts104.below) return '<div style="color:' + ln.col + (ln.struck ? ';text-decoration:line-through' : '') + '">' + h104 + (t ? '<div style="font-size:.85em;line-height:1.25">' + t + '</div>' : '') + '</div>';
+    if (opts104.below) return '<div style="color:' + ln.col + ';line-height:1.55' + (ln.struck ? ';text-decoration:line-through' : '') + '">' + h104 + (t ? '<div style="font-size:.85em;line-height:1.4">' + t + '</div>' : '') + '</div>';
     /* ADDITION 105 (SV94 — مریم ۱۴۰۵/۰۹/۲۱ ۱۳:۳۰ «عدد ها هم 2ردیف شدن»): در خلاصه فصول و دفترچه‌ها زنجیره درون‌خطی شد — هر مبلغ یک واحد نشکن (inline-block) است و تیک‌ها کنار همان مبلغ می‌نشینند؛ شکست خط فقط میان مبلغ خط‌خورده و مبلغ تازه رخ می‌دهد، نه وسط عدد (wbr داخل مبلغ فقط برای رشته‌ واقعاً بلندتر از سلول می‌ماند). پیش‌تر تیک زیر مبلغ بود و مبلغ بلند سر جداکننده می‌شکست و تکه‌ آخرش («۹۵۳») شبیه اعشار دیده می‌شد. */
-    if (opts104.inline105) return '<span style="display:inline-block;color:' + ln.col + (ln.struck ? ';text-decoration:line-through' : '') + '">' + h104 + (t ? ' ' + t : '') + '</span>';
-    return '<div style="color:' + ln.col + (ln.struck ? ';text-decoration:line-through' : '') + '">' + h104 + (t ? ' ' + t : '') + '</div>';
+    if (opts104.inline105) return '<span style="display:inline-block;color:' + ln.col + ';line-height:1.55' + (ln.struck ? ';text-decoration:line-through' : '') + '">' + h104 + (t ? ' ' + t : '') + '</span>';
+    return '<div style="color:' + ln.col + ';line-height:1.55' + (ln.struck ? ';text-decoration:line-through' : '') + '">' + h104 + (t ? ' ' + t : '') + '</div>';
   }).join(opts104.inline105 ? ' ' : '');
 }
   /* ---------- چاپ صورت‌وضعیت — ضرایب صورت وضعیت در برگه مالی و مبالغ دفترچه‌ها (جدا از ضرایب برآورد) ---------- */
@@ -8863,17 +8864,17 @@ function svChain(vals) { var opts104 = arguments[1] || {}; // ADDITION 13: زن�
       var any = false;
       prs.forEach(function (pr) { if ((pr.raw || 0) || (pr.cof || 0)) any = true; });
       if (!any) return '';
-      return svChain(prs.map(function (pr, i) { return { v: pr.raw, html: svAmtCell(pr.raw, pr.cof), col: SV_PARTY_COL[parts45[i]] }; }), { inline105: 1, wbr: 1 }); /* ADDITION 105 */
+      return svChain(prs.map(function (pr, i) { return { v: pr.raw, html: svAmtCell(pr.raw, pr.cof), col: SV_PARTY_COL[parts45[i]] }; }), { below: 1, wbr: 1 }); /* ADDITION 105 */
     }
     banksOrder.forEach(function (bk) {
       /* ADDITION 42 (مریم ۱۳:۱۱–۱۳:۱۵ — مرجع Screenshot_2026-12-02_131234.png): هر سه رشته همیشه ردیف دارند، حتی خالی (مکانیکی/برقی در مرجع خالی‌اند)؛ ردیف خالی دیگر حذف نمی‌شود. نام رشته کامل است (تاسیسات مکانیکی / تاسیسات برقی)، مثل مرجع. */
       dafUnits.push({ k100: 'det', html: '<tr>' + td(E((typeof SV_RESHTE_FULL !== 'undefined' && SV_RESHTE_FULL[bk]) || BANKS[bk] || bk)) +
-        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.68rem">' + chainBank(bk, 'feh') + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.68rem">' + chainBank(bk, 'star') + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.68rem">' + chainBank(bk, 'nw') + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.68rem">' + chainBank(bk, 'fa') + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.68rem">' + chainBank(bk, 'pk') + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-weight:700;font-size:.68rem"><b>' + chainBank(bk, 'tot') + '</b></td>' + '</tr>' });
+        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.60rem">' + chainBank(bk, 'feh') + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.60rem">' + chainBank(bk, 'star') + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.60rem">' + chainBank(bk, 'nw') + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.60rem">' + chainBank(bk, 'fa') + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.60rem">' + chainBank(bk, 'pk') + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-weight:700;font-size:.60rem"><b>' + chainBank(bk, 'tot') + '</b></td>' + '</tr>' });
     });
     /* ADDITION 42: یک جدول واحد — ردیف «جمع با احتساب ضرایب» در همان جدول زیر رشته‌ها می‌آید (مرجع)، نه جدول دوم جدا. دو جدول باعث تکرار ستون‌ها (ستاره‌دار، فهرست بها و...) و گمراهی بود («این فرم موجود خیلی گمراه کننده است»). مرجع 001.pdf ص ۱: ردیف «جمع با احتساب ضرایب» کارکرد را به فهرست بها / ستاره‌دار تفکیک می‌کند (همان ستون‌های جدول)؛ ترتیب ADDITION 18 می‌ماند: فهرست بها و ستاره‌دار (کارکرد) پیش از مصالح پایکار، جمع آخر است. قیمت جدید و فاکتوری هم ستون خودشان را دارند (ADDITION 50) — مبلغ جدید پیش‌تر زیر «فهرست بها» بود. */
     /* ADDITION 105: ردیف‌های جمع هم به همان واحدها اضافه می‌شوند */
@@ -8899,16 +8900,16 @@ function svChain(vals) { var opts104 = arguments[1] || {}; // ADDITION 13: زن�
         var prs = parts.map(function (vk) { return get(calc[vk], catsByParty[vk]); });
         var any = prs.some(function (pr) { return (pr.raw || 0) || (pr.cof || 0); });
         if (!any) return '';
-        return svChain(prs.map(function (pr, i) { return { v: pr.raw, html: svAmtCell(pr.raw, pr.cof), col: SV_PARTY_COL[parts[i]] }; }), { inline105: 1, wbr: 1 }); /* ADDITION 105 */
+        return svChain(prs.map(function (pr, i) { return { v: pr.raw, html: svAmtCell(pr.raw, pr.cof), col: SV_PARTY_COL[parts[i]] }; }), { below: 1, wbr: 1 }); /* ADDITION 105 */
       }
       /* ADDITION 104 (SV93): سلول‌های مبلغ دفترچه‌ها فونت کوچک‌تر و پدینگ افقی کمتر گرفتند و تیک‌ها زیر مبلغ رفتند (svChain below) تا مبلغ ۱۴ رقمی با تیک‌ها داخل سلول بماند و از لبه جدول بیرون نزند. */
       dafUnits.push({ k100: 'det', html: '<tr>' + td(withC ? 'جمع با احتساب ضرایب' : 'جمع') +
-        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.68rem">' + chainAmt(function (a, c) { return c.feh; }) + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.68rem">' + chainAmt(function (a, c) { return c.star; }) + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.68rem">' + chainAmt(function (a, c) { return c.nw; }) + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.68rem">' + chainAmt(function (a, c) { return c.fa; }) + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.68rem">' + chainAmt(function (a) { return { raw: a.rawP, cof: a.coefP }; }) + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-weight:700;font-size:.68rem">' + chainAmt(function (a) { return { raw: a.rawK + a.rawP, cof: a.coefK + a.coefP }; }) + '</td></tr>' });
+        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.56rem">' + chainAmt(function (a, c) { return c.feh; }) + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.56rem">' + chainAmt(function (a, c) { return c.star; }) + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.56rem">' + chainAmt(function (a, c) { return c.nw; }) + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.56rem">' + chainAmt(function (a, c) { return c.fa; }) + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.56rem">' + chainAmt(function (a) { return { raw: a.rawP, cof: a.coefP }; }) + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-weight:700;font-size:.56rem">' + chainAmt(function (a) { return { raw: a.rawK + a.rawP, cof: a.coefK + a.coefP }; }) + '</td></tr>' });
     })();
     /* ADDITION 20 (مریم ۱۶:۵۶–۱۶:۵۷): در حالت «بدون ضرایب» دو ردیف اضافه می‌شود — «جمع بدون ضرایب» (مبلغ کارکرد تا این تاریخ بدون ضرایب، cumRaw) و «جمع با ضرایب» (cum) — فقط در دو برگهٔ آخر (روکش و مبالغ دفترچه‌ها). در حالت «با ضرایب» این ردیف‌ها نمی‌آیند. (ADDITION 25: ستون‌های دستهٔ این دو ردیف هم پر می‌شوند — تفکیک تجمعیِ cumFeh/cumStar/cumPk از svCalc — تا هر جمع زیر ستون خودش بیفتد.) */
     /* ADDITION 25 (مریم ۰۸:۳۱ — «جمع زیر خودش بیوفته»): در این دو ردیف هم هر دسته زیر ستون خودش می‌نشیند — فهرست بها / ستاره‌دار / مصالح پایکار تجمعی (cumFeh/cumStar/cumPk از svCalc)؛ قیمت جدید و فاکتوری هم زیر ستون خودشان می‌نشینند (ADDITION 50). دستهٔ صفر خالی نشان داده می‌شود (مثل svAmtCell). جمع ستون همان cumRaw/cum می‌ماند (عددها عوض نمی‌شوند). */
@@ -8918,19 +8919,19 @@ function svChain(vals) { var opts104 = arguments[1] || {}; // ADDITION 13: زن�
       banksOrder.forEach(function (bk) { var cb = dafBankCats(calc.k, bk); ownCats47.feh.raw += cb.feh.raw; ownCats47.feh.cof += cb.feh.cof; ownCats47.star.raw += cb.star.raw; ownCats47.star.cof += cb.star.cof; ownCats47.nw.raw += cb.nw.raw; ownCats47.nw.cof += cb.nw.cof; ownCats47.fa.raw += cb.fa.raw; ownCats47.fa.cof += cb.fa.cof; ownCats47.pk.raw += cb.pk.raw; ownCats47.pk.cof += cb.pk.cof; });
       var ownRaw47 = ((calc.k.rawK || 0) + (calc.k.rawP || 0) + (calc.k.coefRows || 0));
       dafUnits.push({ k100: 'det', html: '<tr>' + td('جمع بدون ضرایب') +
-        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.68rem">' + (ownCats47.feh.raw ? fmtM(ownCats47.feh.raw) : '') + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.68rem">' + (ownCats47.star.raw ? fmtM(ownCats47.star.raw) : '') + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.68rem">' + (ownCats47.nw.raw ? fmtM(ownCats47.nw.raw) : '') + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.68rem">' + (ownCats47.fa.raw ? fmtM(ownCats47.fa.raw) : '') + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.68rem">' + (ownCats47.pk.raw ? fmtM(ownCats47.pk.raw) : '') + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-weight:700;font-size:.68rem">' + fmtM(ownRaw47) + '</td></tr>' });
+        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.60rem">' + (ownCats47.feh.raw ? fmtM(ownCats47.feh.raw) : '') + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.60rem">' + (ownCats47.star.raw ? fmtM(ownCats47.star.raw) : '') + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.60rem">' + (ownCats47.nw.raw ? fmtM(ownCats47.nw.raw) : '') + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.60rem">' + (ownCats47.fa.raw ? fmtM(ownCats47.fa.raw) : '') + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.60rem">' + (ownCats47.pk.raw ? fmtM(ownCats47.pk.raw) : '') + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-weight:700;font-size:.60rem">' + fmtM(ownRaw47) + '</td></tr>' });
       dafUnits.push({ k100: 'det', html: '<tr>' + td('جمع با ضرایب') +
-        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.68rem">' + (ownCats47.feh.cof ? fmtM(ownCats47.feh.cof) : '') + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.68rem">' + (ownCats47.star.cof ? fmtM(ownCats47.star.cof) : '') + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.68rem">' + (ownCats47.nw.cof ? fmtM(ownCats47.nw.cof) : '') + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.68rem">' + (ownCats47.fa.cof ? fmtM(ownCats47.fa.cof) : '') + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.68rem">' + (ownCats47.pk.cof ? fmtM(ownCats47.pk.cof) : '') + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-weight:700;font-size:.68rem">' + fmtM(calc.k.payable || 0) + '</td></tr>' });
+        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.60rem">' + (ownCats47.feh.cof ? fmtM(ownCats47.feh.cof) : '') + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.60rem">' + (ownCats47.star.cof ? fmtM(ownCats47.star.cof) : '') + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.60rem">' + (ownCats47.nw.cof ? fmtM(ownCats47.nw.cof) : '') + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.60rem">' + (ownCats47.fa.cof ? fmtM(ownCats47.fa.cof) : '') + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-size:.60rem">' + (ownCats47.pk.cof ? fmtM(ownCats47.pk.cof) : '') + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem .12rem;text-align:center;font-weight:700;font-size:.60rem">' + fmtM(calc.k.payable || 0) + '</td></tr>' });
     }
     /* ADDITION 105: جدول دفترچه‌ها در پایان با بسته‌بند صفحه‌بندی می‌شود (سرستون در هر صفحه) */
     /* ADDITION 42: مبلغ تجهیز (فصل ۹۹ «تجهیز و برچیدن کارگاه») زیر جدول — همان مبلغ جمع فصلِ فصل ۹۹ در خلاصه فصول (با/بدون ضرایب مثل خلاصه فصول). ADDITION 63 (SV55) این را عوض کرد: تجهیز دیگر فقط اطلاع‌رسانی نیست — از «مبلغ کارکرد تا این تاریخ» کم می‌شود و پایینِ آن واقعاً اضافه می‌شود. اگر فصل ۹۹ نیست، خط‌های تجهیز نمی‌آیند. */
@@ -9040,7 +9041,7 @@ function svChain(vals) { var opts104 = arguments[1] || {}; // ADDITION 13: زن�
             { v: aC.raw, html: aC.raw ? fmtM(aC.raw) : '', col: SV_PARTY_COL.c },
             { v: aK.raw, html: aK.raw ? fmtM(aK.raw) : '', col: SV_PARTY_COL.k }
           ], { wbr: 1 }); /* ADDITION 104 */
-          units71.push({ k100: 'det', g100: code, html: '<tr>' + td(fmtQ(rowNo71[code]), 1) + td(it.star ? '٭' : '', 1) + td(E(code)) + td(E(svRizMark(code, it.fj)), 1) + td(E(it.desc || '')) + td(E(it.unit || '')) + td(fmtM(it.price), 1) +
+          units71.push({ k100: 'det', g100: code, html: '<tr>' + td(fmtQ(rowNo71[code]), 1) + td('', 1) + td(E(code)) + td(E(svRizMark(code, it.fj)), 1) + td(E(it.desc || '')) + td(E(it.unit || '')) + td(fmtM(it.price), 1) +
             '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + qtyChain + '</td>' +
             '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + amtChain + '</td></tr>' });
         });
@@ -9073,13 +9074,14 @@ function svChain(vals) { var opts104 = arguments[1] || {}; // ADDITION 13: زن�
       var fl = isPk ? (chp.coefListP || []) : (chp.coefListK || []);
       if (isPk && pkC && isFinite(pkC) && pkC !== 1) fl = fl.concat([{ val: pkC }]);
       var fml = svCoefFormula(fl);
-      var fmlCell = fml ? '<td style="border:1px solid #bbb;padding:.28rem;text-align:center"><div style="font-size:.9em">' + fml + '</div></td>' : '';
-      return { k100: 'tot', html: '<tr><td colspan="' + (fml ? 7 : 8) + '" style="border:1px solid #bbb;padding:.28rem;font-weight:700;text-align:right">جمع فصل بریال: ' + cofChain + '</td>' + fmlCell + '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + rawChain + '</td></tr>' };
+      var fmlCell = fml ? '<td style="border:1px solid #bbb;padding:.28rem;text-align:center"><div style="font-size:.85em;line-height:1.55">' + fml.replace(/×/g, '×<wbr>') + '</div></td>' : '';
+      return { k100: 'tot', html: '<tr><td colspan="' + (fml ? 7 : 8) + '" style="border:1px solid #bbb;padding:.28rem;font-weight:700;text-align:right"><div>جمع فصل بریال:</div>' + cofChain + '</td>' + fmlCell + '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + rawChain + '</td></tr>' };
     }
     /* ADDITION 24 (مریم ۰۸:۲۸ — «جای امضا ها در برگه مالی اصلاح نشده»): در حالت «جداگانه» (sep) برگه مالی به یک بخش برای هر بلوکِ فصل تقسیم می‌شود — هر بلوک (کارکرد یا مصالح پایکار) یک صفحه است و امضایش با همان سازوکارِ موجودِ fixDom + anchorSigs (مثل chunkهای ریز متره) به پایین برگ می‌رود. علت: امضای tfootِ یک جدولِ چندصفحه‌ای در کروم درست زیر محتوای هر صفحه می‌نشیند و به پایین برگ نمی‌رسد؛ با تقسیم به بخش‌های تک‌صفحه‌ای، anchorSigs امضا را به فرزند مستقیم بخش بدل می‌کند و margin-top:auto آن را به انتهای برگ می‌برد. در حالت «پشت سر هم» (cont) همان یک جدولِ واحد می‌ماند (فصل‌ها روی یک صفحه جاری‌اند و یک امضای tfootِ تکراری لازم است). */
     /* ADDITION 68 (مریم ۱۱:۵۹ — «باید جدابشه»): باند هر فصل « (رشته)» دارد (مثل خلاصه متره/ریز متره) تا فصل‌های هم‌شمارهٔ رشته‌های مختلف در چاپ مشخص باشند؛ سربرگ «فهرست بهای واحد پایه رشته X» فقط در اولین بلوک هر رشته می‌ماند. */
     /* ADDITION 105 (SV94 — مریم ۱۴۰۵/۰۹/۲۱ ۱۳:۲۴–۱۳:۲۷ «صفحه بندی در ریز متره مالی و .. رو درست کن» + «توی مالی رفته روی امضا جداول» + اسکرین‌شات برگه مالی صبا صورت ۷ که ردیف ۷۹ روی مهر افتاده بود): برگه مالی با همان بسته‌بند ریز/خلاصه صفحه‌بندی می‌شود — هر صفحه تا بالای ناحیه‌ مهر پر می‌شود، بلوک فصل در مرز آیتم‌ها می‌شکند، باند فصل روی صفحه‌ ادامه تکرار می‌شود و سرستون در هر صفحه می‌آید؛ پیش‌تر بلوک بلند با جریان طبیعی از لبه‌ برگ می‌گذشت و روی مهر می‌رفت. در حالت جداگانه هر بلوک فصل از برگ تازه شروع می‌شود (مثل قبل) و در حالت پشت سر هم فصل‌ها پشت هم پر می‌شوند. */
-    var BARGE_HDR105 = ['ردیف', '*', 'شماره', 'نوع', 'شرح کامل', 'واحد', 'بهای واحد', 'مقدار', 'مبلغ'];
+    /* ADDITION 106 (SV95 — مریم ۱۴۰۵/۰۹/۲۱: «فرم برگه مالی رو اصلاح کن الان 2تا ستاره دار است در فرم»): ستاره سرستون برگه مالی و نشان ٭ ردیف‌ها برداشته شد — آیتم ستاره‌دار فقط با علامت نوع ⭐ مشخص می‌شود؛ ستون با همان عرض می‌ماند تا چیدمان و عرض‌ها عوض نشوند. */
+    var BARGE_HDR105 = ['ردیف', '', 'شماره', 'نوع', 'شرح کامل', 'واحد', 'بهای واحد', 'مقدار', 'مبلغ'];
     var BARGE_W105 = ['5%', '3.5%', '9.5%', '5%', '31%', '6.5%', '11%', '11%', '17.5%'];
     function bargeSecs105(units) {
       var chunks = svPack100(units, svBudget100(p, d, sub, true), svBudget100(p, d, sub, false), 'barge');
@@ -9165,7 +9167,7 @@ function svChain(vals) { var opts104 = arguments[1] || {}; // ADDITION 13: زن�
       var prs = ['p', 'c', 'k'].map(function (vk) { return get(fosulCats(calc[vk], chp)); });
       var any = prs.some(function (pr) { return (pr.raw || 0) || (pr.cof || 0); });
       if (!any) return '';
-      return svChain(prs.map(function (pr, i) { return { v: pr.raw, html: svAmtCell(pr.raw, pr.cof), col: SV_PARTY_COL[['p', 'c', 'k'][i]] }; }), { inline105: 1, wbr: 1 }); /* ADDITION 105 */
+      return svChain(prs.map(function (pr, i) { return { v: pr.raw, html: svAmtCell(pr.raw, pr.cof), col: SV_PARTY_COL[['p', 'c', 'k'][i]] }; }), { below: 1, wbr: 1 }); /* ADDITION 105 */
     }
     var sumCats = {};
     /* ADDITION 68 (مریم ۱۱:۵۹ — «باید جدابشه»): خلاصه فصول رشته‌اول چیده می‌شود — اول ابنیه (۱۱)، بعد مکانیک (۱۲)، بعد برق (۱۳)، و شمارهٔ فصل عددی صعودی داخل هر رشته (نیت ADDITION 27 حفظ می‌شود؛ a.chaps از قبل رشته‌اول است، این سورت همان ترتیب را تثبیت می‌کند). */
@@ -9189,12 +9191,12 @@ function svChain(vals) { var opts104 = arguments[1] || {}; // ADDITION 13: زن�
         s.pk.raw += cv.pk.raw; s.pk.cof += cv.pk.cof;
       });
       fosCur.push({ k100: 'det', html: '<tr>' + td(fmtQ(chp.ch), 1) + td(E(chp.title)) +
-        '<td style="border:1px solid #bbb;padding:.28rem .1rem;text-align:center;font-size:.66rem">' + catChain(chp, function (cv) { return cv.feh; }) + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem .1rem;text-align:center;font-size:.66rem">' + catChain(chp, function (cv) { return cv.star; }) + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem .1rem;text-align:center;font-size:.66rem">' + catChain(chp, function (cv) { return cv.nw; }) + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem .1rem;text-align:center;font-size:.66rem">' + catChain(chp, function (cv) { return cv.fa; }) + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem .1rem;text-align:center;font-size:.66rem">' + catChain(chp, function (cv) { return cv.pk; }) + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem .1rem;text-align:center;font-weight:700;font-size:.66rem">' + catChain(chp, function (cv) { return { raw: cv.feh.raw + cv.star.raw + cv.nw.raw + cv.fa.raw + cv.pk.raw, cof: cv.feh.cof + cv.star.cof + cv.nw.cof + cv.fa.cof + cv.pk.cof }; }) + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem .1rem;text-align:center;font-size:.56rem">' + catChain(chp, function (cv) { return cv.feh; }) + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem .1rem;text-align:center;font-size:.56rem">' + catChain(chp, function (cv) { return cv.star; }) + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem .1rem;text-align:center;font-size:.56rem">' + catChain(chp, function (cv) { return cv.nw; }) + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem .1rem;text-align:center;font-size:.56rem">' + catChain(chp, function (cv) { return cv.fa; }) + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem .1rem;text-align:center;font-size:.56rem">' + catChain(chp, function (cv) { return cv.pk; }) + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem .1rem;text-align:center;font-weight:700;font-size:.56rem">' + catChain(chp, function (cv) { return { raw: cv.feh.raw + cv.star.raw + cv.nw.raw + cv.fa.raw + cv.pk.raw, cof: cv.feh.cof + cv.star.cof + cv.nw.cof + cv.fa.cof + cv.pk.cof }; }) + '</td>' +
         td(fmtQ(pc) + '٪', 1) + '</tr>' });
     });
     function totCatChain(get) {
@@ -9205,22 +9207,23 @@ function svChain(vals) { var opts104 = arguments[1] || {}; // ADDITION 13: زن�
       });
       var any = prs.some(function (pr) { return (pr.raw || 0) || (pr.cof || 0); });
       if (!any) return '';
-      return svChain(prs.map(function (pr, i) { return { v: pr.raw, html: svAmtCell(pr.raw, pr.cof), col: SV_PARTY_COL[['p', 'c', 'k'][i]] }; }), { inline105: 1, wbr: 1 }); /* ADDITION 105 */
+      return svChain(prs.map(function (pr, i) { return { v: pr.raw, html: svAmtCell(pr.raw, pr.cof), col: SV_PARTY_COL[['p', 'c', 'k'][i]] }; }), { below: 1, wbr: 1 }); /* ADDITION 105 */
     }
     if (!fosGroups.length) fosGroups.push([]);
     fosGroups[fosGroups.length - 1].push({ k100: 'sub', html: '<tr>' + '<td colspan="2" style="border:1px solid #bbb;padding:.28rem;font-weight:700">جمع با احتساب ضرایب</td>' +
-      '<td style="border:1px solid #bbb;padding:.28rem .1rem;text-align:center;font-weight:700;font-size:.66rem">' + totCatChain(function (s) { return s.feh; }) + '</td>' +
-      '<td style="border:1px solid #bbb;padding:.28rem .1rem;text-align:center;font-weight:700;font-size:.66rem">' + totCatChain(function (s) { return s.star; }) + '</td>' +
-      '<td style="border:1px solid #bbb;padding:.28rem .1rem;text-align:center;font-weight:700;font-size:.66rem">' + totCatChain(function (s) { return s.nw; }) + '</td>' +
-      '<td style="border:1px solid #bbb;padding:.28rem .1rem;text-align:center;font-weight:700;font-size:.66rem">' + totCatChain(function (s) { return s.fa; }) + '</td>' +
-      '<td style="border:1px solid #bbb;padding:.28rem .1rem;text-align:center;font-weight:700;font-size:.66rem">' + totCatChain(function (s) { return s.pk; }) + '</td>' +
-      '<td style="border:1px solid #bbb;padding:.28rem .1rem;text-align:center;font-weight:700;font-size:.66rem">' + totCatChain(function (s) { return { raw: s.feh.raw + s.star.raw + s.nw.raw + s.fa.raw + s.pk.raw, cof: s.feh.cof + s.star.cof + s.nw.cof + s.fa.cof + s.pk.cof }; }) + '</td>' +
+      '<td style="border:1px solid #bbb;padding:.28rem .1rem;text-align:center;font-weight:700;font-size:.60rem">' + totCatChain(function (s) { return s.feh; }) + '</td>' +
+      '<td style="border:1px solid #bbb;padding:.28rem .1rem;text-align:center;font-weight:700;font-size:.60rem">' + totCatChain(function (s) { return s.star; }) + '</td>' +
+      '<td style="border:1px solid #bbb;padding:.28rem .1rem;text-align:center;font-weight:700;font-size:.60rem">' + totCatChain(function (s) { return s.nw; }) + '</td>' +
+      '<td style="border:1px solid #bbb;padding:.28rem .1rem;text-align:center;font-weight:700;font-size:.60rem">' + totCatChain(function (s) { return s.fa; }) + '</td>' +
+      '<td style="border:1px solid #bbb;padding:.28rem .1rem;text-align:center;font-weight:700;font-size:.60rem">' + totCatChain(function (s) { return s.pk; }) + '</td>' +
+      '<td style="border:1px solid #bbb;padding:.28rem .1rem;text-align:center;font-weight:700;font-size:.60rem">' + totCatChain(function (s) { return { raw: s.feh.raw + s.star.raw + s.nw.raw + s.fa.raw + s.pk.raw, cof: s.feh.cof + s.star.cof + s.nw.cof + s.fa.cof + s.pk.cof }; }) + '</td>' +
       td('<b>۱۰۰٪</b>', 1) + '</tr>' });
+    /* ADDITION 106 (SV95 — مریم ۱۴۰۵/۰۹/۲۱: «فرم خلاصه فصول کلا بهم ریخته» + «مبالغ دفتر چه ها هم همینطور»؛ اسکرین‌شات صورت ۷ صبا): زنجیره‌های درون‌خطی SV94 در چاپ واقعی کروم از سلول بیرون می‌زدند و روی ستون‌های کناری می‌افتادند — مدل پهنای نویسه SV94 رقم B Nazanin را کم برآورد کرده بود (رقم واقعی حدود ۰٫۵۵em است: زنجیره دو مقداری ۱۵رقمی با تیک‌ها حدود ۳۸mm می‌خواهد و سلول ۱۳٫۷٪ فقط حدود ۲۲mm جا دارد). زنجیره‌ها پشته‌ای شدند (مقدار خط‌خورده بالا، مقدار تازه زیرش، تیک زیر مقدار — الگوی SV93) و شکست فقط میان دو مقدار رخ می‌دهد؛ فونت مبلغ .56rem شد و عرض‌ها بازچیده شدند: شرح فصول ۱۰٪، مبلغ‌ها ۱۳٫۶٪ (مقدار ۱۵رقمی با جداکننده حدود ۲۲٫۷mm در فضای مفید ۲۳٫۶mm جا می‌شود)، جمع فصل ۱۴٫۵٪، ٪ وزنی ۵٪. دفترچه‌ها هم با همان مدل کالیبره سرریز داشت و همان اصلاح را گرفت (زنجیره پشته‌ای + .60rem؛ عرض‌هایش می‌مانند و مقدار ۱۵رقمی در فضای مفید ۲۶mm جا می‌شود). مبلغ‌ها عوض نمی‌شوند. */
     /* ADDITION 105 (SV94 — صفحه‌بندی): خلاصه فصول رشته‌به‌رشته بسته می‌شود — هر رشته از برگ تازه (قاعده‌ SV72، پیش‌تر با break-before روی ردیف بود و حالا بخش جدا دارد) و گروه بلندتر از یک برگ در مرز ردیف‌های فصل می‌شکند با سرستون تکراری؛ هیچ ردیفی وارد ناحیه‌ مهر نمی‌شود و ردیف جمع با آخرین گروه می‌ماند. */
     return fosGroups.map(function (g) {
       var chunks = svPack100(g, svBudgetP100(p, d, sub, true), svBudgetP100(p, d, sub, false), 'fosul');
       return chunks.map(function (c, i) {
-        return repSection(p, d, 'خلاصه فصول', sub, tblHtml(['فصل', 'شرح فصول', 'فهرست بها', 'ستاره‌دار', 'قیمت جدید', 'فاکتوری', 'مصالح پایکار', 'جمع فصل', '٪ وزنی'], c.rows.map(function (u) { return u.html; }).join(''), ['3.5%', '7.5%', '13.7%', '13.7%', '13.7%', '13.7%', '13.7%', '15%', '5.5%']), i === 0 ? { sv: 1 } : { sv: 1, hd: 'title' });
+        return repSection(p, d, 'خلاصه فصول', sub, tblHtml(['فصل', 'شرح فصول', 'فهرست بها', 'ستاره‌دار', 'قیمت جدید', 'فاکتوری', 'مصالح پایکار', 'جمع فصل', '٪ وزنی'], c.rows.map(function (u) { return u.html; }).join(''), ['2.5%', '10%', '13.6%', '13.6%', '13.6%', '13.6%', '13.6%', '14.5%', '5%']), i === 0 ? { sv: 1 } : { sv: 1, hd: 'title' });
       }).join('');
     }).join('');
   }
@@ -9270,7 +9273,7 @@ function svChain(vals) { var opts104 = arguments[1] || {}; // ADDITION 13: زن�
         var codes = g.byType[t];
         if (!codes || !codes.length) return;
         var suffix60 = (t === 'فهرستی') ? '' : ' — ' + t;
-        units.push({ k100: 'fasl', html: '<tr><td colspan="7" style="background:#f3ead2;font-weight:700">' + fmtQ(g.ch) + ' — ' + E(svFaslTitle(g.bk, g.ch)) + suffix60 + ' (' + E(SV_RESHTE_FULL[g.bk] || g.bk) + ')</td></tr>', amt: 0, band: true, breakBefore: firstBand60 ? (sep && !firstFasl60) : false });
+        units.push({ k100: 'fasl', html: '<tr><td colspan="6" style="background:#f3ead2;font-weight:700">' + fmtQ(g.ch) + ' — ' + E(svFaslTitle(g.bk, g.ch)) + suffix60 + ' (' + E(SV_RESHTE_FULL[g.bk] || g.bk) + ')</td></tr>', amt: 0, band: true, breakBefore: firstBand60 ? (sep && !firstFasl60) : false });
         firstBand60 = false;
         var s60 = { jP: 0, jC: 0, jK: 0, kP: 0, kC: 0, kK: 0 };
         codes.forEach(function (code) {
@@ -9283,11 +9286,11 @@ function svChain(vals) { var opts104 = arguments[1] || {}; // ADDITION 13: زن�
           /* ADDITION 101 (SV91 — مریم: «خلاصه متره هم کد رو بیار قبل از شرح» + «شماره نوع شرح» + «نه برداشته نشن ترتیب سل‌ها»): در خلاصه متره هیچ ستونی حذف نمی‌شود و چیزی در شرح ادغام نمی‌شود؛ فقط ترتیب ستون‌ها شماره، نوع، شرح می‌شود. */
           /* ADDITION 104 (SV93 — مریم ۱۴۰۵/۰۹/۲۱: «یک مورد هم از خلاصه متره حذف کن ردیف ضریب رو» + «در خلاصه متره ستون جزئی رو هم حذف کن»): ستون‌های ضریب و جزئی از خلاصه متره برداشته شدند؛ کلی همان مقدار تجمعی است و عوض نمی‌شود. */
           /* ADDITION 105 (SV94 — مریم ۱۴۰۵/۰۹/۲۱: «خلاصه متره ردیف از متره رو بردار»): ستون «از ریزمتره» هم از خلاصه متره برداشته شد؛ کلی همان مقدار تجمعی است و عوض نمی‌شود. */
-          units.push({ k100: 'det', g100: fkey + '|' + t + '|' + code, html: '<tr>' + td(fmtQ(rn60), 1) + td(E(SV_RESHTE_FULL[it.bank] || it.bank)) + td(E(code)) + td(E(svRizMark(code, fj60)), 1) + td(E(it.desc || '')) +
+          units.push({ k100: 'det', g100: fkey + '|' + t + '|' + code, html: '<tr>' + td(fmtQ(rn60), 1) + td(E(code)) + td(E(svRizMark(code, fj60)), 1) + td(E(it.desc || '')) +
             '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + svChain([{ v: cP.qty, html: fmtQ(cP.qty), col: SV_PARTY_COL.p }, { v: cC.qty, html: fmtQ(cC.qty), col: SV_PARTY_COL.c }, { v: cK.qty, html: fmtQ(cK.qty), col: SV_PARTY_COL.k }]) + '</td>' + td(E(it.unit || '')) + '</tr>', amt: Math.round((itK ? itK.qty : 0) * (it.price || 0)) });
           var pkP = itP ? itP.qtyPk : 0, pkC = itC ? itC.qtyPk : 0, pkK = itK ? itK.qtyPk : 0;
           if (pkP || pkC || pkK) {
-            units.push({ k100: 'det', g100: fkey + '|' + t + '|' + code, html: '<tr>' + td('', 1) + td(E(SV_RESHTE_FULL[it.bank] || it.bank)) + td(E(code)) + td(E(svRizMark(code, fj60)), 1) + td(E((it.desc || '') + ' (مصالح پایکار)')) +
+            units.push({ k100: 'det', g100: fkey + '|' + t + '|' + code, html: '<tr>' + td(fmtQ(rn60), 1) + td(E(code)) + td(E(svRizMark(code, fj60)), 1) + td(E((it.desc || '') + ' (مصالح پایکار)')) +
               '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + svChain([{ v: cP.qtyPk, html: fmtQ(cP.qtyPk), col: SV_PARTY_COL.p }, { v: cC.qtyPk, html: fmtQ(cC.qtyPk), col: SV_PARTY_COL.c }, { v: cK.qtyPk, html: fmtQ(cK.qtyPk), col: SV_PARTY_COL.k }]) + '</td>' + td(E(it.unit || '')) + '</tr>', amt: Math.round(pkK * (it.price || 0)) });
           }
           s60.jP += (qP + pkP);
@@ -9305,12 +9308,13 @@ function svChain(vals) { var opts104 = arguments[1] || {}; // ADDITION 13: زن�
     /* ADDITION 103 (SV92): خلاصه متره عرض ستون صریح گرفت (شرح مختصر ۳۲٪) تا با چیدمان ثابت دقیقاً عرض محتوا را بگیرد؛ ترتیب ستون‌ها همان شماره، نوع، شرح می‌ماند. */
     /* ADDITION 104 (SV93): خلاصه متره هشت ستون شد (ضریب و جزئی رفتند)؛ فضای آزادشده بیشتر به شرح مختصر رسید و واحد پهن‌تر شد تا «مترمربع» داخل سلول بماند. */
     /* ADDITION 105 (SV94 — مریم ۱۴۰۵/۰۹/۲۱: «خلاصه متره ردیف از متره رو بردار» + «اندازه ردیف رو بزرگتر کن بشه 45-45 هم جا بشه» + «الان میزنه بیرون»): ستون «از ریزمتره» برداشته شد و خلاصه متره هفت ستون شد؛ از ۹٪ آزادشده ۵٪ به شرح مختصر رسید (۴۴٪ به ۴۹٪)، ۲٪ به کلی (۱۳٪ به ۱۵٪) و ۲٪ به ردیف (۴٫۵٪ به ۶٫۵٪) تا مقداری مثل «۴۵-۴۵» در یک سطر جا شود و بیرون نزند. */
-    var cols = ['ردیف', 'رشته', 'شماره', 'نوع', 'شرح مختصر', 'کلی', 'واحد'];
+    /* ADDITION 106 (SV95 — مریم ۱۴۰۵/۰۹/۲۱: «در خلاصه متره رشته رو کلا بردار نیاز نیست» + «شماره گذاری ها پایکار رو نمیاری در خلاصه متره»): ستون رشته از خلاصه متره برداشته شد (۶ ستون؛ فضای آن به شرح مختصر رسید) و ردیف دوقلوی پایکار شماره ردیف همان آیتم را گرفت — پیش‌تر سلول ردیفش خالی می‌ماند. ترتیب ردیف‌ها و کلی‌ها عوض نمی‌شوند. */
+    var cols = ['ردیف', 'شماره', 'نوع', 'شرح مختصر', 'کلی', 'واحد'];
     var chunks = svPack100(units, svBudget100(p, d, sub, true), svBudget100(p, d, sub, false), 'khol'); /* ADDITION 100 */
     /* ADDITION 12: خلاصه متره خلاصهٔ مقادیر است — ردیف «نقل از/به صفحه» (مبلغ) ندارد؛ تکه‌بندی صفحه‌ای می‌ماند تا سربرگ/امضا در هر صفحه بیاید */
     return chunks.map(function (ck, idx) {
       var body = ck.rows.map(function (u) { return u.html; }).join('');
-      return repSection(p, d, 'خلاصه متره', sub, tblHtml(cols, body, ['6.5%', '7%', '9%', '5%', '49%', '15%', '8.5%']), { sv: 1, ls: 1, hd: idx ? 'title' : '' });
+      return repSection(p, d, 'خلاصه متره', sub, tblHtml(cols, body, ['6.5%', '9%', '5%', '56%', '15%', '8.5%']), { sv: 1, ls: 1, hd: idx ? 'title' : '' });
     }).join('');
   }
   /* صفحه‌بندی ریز/خلاصه متره برای «نقل از صفحه قبل / نقل به صفحه بعد» (مرجع: 008.pdf) — هر تکه یک صفحهٔ چاپ است؛ مبلغ انتقالی = جمع خام (مقدار × بهای واحد) تا آن نقطه. تعداد ردیف در هر صفحه برآورد محافظه‌کارانه است (با thead/tfoot تکرارشونده، سرریز احتمالی هم سربرگ/امضا دارد). */
@@ -9365,7 +9369,8 @@ function svChain(vals) { var opts104 = arguments[1] || {}; // ADDITION 13: زن�
     /* ADDITION 101: شاخص ستون‌های شرح و ملاحظات در ریز متره با حذف کد و نوع جابه‌جا شد؛ نویسه در سطر همان برآورد محافظه‌کارانه می‌ماند تا بودجه بسته‌بندی نشکند. */
     /* ADDITION 103 (SV92): شرح ریز متره پهن‌تر شد (۳۸٪) و ملاحظات باریک‌تر (۹٫۵٪)، پس نویسه در سطر شرح ۵۴ و ملاحظات ۱۷ شد؛ ردیف‌های «جمع …» با فونت بزرگ‌تر (.95rem) و برچسب بلندشان حالا با شکست خط شمرده می‌شوند (۸۸ نویسه در سطر روی سلول برچسب ۷۱٫۵٪ عرض، ارتفاع پایه ۸mm و هر سطر اضافه ۵٫۶mm) — پیش‌تر همیشه یک سطر حساب می‌شدند و بسته‌بندی ارتفاعشان را کم می‌شمرد. */
     /* ADDITION 105: نقشه‌ شکست خط هر فرم — برگه مالی شرح کامل ۳۱٪ افقی (۸۲٫۸mm) یعنی ۴۳ نویسه؛ دفترچه‌ها ستون نام ۱۲٪ عمودی (۲۱٫۶mm) یعنی ۱۱ نویسه؛ خلاصه فصول شرح فصول ۱۲٪ یعنی ۱۱ نویسه؛ روکش شرح ۶۸٪ عمودی (۱۲۲mm) یعنی ۶۵ نویسه. */
-    var wrap = (form === 'khol') ? { 4: 66 } : (form === 'barge') ? { 4: 43 } : (form === 'daf') ? { 0: 9, 1: 23, 2: 23, 3: 23, 4: 23, 5: 23, 6: 24 } : (form === 'fosul') ? { 1: 7, 2: 21, 3: 21, 4: 21, 5: 21, 6: 21, 7: 23 } : (form === 'rook') ? { 0: 65 } : { 1: 47, 9: 16 }; /* ADDITION 105: شرح مختصر خلاصه ۴۹٪ شد پس ۶۶ نویسه در سطر (۱۳۰٫۸mm منهای پدینگ با نویسه ۱٫۸۵mm حدود ۶۹ می‌شود و ۶۶ محافظه‌کارانه است)؛ شرح ریز ۳۳٫۵٪ شد پس ۴۷ نویسه در سطر (۸۹٫۴mm با همان نویسه حدود ۴۷) و ملاحظات ۱۲٪ شد پس ۱۶ نویسه در سطر (۳۲mm منهای پدینگ حدود ۱۶)؛ شاخص ستون شرح خلاصه همان ۴ می‌ماند چون ستون حذف‌شده بعد از شرح بود. */ /* ADDITION 104: شرح خلاصه پهن‌تر شد (۴۴٪) پس ۶۰ نویسه در سطر؛ ملاحظات ریز ۲۵٫۴mm با نویسه ۱٫۸۵mm فقط ۱۴ نویسه می‌گیرد (۱۷ زیاد بود) */
+    /* ADDITION 106: مدل ارتفاع با ستون‌های تازه ریز و خلاصه و خط‌های زنجیره هماهنگ شد — ملاحظات ریز ۱۸٪ یعنی ۲۴ نویسه در سطر، جمع کل ۱۳٪ یعنی ۱۷، شرح خلاصه ۵۶٪ یعنی ۷۶؛ ردیف جمع فصل برگه مالی برچسب + خط‌های زنجیره + شکست فرمول شمرده می‌شود. */
+    var wrap = (form === 'khol') ? { 3: 76 } : (form === 'barge') ? { 4: 43 } : (form === 'daf') ? { 0: 9 } : (form === 'fosul') ? { 1: 10 } : (form === 'rook') ? { 0: 65 } : { 1: 47, 7: 17, 8: 24 }; /* ADDITION 105: شرح مختصر خلاصه ۴۹٪ شد پس ۶۶ نویسه در سطر (۱۳۰٫۸mm منهای پدینگ با نویسه ۱٫۸۵mm حدود ۶۹ می‌شود و ۶۶ محافظه‌کارانه است)؛ شرح ریز ۳۳٫۵٪ شد پس ۴۷ نویسه در سطر (۸۹٫۴mm با همان نویسه حدود ۴۷) و ملاحظات ۱۲٪ شد پس ۱۶ نویسه در سطر (۳۲mm منهای پدینگ حدود ۱۶)؛ شاخص ستون شرح خلاصه همان ۴ می‌ماند چون ستون حذف‌شده بعد از شرح بود. */ /* ADDITION 104: شرح خلاصه پهن‌تر شد (۴۴٪) پس ۶۰ نویسه در سطر؛ ملاحظات ریز ۲۵٫۴mm با نویسه ۱٫۸۵mm فقط ۱۴ نویسه می‌گیرد (۱۷ زیاد بود) */
     cells.forEach(function (t, i) {
       var cpl = wrap[i];
       if (cpl && t.length > cpl) lines = Math.max(lines, Math.ceil(t.length / cpl));
@@ -9374,11 +9379,31 @@ function svChain(vals) { var opts104 = arguments[1] || {}; // ADDITION 13: زن�
     /* ADDITION 105: تیک‌ها درون‌خطی شدند پس سطر اضافه‌ تیک نیست؛ شکست خط سلول مبلغ از طول متن زنجیره (مبلغ خط‌خورده + مبلغ تازه + تیک‌ها) با نویسه‌در‌سطر همان ستون شمرده می‌شود. */
     if (form === 'barge') {
       if ((cells[8] || '').length > 22 || (cells[7] || '').length > 18) lines = Math.max(lines, 2);
-      if (u.k100 === 'tot') lines = Math.max(lines, Math.ceil((cells[0] || '').length / 95));
+      if (u.k100 === 'tot') {
+        var g106 = ((cells[0] || '').match(/[۰-۹][۰-۹٬٫]*/g) || []).length;
+        lines = Math.max(lines, 1 + (g106 >= 2 ? 2 : 1));
+        if (cells.length > 2) lines = Math.max(lines, Math.ceil((cells[1] || '').length / 18));
+        lines = Math.max(lines, Math.ceil((cells[cells.length - 1] || '').length / 23));
+      }
+    }
+    if (form === 'fosul' || form === 'daf') {
+      var totF106 = form === 'fosul' && cells.length === 8;
+      var lo106 = form === 'fosul' ? (totF106 ? 1 : 2) : 1, hi106 = form === 'fosul' ? (totF106 ? 6 : 7) : 6;
+      for (var ci106 = lo106; ci106 <= hi106 && ci106 < cells.length; ci106++) {
+        var ct106 = cells[ci106] || '';
+        if (!ct106.trim()) continue;
+        var gs106 = ct106.match(/[۰-۹][۰-۹٬٫]*/g) || [];
+        var ln106 = ct106.indexOf('با ضرایب') >= 0 ? gs106.length : (gs106.length >= 2 ? 2 : 1);
+        if (ct106.indexOf('✓') >= 0) ln106 += 1;
+        var cpl106 = form === 'fosul' ? ((totF106 ? ci106 === 6 : ci106 === 7) ? 17 : 15) : 16;
+        var mx106 = 0; gs106.forEach(function (g) { mx106 = Math.max(mx106, g.length); });
+        if (mx106 > cpl106) ln106 += 1;
+        lines = Math.max(lines, ln106);
+      }
     }
     if (form === 'rook' && cells.join(' ').indexOf('با ضرایب') >= 0) lines = Math.max(lines, 2);
     if (form === 'riz' && (u.k100 === 'tot' || u.k100 === 'sub')) {
-      var tl103 = Math.max(1, Math.ceil((cells[0] || '').length / 86)); /* ADDITION 104: سلول برچسب ۱۹۰٫۹mm با نویسه ۲٫۲mm در فونت .95rem یعنی ۸۶ نویسه */
+      var tl103 = Math.max(1, Math.ceil((cells[0] || '').length / 84), Math.ceil((cells[1] || '').length / 40)); /* ADDITION 104 (SV95): سلول برچسب ۶۹٪ (۱۸۴mm) با نویسه ۲٫۲mm در فونت .95rem یعنی ۸۴ نویسه؛ سلول ادغام‌شده مبلغ ۳۱٪ یعنی ۴۰ */
       return (7.7 + (tl103 - 1) * 5.6) * 1.02; /* ADDITION 104: ردیف جمع واقعی ۷٫۶۸mm (صفحه ۸ PDF) */
     }
     return (7.7 + (lines - 1) * 5.05) * 1.02; /* ADDITION 104: ردیف جزئی واقعی ۷٫۶۸mm (صفحه ۸ PDF: پدینگ ۲٫۳۷ + خط ۵٫۰۵ + حاشیه) */ /* ADDITION 104: ردیف جزئی واقعی ۷٫۴mm است (خط ۴٫۷۴ + پدینگ ۲٫۳۷ + حاشیه)؛ پایه ۷٫۱ با ضریب امن همان می‌شود و هر سطر اضافه ۴٫۷۵mm */
@@ -9497,17 +9522,14 @@ function svChain(vals) { var opts104 = arguments[1] || {}; // ADDITION 13: زن�
       /* ADDITION 101 (SV91): سلول کد فهرست و نوع از ردیف جزئی برداشته شد؛ کد و علامت نوع در باند آیتم می‌آیند. */
       return '<tr>' + td(fmtQ(itemNo) + '-' + fmtQ(subNo), 1) + td(E(loc)) +
         td(r.count == null ? '' : fmtQ(r.count), 1) + td(r.len == null ? '' : fmtQ(r.len), 1) + td(r.wid == null ? '' : fmtQ(r.wid), 1) + td(r.hgt == null ? '' : fmtQ(r.hgt), 1) + td(r.wgt == null ? '' : fmtQ(r.wgt), 1) +
-        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + qCh + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center"></td>' + td(E(r.note || r.remark || '')) + '</tr>';
+        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + qCh + '</td>' + td(E(r.note || r.remark || '')) + '</tr>';
     }
     /* ADDITION 91 (SV81 — مریم ۱۴۰۵/۰۹/۱۸: «در صورت وضعیت پیمانکاران آیتم ها در ریز متره جدا نمی شوند» + «همان منطق صورت وضعیت به کارفرما را در همه صورت وضعیت ها لحاظ کن» + «باید آیتم ها تفکیک شده باشند»): باند فصل و زیرمجموع «جمع نوع» برای سند جزء هم بود (svRizSec برای emp/sub/min بایت‌به‌بایت یکی است — در هارنس اثبات شد)، ولی خود آیتم‌ها هیچ جدایی نداشتند: ردیف‌های یک آیتم با شرح تکراری پشت سر هم می‌آمدند و مرز آیتم فقط شماره ردیف بود. حالا هر آیتم (کد) بلوک خودش را دارد — باند «کد — شرح» بالای ردیف‌هایش و ردیف «جمع شرح» با جمع جزئی/کلی سه‌طرفه پایینش (همان الگوی rizGrouped55 در قالب واحد، که روی بخش‌های data-sv اعمال نمی‌شود؛ پس تفکیک باید در خود svRizSec باشد). برای همه نوع سند یکسان است. ردیف جمع amt:0 دارد تا در «نقل از/به صفحه» دوبار شمرده نشود (مثل «جمع نوع»). */
     /* ADDITION 99 (SV89 — مریم ۱۴۰۵/۰۹/۱۹: ردیف جمع شرح فقط جمع کلی دارد — سلول جمع جزئی خالی می‌ماند) */
     /* ADDITION 103 (SV92 — مریم ۱۴۰۵/۰۹/۲۱: «توضیحات زیر آیتم بزرگتر بشه»): متن ردیف «جمع …» زیر هر آیتم (کارکرد و پایکار) و ردیف «جمع نوع» در ریز متره با فونت .95rem چاپ می‌شود (بود .8rem جدول)؛ متن برچسب و جای جمع جزئی/کلی عوض نمی‌شود. */
     function totRow91(label, sP, sC, sK) {
-      return { k100: 'tot', html: '<tr><td colspan="7" style="border:1px solid #bbb;padding:.28rem;font-size:.95rem;font-weight:700;background:#f3ead2;text-align:right">جمع ' + E(label) + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700"></td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + qtyChain21(sP, sC, sK) + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem"></td></tr>', amt: 0 };
+      return { k100: 'tot', html: '<tr><td colspan="7" style="border:1px solid #bbb;padding:.28rem;font-size:.95rem;font-weight:700;background:#f3ead2;text-align:right">جمع کل' + (label ? ' — ' + E(label) : '') + '</td>' +
+        '<td colspan="2" style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700;font-size:.95rem">' + qtyChain21(sP, sC, sK) + '</td></tr>', amt: 0 };
     }
     codeOrder.forEach(function (code) {
       var sn = svSnapRes(dd, code); /* ADDITION 41: قیمتِ صفر/خالیِ اسنپ از ستاره‌دار/بانک خوانده می‌شود (ریز متره هم ریالِ درست را نشان می‌دهد). */
@@ -9523,7 +9545,7 @@ function svChain(vals) { var opts104 = arguments[1] || {}; // ADDITION 13: زن�
       var rows71 = [], sP71 = 0, sC71 = 0, sK71 = 0;
       if (kRows.length) {
         itemNo++;
-        rows71.push({ k100: 'band', html: '<tr><td colspan="10" style="background:#f3ead2;font-weight:700">' + band101 + '</td></tr>', amt: 0, band: true });
+        rows71.push({ k100: 'band', html: '<tr><td colspan="9" style="background:#f3ead2;font-weight:700">' + band101 + '</td></tr>', amt: 0, band: true });
         var gP = rowsFor21(rowsP21, code, false), gC = rowsFor21(rowsC21, code, false), gK = rowsFor21(rowsK21, code, false);
         var runP = 0, runC = 0, runK = 0, kP91 = 0, kC91 = 0, kK91 = 0;
         kRows.forEach(function (r, i) {
@@ -9537,7 +9559,7 @@ function svChain(vals) { var opts104 = arguments[1] || {}; // ADDITION 13: زن�
       }
       if (pkRows.length) {
         itemNo++;
-        rows71.push({ k100: 'band', html: '<tr><td colspan="10" style="background:#f3ead2;font-weight:700">' + band101 + ' — مصالح پایکار</td></tr>', amt: 0, band: true });
+        rows71.push({ k100: 'band', html: '<tr><td colspan="9" style="background:#f3ead2;font-weight:700">' + band101 + ' — مصالح پایکار</td></tr>', amt: 0, band: true });
         var hP = rowsFor21(rowsP21, code, true), hC = rowsFor21(rowsC21, code, true), hK = rowsFor21(rowsK21, code, true);
         var runP2 = 0, runC2 = 0, runK2 = 0, pP91 = 0, pC91 = 0, pK91 = 0;
         pkRows.forEach(function (r, i) {
@@ -9559,7 +9581,7 @@ function svChain(vals) { var opts104 = arguments[1] || {}; // ADDITION 13: زن�
         var blks = g.byType[t];
         if (!blks || !blks.length) return;
         var suffix71 = (t === 'فهرستی') ? '' : ' — ' + t;
-        units.push({ k100: 'fasl', html: '<tr><td colspan="10" style="background:#f3ead2;font-weight:700">' + fmtQ(g.ch) + ' — ' + E(svFaslTitle(g.bk, g.ch)) + suffix71 + ' (' + E(SV_RESHTE_FULL[g.bk] || g.bk) + ')</td></tr>', amt: 0, band: true, breakBefore: firstBand71 ? (sep && !firstFasl71) : false });
+        units.push({ k100: 'fasl', html: '<tr><td colspan="9" style="background:#f3ead2;font-weight:700">' + fmtQ(g.ch) + ' — ' + E(svFaslTitle(g.bk, g.ch)) + suffix71 + ' (' + E(SV_RESHTE_FULL[g.bk] || g.bk) + ')</td></tr>', amt: 0, band: true, breakBefore: firstBand71 ? (sep && !firstFasl71) : false });
         firstBand71 = false;
         var sP = 0, sC = 0, sK = 0;
         blks.forEach(function (b) {
@@ -9573,10 +9595,11 @@ function svChain(vals) { var opts104 = arguments[1] || {}; // ADDITION 13: زن�
     });
     /* ADDITION 97 (SV87 — مریم ۱۴۰۵/۰۹/۱۹: «از برگه ریز متره کلا شرح مختصر رو بردار اول هر آیتم شرحش میاد با کد دیگه توی برگه نمی خواد بزاری تکراری است و جا می گیره»): ستون «شرح مختصر» از چاپ ریز متره برداشته شد — سربرگ + سلول هر ردیف جزئی؛ همان شرح (sn.desc) را باند «کد — شرح» (SV81) بالای هر بلوک آیتم نشان می‌دهد، پس ستون تکراری بود و جا می‌گرفت. فقط نمایش است — مبلغ‌ها، نقل‌ها و «جمع شرح» عوض نمی‌شوند؛ colspans از ۱۳ به ۱۲ و از ۱۰ به ۹ می‌رسند. خلاصه متره، قالب v14 و ریز متره صورت‌جلسه دست نمی‌خورند (آنجا شرح تکراری نیست). */
     /* ADDITION 101 (SV91): ریز متره ۱۰ ستون شد؛ عرض ستون‌های دیگر همان سهم تقریبی پیشین را نگه می‌دارند و همه فضای کد و نوع (۱۲٪) به شرح عملیات / محل اضافه شد (۱۸٪ به ۳۰٪). */
-    var cols = ['ردیف', 'شرح عملیات / محل', 'تعداد', 'طول', 'عرض', 'ارتفاع', 'وزن', 'جمع جزئی', 'جمع کلی', 'ملاحظات'];
+    /* ADDITION 106 (SV95 — مریم ۱۴۰۵/۰۹/۲۱: «متن جمع جزئی رو بردار بزن جمع کل و زیر آیتم کل عدد ها رو جمع کن» + «فضای جمع کل رو با ملاحظات یکی کن» + «یکم بزرگ تر بشه»): دو ستون جمع جزئی و جمع کلی ریز متره یکی شدند — یک ستون «جمع کل»؛ عدد هر ردیف جزئی همان‌جا می‌آید و زیر هر آیتم ردیف «جمع کل» جمع همه عددهای آیتم را در سلولی ادغام‌شده با ملاحظات (پهن‌تر و با فونت .95rem) نشان می‌دهد. ریز متره ۹ ستون شد: جمع کل ۱۳٪ و ملاحظات ۱۸٪؛ مبلغ‌ها و جمع کلی هر آیتم عوض نمی‌شوند. */
+    var cols = ['ردیف', 'شرح عملیات / محل', 'تعداد', 'طول', 'عرض', 'ارتفاع', 'وزن', 'جمع کل', 'ملاحظات'];
     /* ADDITION 103 (SV92 — مریم: «خود فرم هم عرضی فیت بشه» + «اون جدول خالی به توضیحات اضافه کنه»): فضای ستون‌های عددی تقریباً خالی (تعداد و طول و عرض و ارتفاع و وزن و ملاحظات) به شرح عملیات / محل رسید (۳۰٪ به ۳۸٪)؛ جمع عرض‌ها ۱۰۰٪ می‌ماند و با چیدمان ثابت جدول دقیقاً عرض محتوا را می‌گیرد. */
     /* ADDITION 105 (SV94 — مریم: «اندازه ردیف رو بزرگتر کن بشه 45-45 هم جا بشه» + «الان میزنه بیرون» + «جای ملاحظات رو یکم بیشتر کن»): ستون ردیف ریز متره از ۴٫۵٪ به ۶٫۵٪ پهن‌تر شد تا «۴۵-۴۵» در یک سطر جا شود و ملاحظات از ۹٫۵٪ به ۱۲٪ رسید تا یادداشتی مثل «تا ۱۲۰ میکرون» در یک سطر جا شود؛ هر دو از شرح عملیات / محل کم شدند (۳۸٪ به ۳۳٫۵٪) و شرح همچنان پهن‌ترین ستون است؛ جمع عرض‌ها ۱۰۰٪ می‌ماند. */
-    var widths103 = ['6.5%', '33.5%', '5%', '6%', '6%', '6%', '6%', '9.5%', '9.5%', '12%'];
+    var widths103 = ['6.5%', '33.5%', '5%', '6%', '6%', '6%', '6%', '13%', '18%'];
     var chunks = svPack100(units, svBudget100(p, d, sub, true), svBudget100(p, d, sub, false), 'riz'); /* ADDITION 100 */
     /* ADDITION 99 (SV89 — مریم ۱۴۰۵/۰۹/۱۹: ردیف‌های نقل از/به صفحه از ریز متره برداشته شدند — ریز متره فقط مقدار است و مبلغ ندارد؛ نقل در فرم‌های مالی می‌ماند) */
     return chunks.map(function (ck, idx) {
@@ -9689,7 +9712,8 @@ function svChain(vals) { var opts104 = arguments[1] || {}; // ADDITION 13: زن�
       }
       /* ADDITION 101 (SV91): ریز متره صورت‌جلسه هم کد و نوع را در سلول شرح دارد و ستون کد ندارد؛ فضای آن به شرح عملیات / محل رسید. */
       /* ADDITION 105: ردیف ریز متره صورت‌جلسه هم ۶٫۵٪ و ملاحظاتش ۱۰٪ شد (همان قالب مقدار ردیف و یادداشت)؛ هر دو از ستون شرح کم شدند (۳۳٪ به ۲۶٫۵٪). */
-      rizSec = repSection(p, d, 'ریز متره', sub, tblHtml(['ردیف', 'شرح', 'شرح عملیات / محل', 'تعداد', 'طول', 'عرض', 'ارتفاع', 'وزن', 'جزئی', 'ملاحظات'], rr, ['6.5%', '26.5%', '21%', '5%', '6%', '6%', '6%', '6%', '7%', '10%']));
+      /* ADDITION 106 (SV95): ریز متره صورت‌جلسه هم ستون مقدارش «جمع کل» شد و پهن‌تر آمد (۷٪ به ۱۰٪ از شرح)؛ ردیف جمع تازه‌ای ساخته نمی‌شود و ستون شرح (کد-نوع-شرح) می‌ماند. */
+      rizSec = repSection(p, d, 'ریز متره', sub, tblHtml(['ردیف', 'شرح', 'شرح عملیات / محل', 'تعداد', 'طول', 'عرض', 'ارتفاع', 'وزن', 'جمع کل', 'ملاحظات'], rr, ['6.5%', '23.5%', '21%', '5%', '6%', '6%', '6%', '6%', '10%', '10%']));
     }
     var khol = '';
     if (dd.lump) {
@@ -9722,12 +9746,13 @@ function svChain(vals) { var opts104 = arguments[1] || {}; // ADDITION 13: زن�
       var tot = 0, srn = 0;
       var sr = Object.keys(mAll).map(function (code) { var sn = (dd.snap || {})[code] || {}, out = '';
         if (code in mK) { var amt = Math.round(mK[code] * (sn.price || 0)); tot += amt;
-          out += '<tr>' + td(fmtQ(++srn), 1) + td(E(BANKS[sn.bank] || '')) + td(E(code)) + td(E(sn.desc || '')) + td(fmtQ(mK[code]), 1) + td(fmtM(sn.price || 0), 1) + td(fmtM(amt), 1) + '</tr>'; }
+          out += '<tr>' + td(fmtQ(++srn), 1) + td(E(code)) + td(E(sn.desc || '')) + td(fmtQ(mK[code]), 1) + td(fmtM(sn.price || 0), 1) + td(fmtM(amt), 1) + '</tr>'; }
         if (code in mP) { var amt2 = Math.round(mP[code] * (sn.price || 0)); tot += amt2;
-          out += '<tr>' + td(fmtQ(++srn), 1) + td(E(BANKS[sn.bank] || '')) + td(E(code)) + td(E((sn.desc || '') + ' (مصالح پایکار)')) + td(fmtQ(mP[code]), 1) + td(fmtM(sn.price || 0), 1) + td(fmtM(amt2), 1) + '</tr>'; }
+          out += '<tr>' + td(fmtQ(++srn), 1) + td(E(code)) + td(E((sn.desc || '') + ' (مصالح پایکار)')) + td(fmtQ(mP[code]), 1) + td(fmtM(sn.price || 0), 1) + td(fmtM(amt2), 1) + '</tr>'; }
         return out; }).join('') +
-        '<tr>' + td('', 1) + td('', 1) + td('<b>جمع</b>') + td('') + td('', 1) + td('', 1) + td('<b>' + fmtM(tot) + '</b>', 1) + '</tr>';
-      khol = tblHtml(['ردیف', 'رشته', 'کد', 'شرح', 'مقدار کل', 'بهای واحد (ریال)', 'مبلغ (ریال)'], sr, ['5%', '8%', '11%', '34%', '12%', '14%', '16%']);
+        '<tr>' + td('', 1) + td('<b>جمع</b>') + td('') + td('', 1) + td('', 1) + td('<b>' + fmtM(tot) + '</b>', 1) + '</tr>';
+      /* ADDITION 106 (SV95): خلاصه متره صورت‌جلسه هم ستون رشته را از دست داد (فضایش به شرح رسید)؛ شماره‌گذاری ردیف‌های پایکارش از اول ترتیبی بود و دست نخورد. */
+      khol = tblHtml(['ردیف', 'کد', 'شرح', 'مقدار کل', 'بهای واحد (ریال)', 'مبلغ (ریال)'], sr, ['5%', '11%', '42%', '12%', '14%', '16%']);
     }
     kholSec = repSection(p, d, 'خلاصه متره', sub, khol);
     if (d.type !== 'min') {
@@ -16736,7 +16761,8 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
 
   /* ================= تعریف ستون‌های قالب واحد (کلید، عنوان پیش‌فرض، عرض ٪) ================= */
   var COLS = {
-    riz: [['row', 'ردیف', 4], ['code', 'کد', 9], ['desc', 'شرح', 19], ['loc', 'شرح عملیات / محل', 25], ['n', 'تعداد', 5], ['x', 'طول', 5], ['y', 'عرض', 5], ['z', 'ارتفاع', 5], ['w', 'وزن', 5], ['partial', 'جزئی', 8], ['note', 'ملاحظات', 10]],
+    /* ADDITION 106 (SV95): قالب واحد ریز متره هم ستون مقدارش «جمع کل» شد و ردیف جمع آیتم مبلغ را روی جمع کل + ملاحظات ادغام می‌کند. */
+    riz: [['row', 'ردیف', 4], ['code', 'کد', 9], ['desc', 'شرح', 19], ['loc', 'شرح عملیات / محل', 23], ['n', 'تعداد', 5], ['x', 'طول', 5], ['y', 'عرض', 5], ['z', 'ارتفاع', 5], ['w', 'وزن', 5], ['partial', 'جمع کل', 10], ['note', 'ملاحظات', 10]],
     rizlump: [['row', 'ردیف', 5], ['act', 'فعالیت', 33], ['w', 'وزن ٪', 9], ['prev', 'پیشرفت قبلی ٪', 13], ['cum', 'پیشرفت تجمعی ٪', 14], ['per', 'پیشرفت دوره ٪', 12], ['amt', 'مبلغ دوره (ریال)', 14]],
     kholase: [['row', 'ردیف', 4], ['bank', 'رشته', 8], ['code', 'کد', 8], ['desc', 'شرح', 26], ['unit', 'واحد', 6], ['qtyPrev', 'مقدار تا قبل', 10], ['qty', 'مقدار این دوره', 10], ['qtyCum', 'مقدار تجمعی', 10], ['price', 'بهای واحد (ریال)', 9], ['amt', 'مبلغ تجمعی (ریال)', 9]],
     rookes: [['desc', 'شرح', 64], ['amt', 'مبلغ (ریال)', 36]],
@@ -16989,9 +17015,10 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
             var i = raw[c.k]; return '<td>' + (i != null && cells[i] != null ? cells[i] : '') + '</td>';
           }).join('') + '</tr>';
         }).join('');
-        var tot = '<tr class="uni-tot">' + vis.map(function (c) {
-          if (c.k === labelK) return '<td><b>جمع ' + E(cellTxt55(g.desc) || g.code) + (g.pk ? ' (مصالح پایکار)' : '') + '</b></td>';
-          if (c.k === 'partial') return '<td><b>' + fmtQ55(sum) + '</b></td>';
+        var tot = '<tr class="uni-tot">' + vis.map(function (c, ci106) {
+          if (c.k === labelK) return '<td><b>جمع کل — ' + E(cellTxt55(g.desc) || g.code) + (g.pk ? ' (مصالح پایکار)' : '') + '</b></td>';
+          if (c.k === 'partial') { var nx106 = vis[ci106 + 1]; return (nx106 && nx106.k === 'note') ? '<td colspan="2"><b>' + fmtQ55(sum) + '</b></td>' : '<td><b>' + fmtQ55(sum) + '</b></td>'; }
+          if (c.k === 'note' && vis[ci106 - 1] && vis[ci106 - 1].k === 'partial') return '';
           return '<td></td>';
         }).join('') + '</tr>';
         return head + rows + tot;
