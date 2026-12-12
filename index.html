@@ -9262,7 +9262,8 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
           s60.kC += ((cC.qty || 0) + (cC.qtyPk || 0));
           s60.kK += ((cK.qty || 0) + (cK.qtyPk || 0));
         });
-        units.push({ html: '<tr>' + td('', 1) + td('', 1) + '<td style="border:1px solid #bbb;padding:.28rem;font-weight:700;background:#f3ead2">جمع ' + t + '</td>' + td('', 1) + td('', 1) + td('', 1) + td('', 1) +
+        /* ADDITION 99 (SV89 — مریم ۱۴۰۵/۰۹/۱۹: ردیف جمع فهرستی از خلاصه متره هم برداشته شد — فقط نوع فهرستی) */
+        if (t !== 'فهرستی') units.push({ html: '<tr>' + td('', 1) + td('', 1) + '<td style="border:1px solid #bbb;padding:.28rem;font-weight:700;background:#f3ead2">جمع ' + t + '</td>' + td('', 1) + td('', 1) + td('', 1) + td('', 1) +
           '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + svChain([{ v: s60.jP, html: fmtQ(s60.jP), col: SV_PARTY_COL.p }, { v: s60.jC, html: fmtQ(s60.jC), col: SV_PARTY_COL.c }, { v: s60.jK, html: fmtQ(s60.jK), col: SV_PARTY_COL.k }]) + '</td>' +
           '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + svChain([{ v: s60.kP, html: fmtQ(s60.kP), col: SV_PARTY_COL.p }, { v: s60.kC, html: fmtQ(s60.kC), col: SV_PARTY_COL.c }, { v: s60.kK, html: fmtQ(s60.kK), col: SV_PARTY_COL.k }]) + '</td>' + td('', 1) + '</tr>', amt: 0 });
       });
@@ -9320,18 +9321,20 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     var rowsP21 = (vdP21 && vdP21.rows) || [], rowsC21 = (vdC21 && vdC21.rows) || [], rowsK21 = (d.rows || []);
     function rowsFor21(rows, code, pk) { return (rows || []).filter(function (r) { return r.code && String(r.code).trim() === String(code).trim() && !!r.pk === !!pk; }); }
     function qtyChain21(qP, qC, qK) { return svChain([{ v: qP, html: fmtQ(qP), col: SV_PARTY_COL.p }, { v: qC, html: fmtQ(qC), col: SV_PARTY_COL.c }, { v: qK, html: fmtQ(qK), col: SV_PARTY_COL.k }]); }
+    /* ADDITION 99 (SV89 — مریم ۱۴۰۵/۰۹/۱۹: ردیف جزئی در ریز متره فقط جمع جزئی دارد — سلول جمع کلی خالی می‌ماند و جمع روان کلی دیگر چاپ نمی‌شود) */
     function rowHtml(itemNo, subNo, r, qCh, runCh, snIn) {
       var sn = snIn || svSnapRes(dd, r.code);
       var loc = [r.sub, r.floor, r.axis].filter(Boolean).join(' · ');
       return '<tr>' + td(fmtQ(itemNo) + '-' + fmtQ(subNo), 1) + td(E(r.code)) + td(E(svRizMark(r.code, r.fj)), 1) + td(E(loc)) +
         td(r.count == null ? '' : fmtQ(r.count), 1) + td(r.len == null ? '' : fmtQ(r.len), 1) + td(r.wid == null ? '' : fmtQ(r.wid), 1) + td(r.hgt == null ? '' : fmtQ(r.hgt), 1) + td(r.wgt == null ? '' : fmtQ(r.wgt), 1) +
         '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + qCh + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center">' + runCh + '</td>' + td(E(r.note || r.remark || '')) + '</tr>';
+        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center"></td>' + td(E(r.note || r.remark || '')) + '</tr>';
     }
     /* ADDITION 91 (SV81 — مریم ۱۴۰۵/۰۹/۱۸: «در صورت وضعیت پیمانکاران آیتم ها در ریز متره جدا نمی شوند» + «همان منطق صورت وضعیت به کارفرما را در همه صورت وضعیت ها لحاظ کن» + «باید آیتم ها تفکیک شده باشند»): باند فصل و زیرمجموع «جمع نوع» برای سند جزء هم بود (svRizSec برای emp/sub/min بایت‌به‌بایت یکی است — در هارنس اثبات شد)، ولی خود آیتم‌ها هیچ جدایی نداشتند: ردیف‌های یک آیتم با شرح تکراری پشت سر هم می‌آمدند و مرز آیتم فقط شماره ردیف بود. حالا هر آیتم (کد) بلوک خودش را دارد — باند «کد — شرح» بالای ردیف‌هایش و ردیف «جمع شرح» با جمع جزئی/کلی سه‌طرفه پایینش (همان الگوی rizGrouped55 در قالب واحد، که روی بخش‌های data-sv اعمال نمی‌شود؛ پس تفکیک باید در خود svRizSec باشد). برای همه نوع سند یکسان است. ردیف جمع amt:0 دارد تا در «نقل از/به صفحه» دوبار شمرده نشود (مثل «جمع نوع»). */
+    /* ADDITION 99 (SV89 — مریم ۱۴۰۵/۰۹/۱۹: ردیف جمع شرح فقط جمع کلی دارد — سلول جمع جزئی خالی می‌ماند) */
     function totRow91(label, sP, sC, sK) {
       return { html: '<tr><td colspan="9" style="border:1px solid #bbb;padding:.28rem;font-weight:700;background:#f3ead2;text-align:right">جمع ' + E(label) + '</td>' +
-        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + qtyChain21(sP, sC, sK) + '</td>' +
+        '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700"></td>' +
         '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + qtyChain21(sP, sC, sK) + '</td>' +
         '<td style="border:1px solid #bbb;padding:.28rem"></td></tr>', amt: 0 };
     }
@@ -9390,7 +9393,8 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
           b.rows.forEach(function (u) { units.push(u); });
           sP = r6(sP + b.sP); sC = r6(sC + b.sC); sK = r6(sK + b.sK);
         });
-        units.push({ html: '<tr><td colspan="9" style="border:1px solid #bbb;padding:.28rem;font-weight:700;background:#f3ead2;text-align:right">جمع ' + t + '</td>' +
+        /* ADDITION 99 (SV89 — مریم ۱۴۰۵/۰۹/۱۹: ردیف جمع فهرستی از ریز متره برداشته شد — فقط نوع فهرستی؛ جمع ستاره‌دار و قیمت جدید و فاکتوری زیرمجموع واقعی نوع‌اند و می‌مانند) */
+        if (t !== 'فهرستی') units.push({ html: '<tr><td colspan="9" style="border:1px solid #bbb;padding:.28rem;font-weight:700;background:#f3ead2;text-align:right">جمع ' + t + '</td>' +
           '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + qtyChain21(sP, sC, sK) + '</td>' +
           '<td style="border:1px solid #bbb;padding:.28rem;text-align:center;font-weight:700">' + qtyChain21(sP, sC, sK) + '</td>' +
           '<td style="border:1px solid #bbb;padding:.28rem"></td></tr>', amt: 0 });
@@ -9400,11 +9404,9 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     /* ADDITION 97 (SV87 — مریم ۱۴۰۵/۰۹/۱۹: «از برگه ریز متره کلا شرح مختصر رو بردار اول هر آیتم شرحش میاد با کد دیگه توی برگه نمی خواد بزاری تکراری است و جا می گیره»): ستون «شرح مختصر» از چاپ ریز متره برداشته شد — سربرگ + سلول هر ردیف جزئی؛ همان شرح (sn.desc) را باند «کد — شرح» (SV81) بالای هر بلوک آیتم نشان می‌دهد، پس ستون تکراری بود و جا می‌گرفت. فقط نمایش است — مبلغ‌ها، نقل‌ها و «جمع شرح» عوض نمی‌شوند؛ colspans از ۱۳ به ۱۲ و از ۱۰ به ۹ می‌رسند. خلاصه متره، قالب v14 و ریز متره صورت‌جلسه دست نمی‌خورند (آنجا شرح تکراری نیست). */
     var cols = ['ردیف', 'کد فهرست', 'نوع', 'شرح عملیات / محل', 'تعداد', 'طول', 'عرض', 'ارتفاع', 'وزن', 'جمع جزئی', 'جمع کلی', 'ملاحظات'];
     var chunks = svChunkRows(units, SV_RIZ_PER_PAGE);
+    /* ADDITION 99 (SV89 — مریم ۱۴۰۵/۰۹/۱۹: ردیف‌های نقل از/به صفحه از ریز متره برداشته شدند — ریز متره فقط مقدار است و مبلغ ندارد؛ نقل در فرم‌های مالی می‌ماند) */
     return chunks.map(function (ck, idx) {
-      var body = '';
-      if (idx > 0) body += svNaqlRow('نقل از صفحه قبل', ck.carryIn, 12);
-      body += ck.rows.map(function (u) { return u.html; }).join('');
-      if (idx < chunks.length - 1) body += svNaqlRow('نقل به صفحه بعد', ck.carryOut, 12);
+      var body = ck.rows.map(function (u) { return u.html; }).join('');
       return repSection(p, d, 'ریز متره', sub, tblHtml(cols, body), { sv: 1, ls: 1 });
     }).join('');
   }
@@ -9471,7 +9473,10 @@ function svChain(vals) { // ADDITION 13: زنجیرهٔ تصحیح سه‌طرف
     var p = P();
     var dd = (d.type === 'emp' && S.ver !== 'k') ? vOf(d, S.ver) : d;
     var banksUsed = Array.from(new Set(Object.keys(dd.snap || {}).map(function (c) { return BANKS[(dd.snap[c] || {}).bank]; }).filter(Boolean)));
-    var sub = (banksUsed.length ? 'فهرست بهای ' + banksUsed.join(' و ') + ' سال ۱۴۰۴' : '') + (d.party ? (banksUsed.length ? ' — ' : '') + d.party + ' — صورت‌وضعیت شماره ' + (d.no || '') : '') + (d.type === 'emp' && S.ver !== 'k' ? ' — نسخهٔ ' + VERS[S.ver] : '');
+    /* SV89b — سربرگ سال فهرست‌بها از سال قرارداد می‌آید (۱۴۰۳ برای کیپینگ)، نه هاردکد ۱۴۰۴؛ اگر سال ثبت نشده باشد همان ۱۴۰۴ پیش‌فرض، مثل سربرگ تطبیق. قیمت‌ها از SV83 بر اساس سال قرارداد خوانده می‌شوند، پس فقط برچسب است. */
+    var _py99b = 1404; try { var _a99b = svAdj(); if (_a99b && _a99b.plYear) _py99b = +_a99b.plYear || 1404; } catch (e) {}
+    var _pyF99b = String(_py99b).replace(/\d/g, function (dd) { return '۰۱۲۳۴۵۶۷۸۹'[+dd]; });
+    var sub = (banksUsed.length ? 'فهرست بهای ' + banksUsed.join(' و ') + ' سال ' + _pyF99b : '') + (d.party ? (banksUsed.length ? ' — ' : '') + d.party + ' — صورت‌وضعیت شماره ' + (d.no || '') : '') + (d.type === 'emp' && S.ver !== 'k' ? ' — نسخهٔ ' + VERS[S.ver] : '');
     var T = TYPES[d.type] + (d.type === 'emp' && S.ver !== 'k' ? ' — نسخه ' + VERS[S.ver] : '');
     var secs = []; var rizSec = '', kholSec = '', frSec = '';
     if (dd.lump) {
@@ -15611,12 +15616,15 @@ input,select,textarea{max-width:100%}
   function printCss92(s) {
     var g = printGeom92(s || printSet92());
     var c = PRINT_CSS;
-    c = c.replace('@page{size:A4 portrait;margin:5mm 5mm 35mm}', '@page{size:A4 portrait;margin:' + g.top + 'mm 5mm ' + g.bottom + 'mm}');
-    c = c.replace('@page ls{size:A4 landscape;margin:5mm 5mm 35mm}', '@page ls{size:A4 landscape;margin:' + g.top + 'mm 5mm ' + g.bottom + 'mm}');
+    /* ADDITION 99 (SV89): جبران هندسه پس از حاشیه صفر @page — پدینگ و min-height بخش‌ها از تنظیمات چاپ محاسبه می‌شوند */
+    c = c.replace('section.page[data-sv]{box-sizing:border-box;min-height:257mm;padding:17mm 15mm 12mm!important}', 'section.page[data-sv]{box-sizing:border-box;min-height:' + g.contentP + 'mm;padding:' + (g.top + g.header) + 'mm 15mm 12mm!important}');
+    c = c.replace('section.page[data-sv].ls{box-sizing:border-box;min-height:170mm;padding:17mm 15mm 12mm!important}', 'section.page[data-sv].ls{box-sizing:border-box;min-height:' + g.contentL + 'mm;padding:' + (g.top + g.header) + 'mm 15mm 12mm!important}');
+    c = c.replace('section.page[data-uni]{box-sizing:border-box;padding:15mm 15mm 10mm!important}', 'section.page[data-uni]{box-sizing:border-box;padding:' + (g.top + 10) + 'mm 15mm 10mm!important}');
+    c = c.replace('section.page[data-tatbigh]{box-sizing:border-box;padding:15mm 15mm 10mm!important}', 'section.page[data-tatbigh]{box-sizing:border-box;padding:' + (g.top + 10) + 'mm 15mm 10mm!important}');
     c = c.replace('.df47-rot{width:200mm;height:257mm', '.df47-rot{width:200mm;height:' + g.contentP + 'mm');
     c = c.replace('.df47-rotin{position:absolute;left:0;top:0;width:257mm;height:200mm;transform-origin:top left;transform:translateY(257mm) rotate(-90deg)}', '.df47-rotin{position:absolute;left:0;top:0;width:' + g.contentP + 'mm;height:200mm;transform-origin:top left;transform:translateY(' + g.contentP + 'mm) rotate(-90deg)}');
     c = c.replace('.df47-rotin>section.page{page:auto!important;width:257mm!important;height:200mm!important', '.df47-rotin>section.page{page:auto!important;width:' + g.contentP + 'mm!important;height:200mm!important');
-    c += 'section.page.df46-flex{min-height:' + (g.contentP - 5) + 'mm!important}section.page.ls.df46-flex{min-height:' + (g.contentL - 5) + 'mm!important}.df46-sheet.df46-flex{min-height:' + (g.contentP - 5) + 'mm!important}.dffx-f{min-height:' + g.footer + 'mm}section.page[data-sv]{padding-top:' + g.header + 'mm!important}';
+    c += 'section.page.df46-flex{min-height:' + g.contentP + 'mm!important}section.page.ls.df46-flex{min-height:' + g.contentL + 'mm!important}.df46-sheet.df46-flex{min-height:' + (g.contentP - 5) + 'mm!important}.dffx-f{min-height:' + g.footer + 'mm;bottom:' + g.bottom + 'mm}section.page[data-sv]{padding-top:' + (g.top + g.header) + 'mm!important}div.page{margin:' + g.top + 'mm 5mm 0}.df46-sheet{margin:' + g.top + 'mm 5mm 0}';
     return c;
   }
   /* ADDITION 95: نام‌های تنظیمات چاپ فقط در حوزه‌ی این IIFE بودند؛ showPreview و دیالوگ گزارش چاپی که در بلوک دیگری‌اند آن‌ها را نمی‌دیدند و ⚙️ پیش‌نمایش هیچ‌وقت کار نکرد. حالا روی window در دسترس‌اند تا همان تابع‌ها هم در پیش‌نمایش و هم در دیالوگ استفاده شوند. */
@@ -15626,7 +15634,8 @@ input,select,textarea{max-width:100%}
   window.printCss92 = printCss92;
   window.PRINT92_DEF = PRINT92_DEF;
   /* ADDITION 98 (SV88): در سند چاپ، شماره صفحه پس از حذف امضا با margin-top:auto به پایین بخش می‌رسد (قاعده پایه در CSS پیش‌نمایش است؛ اینجا فقط چاپ است). */
-  var PRINT_CSS = 'body{margin:0;background:#fff}section.page.t5p{box-sizing:border-box!important;height:286mm!important;page:t5}section.page:last-of-type{page-break-after:auto!important;break-after:auto!important}.df47-rot{width:200mm;height:257mm;position:relative;overflow:hidden;page-break-after:always;break-after:page;margin:0 auto}.df47-rotin{position:absolute;left:0;top:0;width:257mm;height:200mm;transform-origin:top left;transform:translateY(257mm) rotate(-90deg)}.df47-rotin>section.page{page:auto!important;width:257mm!important;height:200mm!important;min-height:200mm!important;margin:0!important;box-shadow:none!important}section.page[data-sv] thead{display:table-header-group}section.page[data-sv] tfoot{display:table-footer-group}section.page[data-sv] tr.uni-rep-h>td,section.page[data-sv] tr.uni-rep-f>td{border:0!important;padding:0!important;background:none!important;overflow:visible!important}section.page[data-sv] tr.uni-rep-f .df46-sig{width:100%;margin-top:4mm}section.page[data-sv] tr.uni-rep-f .df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}section.page[data-sv] tr.uni-rep-f>td{padding-bottom:8mm!important}section.page[data-sv].df46-flex>.df46-sig{width:100%;padding-bottom:8mm}section.page[data-sv].df46-flex>.df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}@page{size:A4 portrait;margin:5mm 5mm 35mm}@page ls{size:A4 landscape;margin:5mm 5mm 35mm}section.page.ls{page:ls}@page t5{size:A4 portrait;margin:0}.dffx-f{position:fixed;left:5mm;right:5mm;bottom:0;display:flex;justify-content:space-between;gap:4mm;margin:0;border-top:1px solid #000;padding:0 1mm;font-family:\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif;font-size:10px;font-weight:700;line-height:1.15;color:#000;z-index:5}.dffx-f span{flex:1;min-width:0;text-align:center;white-space:nowrap}section.page[data-sv],section.page[data-uni]{font-family:"B Nazanin","B Mitra",Vazirmatn,Tahoma,serif}section.page[data-sv] .rep-hd>div:first-child,section.page[data-uni] .uni-title,section.page[data-sv] th,section.page[data-uni] th,.dffx-f{font-family:"B Titr","B Nazanin","B Mitra",Vazirmatn,Tahoma,serif}.df98-pgno{margin-top:auto}';
+  /* ADDITION 99 (SV89 — مریم ۱۴۰۵/۰۹/۱۹: سربرگ و پاصفحه بومی کروم در چاپ — about:blank و شماره N/8 — با حاشیه صفر @page حذف می‌شوند؛ جای صفحه و مهر با پدینگ و min-height داخل بخش‌ها بازسازی شده تا هندسه چاپ و جهت SV86 عوض نشود) */
+  var PRINT_CSS = 'body{margin:0;background:#fff}section.page.t5p{box-sizing:border-box!important;height:286mm!important;page:t5}section.page:last-of-type{page-break-after:auto!important;break-after:auto!important}.df47-rot{width:200mm;height:257mm;position:relative;overflow:hidden;page-break-after:always;break-after:page;margin:0 auto}.df47-rotin{position:absolute;left:0;top:0;width:257mm;height:200mm;transform-origin:top left;transform:translateY(257mm) rotate(-90deg)}.df47-rotin>section.page{page:auto!important;width:257mm!important;height:200mm!important;min-height:200mm!important;margin:0!important;box-shadow:none!important}section.page[data-sv] thead{display:table-header-group}section.page[data-sv] tfoot{display:table-footer-group}section.page[data-sv] tr.uni-rep-h>td,section.page[data-sv] tr.uni-rep-f>td{border:0!important;padding:0!important;background:none!important;overflow:visible!important}section.page[data-sv] tr.uni-rep-f .df46-sig{width:100%;margin-top:4mm}section.page[data-sv] tr.uni-rep-f .df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}section.page[data-sv] tr.uni-rep-f>td{padding-bottom:8mm!important}section.page[data-sv].df46-flex>.df46-sig{width:100%;padding-bottom:8mm}section.page[data-sv].df46-flex>.df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}@page{size:A4 portrait;margin:0}@page ls{size:A4 landscape;margin:0}section.page.ls{page:ls}@page t5{size:A4 portrait;margin:0}.dffx-f{position:fixed;left:5mm;right:5mm;bottom:35mm;display:flex;justify-content:space-between;gap:4mm;margin:0;border-top:1px solid #000;padding:0 1mm;font-family:\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif;font-size:10px;font-weight:700;line-height:1.15;color:#000;z-index:5}.dffx-f span{flex:1;min-width:0;text-align:center;white-space:nowrap}section.page[data-sv],section.page[data-uni]{font-family:"B Nazanin","B Mitra",Vazirmatn,Tahoma,serif}section.page[data-sv] .rep-hd>div:first-child,section.page[data-uni] .uni-title,section.page[data-sv] th,section.page[data-uni] th,.dffx-f{font-family:"B Titr","B Nazanin","B Mitra",Vazirmatn,Tahoma,serif}.df98-pgno{margin-top:auto}section.page[data-sv]{box-sizing:border-box;min-height:257mm;padding:17mm 15mm 12mm!important}section.page[data-sv].ls{box-sizing:border-box;min-height:170mm;padding:17mm 15mm 12mm!important}section.page[data-uni]{box-sizing:border-box;padding:15mm 15mm 10mm!important}section.page[data-tatbigh]{box-sizing:border-box;padding:15mm 15mm 10mm!important}';
   /* Rotation and bottom-anchoring must be decided at the sheet's REAL print
      width: measured in the phone-width preview, a wide landscape sheet looks
      far taller than it is, so it was left unrotated and Android squeezed it
