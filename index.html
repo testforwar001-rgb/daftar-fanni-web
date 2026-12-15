@@ -8343,7 +8343,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   /* ADDITION 10 (اصلاح «بدون ضرایب»): عدد خالص روی خط اصلی، عدد با ضرایب زیر آن — ضرایب همیشه اعمال می‌شوند، فقط نمایش فرق می‌کند */
   function svStack(net, cof) { if (!net && !cof) return fmtM(net || 0); if (cof === net) return fmtM(net); return fmtM(net) + '<div style="font-size:.78em;line-height:1.5;color:#666">با ضرایب: ' + fmtM(cof) + '</div>'; }
   function svAmtCell(raw, cof) { if (!raw && !cof) return ''; return svWithCoefs() ? fmtM(cof) : svStack(raw, cof); }
-var SV_PARTY_COL = { p: '#000000', c: '#1a56db', k: '#c81e1e' }; // ADDITION 13: رنگ هر طرف — پیمانکار سیاه، مشاور آبی، کارفرما قرمز (پیش‌فرض؛ مریم می‌تواند بخواهد عوضشان کند)
+var SV_PARTY_COL = { p: '#000000', c: '#c81e1e', k: '#14532d', m: '#1a56db' }; /* ADDITION 115 (SV104 — مریم ۱۴۰۵/۰۹/۲۴: «رنگ ها رو اصلاح کن» و الگوی متداول رنگ طرف ها: مشکی پیمانکار، قرمز مهندس مشاور، آبی مشاور مادر، سبز کارفرما): مشاور قرمز و کارفرما سبز شد؛ آبی برای مشاور مادر نگه داشته شد (در مدل فعلی برنامه لایه مشاور مادر وجود ندارد و طرف تازه ساخته نشد). فقط نمایش است؛ مبلغ و تیک بررسی و صفحه بندی عوض نمی شوند. */
 function svRevKeyOf(col) { if (col === SV_PARTY_COL.p) return 'p'; if (col === SV_PARTY_COL.c) return 'c'; if (col === SV_PARTY_COL.k) return 'k'; return ''; } // ADDITION 21: رنگ → کلید طرف (برای فیلتر تیک بررسی)
 /* ADDITION 110 (SV99 — مریم ۱۴۰۵/۰۹/۲۲: «تفکیک نمی کنه پیمانکارو مشاور و کارفرما را» + «در هر صورت خط خورده میده» + «2 حالت داره گزارش یکی نشخه است که به تعداد امضا کننده ها باید باشه مثلا اگر پیمانکار ،مشاور ،کارفرما است اونجا باشه» + «یکی هم تیک بررسی است» + «هر تیکی زدم اون رو لحاظ کنه اگر تیک نبود فقط نسخه خالی باید چاپ بشه»): چاپ دو لایه جدا دارد — نسخه سقف لایه ها را می گوید (پیمانکار: فقط پایه؛ مشاور: تا مشاور؛ کارفرما: تا کارفرما) و تیک بررسی هر طرف می گوید لایه اصلاحی او در چاپ اعمال شود یا نه. لایه اعمال شده یعنی تیک روشن و زیر سقف نسخه. زنجیره هر سلول فقط روی لایه های اعمال شده ساخته می شود و جمع ها و مبلغ قابل پرداخت همه فرم ها از نسخه اعمال شده می آیند. وقتی هیچ لایه اصلاحی اعمال نشده نسخه خالی چاپ می شود: مقدار تمیز پیمانکار، بدون خط خورده و بدون تیک. محاسبه داخلی و تعدیل دست نمی خورند؛ چاپ تعدیل هم همان لایه های اعمال شده را می گیرد. سند جزء و صورت جلسه مثل قبل. */
 function svPrintModel110(verIn) {
@@ -10617,16 +10617,17 @@ function svMeasure111Legacy(form, units, meta) {
       var mDiff = it.qM !== it.q || priceM !== price, kDiff = it.qK !== it.qM || priceK !== priceM;
       var onlyK = !it.q && !it.qM && !!it.qK;
       /* ADDITION 39 — اعداد (بها/مقدار/جمع) در span چپ‌به‌راست تا جداکنندهٔ هزارگان (') و ممیز (/) در متن راست‌به‌چپ جابه‌جا نشوند (PDF مریم: بهای واحد «۰۰۰/۱۰۲۷۶۱۹» به‌جای «۱۰۲۷۶۱۹/۰۰۰»). */
+      /* ADDITION 115: رنگ طرف ها در برگه تطبیق با نقشه اصلی یکی شد — مشاور قرمز #c81e1e و کارفرما سبز #14532d (پیش تر #c00 و #090 بود). */
       var L = function (v, color) { return '<div class="pl"' + (color ? ' style="color:' + color + '"' : '') + '><span dir="ltr" style="unicode-bidi:embed">' + v + '</span></div>'; };
       var priceCell = '', qtyCell = '', sumCell = '';
       if (!onlyK) { if (tbRevSel.p) { priceCell += L(tbPrice(price)); qtyCell += L(tbQty(it.q)); sumCell += L(tbNum(aC)); }
-        if (mDiff && tbRevSel.c) { priceCell += L(tbPrice(priceM), '#c00'); qtyCell += L(tbQty(it.qM), '#c00'); sumCell += L(tbNum(aM), '#c00'); }
-        if (kDiff && tbRevSel.k) { priceCell += L(tbPrice(priceK), '#090'); qtyCell += L(tbQty(it.qK), '#090'); sumCell += L(tbNum(aK), '#090'); } }
-      else if (tbRevSel.k) { priceCell += L(tbPrice(priceK), '#090'); qtyCell += L(tbQty(it.qK), '#090'); sumCell += L(tbNum(aK), '#090'); }
-      if (!mDiff && !onlyK && tbRevSel.c) sumCell += '<div class="pl" style="color:#c00">✓ (مشاور)</div>';
-      if (tbRevSel.k) sumCell += '<div class="pl" style="color:#090">(کارفرما)</div>';
+        if (mDiff && tbRevSel.c) { priceCell += L(tbPrice(priceM), '#c81e1e'); qtyCell += L(tbQty(it.qM), '#c81e1e'); sumCell += L(tbNum(aM), '#c81e1e'); }
+        if (kDiff && tbRevSel.k) { priceCell += L(tbPrice(priceK), '#14532d'); qtyCell += L(tbQty(it.qK), '#14532d'); sumCell += L(tbNum(aK), '#14532d'); } }
+      else if (tbRevSel.k) { priceCell += L(tbPrice(priceK), '#14532d'); qtyCell += L(tbQty(it.qK), '#14532d'); sumCell += L(tbNum(aK), '#14532d'); }
+      if (!mDiff && !onlyK && tbRevSel.c) sumCell += '<div class="pl" style="color:#c81e1e">✓ (مشاور)</div>';
+      if (tbRevSel.k) sumCell += '<div class="pl" style="color:#14532d">(کارفرما)</div>';
       /* ADDITION 48 (مریم ۱۴:۲۳–۱۴:۲۶ — «زیر آیتم خط هست و ستون ملاحظات نشون میده»، «اون خط با توضیح اضافی است»): خطِ زیر شرح با توضیح اضافی (ملاحظات/یادداشت) از جدول تطبیق برداشته شد — سلول شرح فقط شرح را دارد. it.haul3 / it.link / it.note جای دیگری دست‌نخورده‌اند، فقط نمایششان در این جدول حذف شد. */
-      return '<tr' + (onlyK ? ' style="color:#090"' : '') + '><td>' + HL(no) + '</td><td>' + (second ? '' : (star ? '*' : '')) + '</td><td><span dir="ltr" style="unicode-bidi:embed">' + E(code) + '</span></td>' +
+      return '<tr' + (onlyK ? ' style="color:#14532d"' : '') + '><td>' + HL(no) + '</td><td>' + (second ? '' : (star ? '*' : '')) + '</td><td><span dir="ltr" style="unicode-bidi:embed">' + E(code) + '</span></td>' +
         '<td><div>' + descLtr(sn.desc || '') + '</div></td>' +
         '<td>' + E(sn.unit || '') + '</td><td>' + priceCell + '</td><td>' + qtyCell + '</td><td>' + sumCell + '</td></tr>';
     }
@@ -10640,8 +10641,8 @@ function svMeasure111Legacy(form, units, meta) {
       var tot = function (lbl, raw, color) { return '<tr class="tb-tot"' + (color ? ' style="color:' + color + '"' : '') + '><td colspan="4">جمع فصل بریال (' + lbl + ')</td><td colspan="2">جمع نهایی: <span dir="ltr" style="unicode-bidi:embed">' + tbNum(Math.round(raw * prod)) + '</span></td><td style="text-align:center"><span dir="ltr" style="unicode-bidi:embed">' + str + '</span></td><td><span dir="ltr" style="unicode-bidi:embed">' + tbNum(raw) + '</span></td></tr>'; };
       var totRows = '';
       if (tbRevSel.p) totRows += tot('پیمانکار', g.rawC, '');
-      if (tbRevSel.c) totRows += tot('مشاور', g.rawM, '#c00');
-      if (tbRevSel.k) totRows += tot('کارفرما', g.rawK, '#090');
+      if (tbRevSel.c) totRows += tot('مشاور', g.rawM, '#c81e1e');
+      if (tbRevSel.k) totRows += tot('کارفرما', g.rawK, '#14532d');
       return '<tr class="tb-grp"><td colspan="8">' + title + '</td></tr>' + rowsH + totRows;
     }
     var banks = []; groups.forEach(function (g) { if (banks.indexOf(g.bank) < 0) banks.push(g.bank); });
