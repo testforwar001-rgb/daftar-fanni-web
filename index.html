@@ -9585,6 +9585,61 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
         if (i < a.rows.length) flush();
       }
     }
+    /* ADDITION 112 (SV101 — مریم ۱۴۰۵/۰۹/۲۴: «Let item blocks split in ریز متره — build it»): در ریز متره بلوک آیتم (باند + ردیف های جزئی + جمع کل) دیگر نشکسته نمی ماند؛ اگر در فضای مانده صفحه جا نشود بین ردیف های جزئی می شکند تا صفحه نیمه خالی نماند. باند آیتم با اولین ردیف جزئی می ماند (باند تنها ته صفحه نمی نشیند) و جمع کل با آخرین ردیف جزئی می ماند (جمع تنها سر صفحه بعد نمی آید). در تکه ادامه باند فصل مثل قبل تکرار می شود و باند آیتم با برچسب «(ادامه)» برمی گردد؛ بلوک پایکار هم برچسب «— مصالح پایکار» را در باند ادامه نگه می دارد. ارتفاع باند ادامه از اندازه گیری واقعی باند و مدل ارتفاع هر دو حساب می شود (بزرگترشان) تا تکرار برچسب هرگز تکه را از بودجه رد نکند. فقط چیدمان ریز متره عوض می شود: مبلغ ها و جمع کل هر آیتم و مدل نسخه و تیک بررسی دست نخورده می مانند و بقیه فرم ها همان رفتار قبلی را دارند. */
+    function contBand112(bandU) {
+      var html112 = String(bandU.html || '').replace(/<\/td><\/tr>\s*$/, ' (ادامه)</td></tr>');
+      var u112 = { k100: 'band', html: html112, amt: 0, band: true, cont112: true };
+      if (bandU.g100) u112.g100 = bandU.g100;
+      u112.__h111 = Math.max(rowH111(bandU), svRowH100(u112, form));
+      return u112;
+    }
+    function rizSplit112(a) {
+      if (form !== 'riz') return false;
+      var rows = a.rows, bandIdx = -1, i;
+      for (i = 0; i < rows.length; i++) { if (rows[i].k100 === 'band') { bandIdx = i; break; } }
+      if (bandIdx < 0) return false;
+      var head = rows.slice(0, bandIdx + 1);
+      var rest = rows.slice(bandIdx + 1);
+      var hasTot = rest.length > 0 && rest[rest.length - 1].k100 === 'tot';
+      var dets = hasTot ? rest.slice(0, rest.length - 1) : rest.slice();
+      var totRow = hasTot ? rest[rest.length - 1] : null;
+      if (dets.length < 2) return false;
+      var contU = contBand112(rows[bandIdx]);
+      var contH = rowH111(contU);
+      var headH = head.reduce(function (t, u) { return t + rowH111(u); }, 0);
+      var di = 0, segNo = 0;
+      while (di < dets.length) {
+        var isCont = segNo > 0;
+        var faslRepH = isCont ? ((needCont && curFaslUnit) ? rowH111(curFaslUnit) : 0) : pendBandH(a);
+        var overhead = faslRepH + (isCont ? contH : headH);
+        var room = budget() - pageH - overhead;
+        var take = 0, takeH = 0;
+        while (di + take < dets.length) {
+          var rh = rowH111(dets[di + take]);
+          var needTot = (totRow && di + take === dets.length - 1) ? rowH111(totRow) : 0;
+          if (takeH + rh + needTot > room) break;
+          takeH += rh; take++;
+        }
+        if (take === 0) {
+          if (page.length) { flush(); continue; }
+          if (segNo === 0) return false;
+          take = 1;
+        }
+        if (isCont) {
+          if (needCont) { needCont = false; if (faslRepH) { page.push({ rows: [curFaslUnit], kind: 'faslrep', h: faslRepH }); pageH += faslRepH; } }
+          page.push({ rows: [contU], kind: 'bandrep112', h: contH }); pageH += contH;
+        } else ensureCont(a);
+        var segRows = (isCont ? [] : head.slice()).concat(dets.slice(di, di + take));
+        var lastSeg = (di + take >= dets.length);
+        if (lastSeg && totRow) segRows.push(totRow);
+        var segAtom = { rows: segRows, kind: 'item', h: segRows.reduce(function (t, u) { return t + rowH111(u); }, 0) };
+        if (!isCont && a.faslUnit) segAtom.faslUnit = a.faslUnit;
+        putAtom(segAtom);
+        di += take; segNo++;
+        if (di < dets.length) flush();
+      }
+      return true;
+    }
     merged.forEach(function (a) {
       if (a.breakBefore && page.length) flush();
       if (a.h + pendBandH(a) <= budget() - pageH) { putAtom(a); return; }
@@ -9596,6 +9651,7 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
           flush(); putAtom(last); putAtom(a); return;
         }
       }
+      if (form === 'riz' && rizSplit112(a)) return;
       if (a.h + pendBandH(a) <= budgetCont) { flush(); putAtom(a); return; }
       if (page.length && budget() - pageH < rowH111(a.rows[0], form)) flush();
       splitAtom(a);
