@@ -8325,6 +8325,8 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   try { svFaslModeSet((typeof localStorage !== 'undefined' && localStorage.getItem('df_faslmode')) || 'cont'); } catch (e) {}
   try { if (typeof window !== 'undefined') window.__df46fasl = svFaslModeSet; } catch (e) {}
   function svFaslSep() { return svFaslModeGet() === 'sep'; }
+  /* ADDITION 114 (SV103 — مریم ۱۴۰۵/۰۹/۲۴: «وقتی تیک پشت سر هم رو میزنم پشت سر هم باید چاپ بشن»): دو کنترل جدا در پنجره چاپ هست — «صفحه بندی: پشت سر هم» (جریان فرم ها روی برگ های مشترک، SV102) و «چاپ فصل ها: جداگانه» (هر فصل برگ تازه). تیک پشت سر هم صفحه بندی حالا فصل ها را هم پیوسته می کند: وقتی جریان بسته چاپ فعال است شکست های جداگانه فصل ها کنار گذاشته می شوند تا یک تیک همه چاپ را پیوسته کند؛ با تیک خاموش هر دو کنترل مثل SV102 عمل می کنند. */
+  function svFlow114() { try { return !!(typeof window !== 'undefined' && window.__svStream113); } catch (e) { return false; } }
   /* ---------- با ضرایب / بدون ضرایب — پیش‌فرض بدون ضرایب (منوال فعلی: تفکیک خام + فرمول + با ضریب) ---------- */
   function svCoefModeGet() { try { return (typeof window !== 'undefined' && window.__coefMode) || 'without'; } catch (e) { return 'without'; } }
   function svCoefModeSet(v) { var m = (v === 'with') ? 'with' : 'without'; try { if (typeof window !== 'undefined') window.__coefMode = m; } catch (e) {} try { localStorage.setItem('df_coefmode', m); } catch (e) {} return m; }
@@ -9009,7 +9011,7 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
   /* ADDITION 103 (SV92): برگه مالی و خلاصه فصول و دفترچه‌ها و روکش و پیوست کسورات عرض ستون صریح گرفتند تا با چیدمان ثابت دقیقاً عرض محتوا را بگیرند؛ ستون‌های مبلغ برای عددهای ۱۵ رقمی جا دارند و فضای اضافه به شرح رسید. */
   function svBargeSec(p, d, sub, calc) {
     var html = '';
-    var sep = svFaslSep(), firstBlk = true; /* چاپ فصل‌ها: جداگانه → صفحهٔ تازه برای هر فصل */
+    var sep = svFaslSep() && !svFlow114(), firstBlk = true; /* چاپ فصل‌ها: جداگانه → صفحهٔ تازه برای هر فصل */ /* ADDITION 114: در حالت پشت سر هم برگه مالی یکدست بسته می شود و هر بلوک فصل برگ تازه نمی گیرد */
     var eff110 = svEff110(d), app110 = svApp110(d); var pkC = (calc[eff110] && calc[eff110].pkC) || 1; /* ADDITION 22: ردیف جمع فصل هر دو جمع (خام و با ضرایب) را همیشه نشان می‌دهد، پس حالت با/بدون ضرایب اینجا دیگر مصرف نمی‌شود */
     var banksOrder = ['abn', 'mech', 'elec'];
     function chapOf(a, bk, ch) { var found = null; (a.chaps || []).forEach(function (c) { if (c.bank === bk && String(c.ch) === String(ch)) found = c; }); return found; }
@@ -9288,7 +9290,7 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
       (g.byType[t60] || (g.byType[t60] = [])).push(code);
     });
     var units = [];
-    var sep = svFaslSep(); /* چاپ فصل‌ها: جداگانه → صفحهٔ تازه برای هر فصل (با شکست تکه) — شکست فقط با عوض‌شدن فصل، نه با عوض‌شدن نوع در همان فصل */
+    var sep = svFaslSep() && !svFlow114(); /* چاپ فصل‌ها: جداگانه → صفحهٔ تازه برای هر فصل (با شکست تکه) — شکست فقط با عوض‌شدن فصل، نه با عوض‌شدن نوع در همان فصل */ /* ADDITION 114: در حالت پشت سر هم شکست فصل خلاصه متره هم برداشته می شود */
     var firstFasl60 = true;
     faslOrder60.forEach(function (fkey) {
       var g = faslGroups60[fkey];
@@ -9748,7 +9750,7 @@ function svMeasure111Legacy(form, units, meta) {
       var remaining113 = (stream113.ori === ori113) ? (sheetBudget113 - stream113.used) : sheetBudget113;
       var fa113 = merged.length ? merged[0] : null;
       var firstAtomH113 = fa113 ? (fa113.faslUnit ? (rowH111(fa113.rows[0], form) + (fa113.rows[1] ? rowH111(fa113.rows[1], form) : 0)) : rowH111(fa113.rows[0], form)) : 0; /* ADDITION 113: اتم بین ردیف ها شکسته می شود پس فضای لازم برگ مشترک ردیف اول است نه کل اتم */
-      var bF113 = remaining113 - theadFull113;
+      var bF113 = remaining113 - theadFull113 - (trailH108 || 0); /* ADDITION 114: خط های پایانی فرم در بودجه برگ مشترک هم ذخیره می شوند تا قطعه فرم از برگ سرریز نکند و برگ نیمه خالی نماند */
       if (bF113 >= firstAtomH113 && bF113 > 30) { budgetFirst = bF113; streamReduced113 = true; }
     }
     function doPack113() {
@@ -9854,7 +9856,103 @@ function svMeasure111Legacy(form, units, meta) {
       }
       return true;
     }
-    merged.forEach(function (a) {
+    /* ADDITION 114 (SV103 — مریم ۱۴۰۵/۰۹/۲۴: «فصول پیوسته چاپ نمی شه» + «به صورت جدا جدا چاپ میشه» + «وقتی تیک پشت سر هم رو میزنم پشت سر هم باید چاپ بشن»): در حالت پشت سر هم بلوک فصل (باند فصل + ردیف های آیتم + جمع فصل) نشکسته نمی ماند؛ اگر در فضای مانده برگ جا نشود بین ردیف های آیتم می شکند و برگ را پر می کند — باند فصل با اولین ردیف می ماند، جمع فصل با آخرین ردیف می ماند و هیچ وقت تنها سر برگ نمی آید، و تکه ادامه باند فصل را با برچسب «(ادامه)» می گیرد و ارتفاعش در بودجه حساب می شود. بلوک با کمتر از دو گروه ردیف نمی شکند و یکدست به برگ بعد می رود. دفترچه ها و روکش باند فصل ندارند؛ جدولشان بین ردیف ها می شکند و ردیف جمع پایانی با ردیف پیشین می ماند. فقط در حالت پشت سر هم؛ حالت جداگانه عین SV102 است و مبلغ ها و جمع فصل ها عوض نمی شوند. */
+    function contBand114(bandU) {
+      var html114 = String(bandU.html || '').replace(/<\/td><\/tr>\s*$/, ' (ادامه)</td></tr>');
+      var u114 = { k100: 'fasl', html: html114, amt: 0, band: true, cont114: true };
+      u114.__h111 = Math.max(rowH111(bandU), svRowH100(u114, form));
+      return u114;
+    }
+    function packBlock114(blk) {
+      var rows = [];
+      blk.atoms.forEach(function (a) { rows = rows.concat(a.rows); });
+      var pi = 0;
+      while (pi < rows.length && rows[pi].k100 === 'fasl') pi++;
+      var prefix = rows.slice(0, pi), rest = rows.slice(pi);
+      var bandRow = prefix.length ? prefix[prefix.length - 1] : (blk.carryBand || null);
+      var totRow = null;
+      if (rest.length && (rest[rest.length - 1].k100 === 'tot' || rest[rest.length - 1].k100 === 'sub')) { totRow = rest[rest.length - 1]; rest = rest.slice(0, rest.length - 1); }
+      else if (!prefix.length && (form === 'daf' || form === 'rook') && rest.length >= 2) { totRow = rest[rest.length - 1]; rest = rest.slice(0, rest.length - 1); }
+      var groups = [];
+      rest.forEach(function (u) {
+        var g = groups[groups.length - 1];
+        if (g && u.g100 && g.g100 === u.g100) { g.rows.push(u); g.h += rowH111(u); }
+        else groups.push({ rows: [u], g100: u.g100 || null, h: rowH111(u) });
+      });
+      var bandH = prefix.reduce(function (t, u) { return t + rowH111(u); }, 0);
+      var contU = bandRow ? contBand114(bandRow) : null;
+      var contH = contU ? rowH111(contU) : 0;
+      var totH = totRow ? rowH111(totRow) : 0;
+      function segAtom114(segRows) {
+        var at = { rows: segRows, kind: 'item', h: segRows.reduce(function (t, u) { return t + rowH111(u); }, 0) };
+        if (bandRow) at.faslUnit = bandRow;
+        return at;
+      }
+      if (groups.length < 2) {
+        var whole = segAtom114(rows);
+        if (whole.h + pendBandH(whole) <= budget() - pageH) { putAtom(whole); return; }
+        if (whole.h + pendBandH(whole) <= budgetCont) { flush(); putAtom(whole); return; }
+        if (page.length && budget() - pageH < rowH111(rows[0])) flush();
+        splitAtom(whole);
+        return;
+      }
+      var gi = 0, started = !!(blk.carryBand && !prefix.length);
+      while (gi < groups.length) {
+        var headH = started ? contH : bandH;
+        var room = budget() - pageH - headH;
+        var take = [], takeH = 0;
+        while (gi + take.length < groups.length) {
+          var gi2 = gi + take.length;
+          var need = groups[gi2].h + (gi2 === groups.length - 1 ? totH : 0);
+          if (takeH + need > room) break;
+          takeH += groups[gi2].h; take.push(gi2);
+        }
+        if (!take.length) {
+          if (page.length) { flush(); continue; }
+          var g0 = groups[gi];
+          var fbRows = (started ? [] : prefix.slice()).concat(g0.rows);
+          if (gi === groups.length - 1 && totRow) fbRows.push(totRow);
+          if (started && contU) { needCont = false; page.push({ rows: [contU], kind: 'faslrep114', h: contH }); pageH += contH; }
+          splitAtom(segAtom114(fbRows));
+          gi++; started = true;
+          continue;
+        }
+        var segRows = started ? [] : prefix.slice();
+        take.forEach(function (gidx) { segRows = segRows.concat(groups[gidx].rows); });
+        if (take[take.length - 1] === groups.length - 1 && totRow) segRows.push(totRow);
+        if (started && contU) { needCont = false; page.push({ rows: [contU], kind: 'faslrep114', h: contH }); pageH += contH; }
+        putAtom(segAtom114(segRows));
+        gi += take.length; started = true;
+        if (gi < groups.length) flush();
+      }
+    }
+    function packBlocks114(atomList, carryBand) {
+      var blocks = [], cur = null;
+      atomList.forEach(function (a) {
+        if (a.faslUnit) { cur = { atoms: [a], carryBand: null }; blocks.push(cur); }
+        else if (cur) cur.atoms.push(a);
+        else { cur = { atoms: [a], carryBand: carryBand || null }; blocks.push(cur); }
+        var r0 = a.rows[0];
+        if (r0 && (r0.k100 === 'tot' || a.kind === 'sub')) cur = null;
+      });
+      var merged114 = [];
+      blocks.forEach(function (blk) {
+        var allFasl = blk.atoms.every(function (a) { return a.rows.every(function (u) { return u.k100 === 'fasl'; }); });
+        var prev = merged114[merged114.length - 1];
+        if (allFasl && prev && prev.__bandOnly114) { prev.atoms = prev.atoms.concat(blk.atoms); return; }
+        blk.__bandOnly114 = allFasl;
+        merged114.push(blk);
+      });
+      var final114 = [];
+      merged114.forEach(function (blk, bi) {
+        if (blk.__bandOnly114 && bi + 1 < merged114.length) { merged114[bi + 1].atoms = blk.atoms.concat(merged114[bi + 1].atoms); return; }
+        final114.push(blk);
+      });
+      final114.forEach(function (blk) { packBlock114(blk); });
+    }
+    var flow114 = !!stream113 && form !== 'riz'; /* ADDITION 114: شکستن بلوک فصل فقط در حالت پشت سر هم؛ ریز متره شکستن SV101 را دارد و فقط شکست فصلش برداشته می شود */
+    if (flow114) packBlocks114(merged, null);
+    else merged.forEach(function (a) {
       if (a.breakBefore && page.length) { flush(); forceNext113 = true; }
       if (a.h + pendBandH(a) <= budget() - pageH) { putAtom(a); return; }
       if (a.kind === 'sub' && page.length > 1) {
@@ -9879,7 +9977,8 @@ function svMeasure111Legacy(form, units, meta) {
       else if (page.length === 1 && pageH + trailH108 > budget()) { var only108 = page.pop(); pageH = 0; only108.rows.forEach(function (u) { run -= (u.amt || 0); }); carry108.unshift(only108); }
       if (carry108.length) {
         flush(); trailMode108 = true;
-        carry108.forEach(function (a) {
+        if (flow114) packBlocks114(carry108, curFaslUnit); /* ADDITION 114: تکه پایانی دفترچه ها و روکش هم با همان قاعده شکستن بلوک بسته می شود تا ردیف جمع پایانی تنها سر برگ نماند */
+        else carry108.forEach(function (a) {
           if (a.h + pendBandH(a) <= budget() - pageH) { putAtom(a); return; }
           if (a.h + pendBandH(a) <= budget()) { flush(); putAtom(a); return; }
           if (page.length && budget() - pageH < rowH111(a.rows[0], form)) flush();
@@ -9931,7 +10030,7 @@ function svMeasure111Legacy(form, units, meta) {
     /* ADDITION 29: سورت اصلی کدها (رشته، فصل، کد) — ریز متره ترتیب خودش را از dd.rows می‌سازد نه از svAgg؛ آیتمِ تغییرکرده سر جای خودش می‌نشیند. */
     codeOrder.sort(function (a, b) { return svMainCmp(a, b, function (c) { return svBankOf(c) || ((dd.snap || {})[c] || {}).bank || 'abn'; }); }); /* ADDITION 66 */
     var units = [], itemNo = 0;
-    var sep = svFaslSep(); /* چاپ فصل‌ها: جداگانه → صفحهٔ تازه برای هر فصل */
+    var sep = svFaslSep() && !svFlow114(); /* چاپ فصل‌ها: جداگانه → صفحهٔ تازه برای هر فصل */ /* ADDITION 114: در حالت پشت سر هم شکست فصل ریز متره هم برداشته می شود */
     /* ADDITION 71 (SV62 — مریم ۱۲:۴۷ «ستاره دار ها باید جدابشن همینطور اگر جدید یا فاکتوری بود»): در ریز مترهٔ چاپی هر فصل به بلوک‌های جدا بر پایهٔ نوع تقسیم می‌شود (فهرستی → ستاره‌دار → قیمت جدید → فاکتوری — الگوی SV51)؛ هر بلوک باند فصلِ خودش را دارد (فهرستی بدون پسوند؛ بقیه « — ستاره‌دار» / « — قیمت جدید» / « — فاکتوری») و زیرمجموع «جمع <نوع>» (مقادیر جزئی/کلی سه‌طرفه) را می‌گیرد. بلوک هر کد اول با itemNo فعلی ساخته می‌شود و بعد بر اساس (فصل، نوع) بازچیده می‌شود — شماره با آیتم می‌ماند. «جمع فصل بریال» در ریز متره نمی‌آید (ستون پول ندارد؛ جمع پولی فصل در برگه مالی می‌ماند). بلوک پایکار با کد خودش می‌ماند. ردیف «جمع <نوع>» amt:0 دارد تا در «نقل از/به صفحه» دوبار شمرده نشود. breakBefore فقط روی اولین باند هر فصل. */
     var TYPES71 = ['فهرستی', 'ستاره‌دار', 'قیمت جدید', 'فاکتوری'];
     var blocks71 = {}, faslOrder71 = [];
