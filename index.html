@@ -9003,7 +9003,7 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
     return dafChunks.map(function (c, i) {
       var body = tblHtml(dafCols111, c.rows.map(function (u) { return u.html; }).join(''), dafW111);
       if (i === dafChunks.length - 1) body += trail105;
-      return repSection(p, d, dafTitle105, sub, body, i === 0 ? { sv: 1, ls: svOri108('daf') === 'l' ? 1 : 0 } : { sv: 1, ls: svOri108('daf') === 'l' ? 1 : 0, hd: 'title' });
+      return svSeg113(p, d, dafTitle105, sub, body, i === 0 ? { sv: 1, ls: svOri108('daf') === 'l' ? 1 : 0 } : { sv: 1, ls: svOri108('daf') === 'l' ? 1 : 0, hd: 'title' }, c);
     }).join('');
   }
   /* ADDITION 103 (SV92): برگه مالی و خلاصه فصول و دفترچه‌ها و روکش و پیوست کسورات عرض ستون صریح گرفتند تا با چیدمان ثابت دقیقاً عرض محتوا را بگیرند؛ ستون‌های مبلغ برای عددهای ۱۵ رقمی جا دارند و فضای اضافه به شرح رسید. */
@@ -9101,10 +9101,11 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
     /* ADDITION 107 (SV96 — مریم ۱۴۰۵/۰۹/۲۱: «ستون خالی رو هم حذف کن و شرح رو بزرگتر کن» + «اون ستون خالی حذف بشه»؛ ستون ردیف می‌ماند: «نه اون باشه»): ستون خالی ستاره که در SV95 فقط خالی شده بود حالا کلاً برداشته شد — سرستون، سلول ردیف‌ها، باندها و عرضش رفتند و عرض آزادشده (۳٫۵٪) به شرح کامل رسید (۳۱٪ به ۳۴٫۵٪). برگه مالی ۸ ستون شد و علامت نوع ⭐ می‌ماند. مبلغ‌ها عوض نمی‌شوند. */
     var BARGE_HDR105 = ['ردیف', 'شماره', 'نوع', 'شرح کامل', 'واحد', 'بهای واحد', 'مقدار', 'مبلغ'];
     var BARGE_W105 = ['5%', '9.5%', '5%', '34.5%', '6.5%', '11%', '11%', '17.5%'];
-    function bargeSecs105(units) {
+    function bargeSecs105(units, forceBk113) {
       var chunks = svPack100(units, svBudget108(p, d, sub, true, 'barge'), svBudget108(p, d, sub, false, 'barge'), 'barge', 0, { p: p, d: d, sub: sub, title: 'برگه مالی', cols: BARGE_HDR105, widths: BARGE_W105 });
+      if (forceBk113 && chunks.length) chunks[0].__forceBreak113 = true; /* ADDITION 113: در حالت جداگانه هر بلوک فصل برگه مالی از برگ تازه شروع می شود */
       return chunks.map(function (c, i) {
-        return repSection(p, d, 'برگه مالی', sub, tblHtml(BARGE_HDR105, c.rows.map(function (u) { return u.html; }).join(''), BARGE_W105), i === 0 ? { sv: 1, ls: svOri108('barge') === 'l' ? 1 : 0 } : { sv: 1, ls: svOri108('barge') === 'l' ? 1 : 0, hd: 'title' });
+        return svSeg113(p, d, 'برگه مالی', sub, tblHtml(BARGE_HDR105, c.rows.map(function (u) { return u.html; }).join(''), BARGE_W105), i === 0 ? { sv: 1, ls: svOri108('barge') === 'l' ? 1 : 0 } : { sv: 1, ls: svOri108('barge') === 'l' ? 1 : 0, hd: 'title' }, c);
       }).join('');
     }
     function reshteBand105(bk) { return { k100: 'fasl', html: '<tr><td colspan="8" style="background:#f3ead2;font-weight:700;padding:.3rem .5rem;text-align:right">فهرست بهای واحد پایه رشته ' + E(SV_RESHTE_FULL[bk] || bk) + '</td></tr>' }; }
@@ -9122,7 +9123,7 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
             unitsK.push(faslBand105(chp, false));
             unitsK = unitsK.concat(blockRows(chp, false));
             var totK = faslSums(chp, false); if (totK) unitsK.push(totK);
-            secs24 += bargeSecs105(unitsK);
+            secs24 += bargeSecs105(unitsK, true);
           }
           if (chp.rawP) {
             var unitsP = [];
@@ -9130,7 +9131,7 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
             unitsP.push(faslBand105(chp, true));
             unitsP = unitsP.concat(blockRows(chp, true));
             var totP = faslSums(chp, true); if (totP) unitsP.push(totP);
-            secs24 += bargeSecs105(unitsP);
+            secs24 += bargeSecs105(unitsP, true);
           }
         });
       });
@@ -9241,10 +9242,11 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
     /* ADDITION 105 (SV94 — صفحه‌بندی): خلاصه فصول رشته‌به‌رشته بسته می‌شود — هر رشته از برگ تازه (قاعده‌ SV72، پیش‌تر با break-before روی ردیف بود و حالا بخش جدا دارد) و گروه بلندتر از یک برگ در مرز ردیف‌های فصل می‌شکند با سرستون تکراری؛ هیچ ردیفی وارد ناحیه‌ مهر نمی‌شود و ردیف جمع با آخرین گروه می‌ماند. */
     var fosCols111 = ['فصل', 'شرح فصول', 'فهرست بها', 'ستاره‌دار', 'قیمت جدید', 'فاکتوری', 'مصالح پایکار', 'جمع فصل', '٪ وزنی'];
     var fosW111 = ['2.5%', '10%', '13.6%', '13.6%', '13.6%', '13.6%', '13.6%', '14.5%', '5%'];
-    return fosGroups.map(function (g) {
+    return fosGroups.map(function (g, gi) {
       var chunks = svPack100(g, svBudget108(p, d, sub, true, 'fosul'), svBudget108(p, d, sub, false, 'fosul'), 'fosul', 0, { p: p, d: d, sub: sub, title: 'خلاصه فصول', cols: fosCols111, widths: fosW111 });
+      if (chunks.length && gi > 0) chunks[0].__forceBreak113 = true; /* ADDITION 113: هر رشته خلاصه فصول از برگ تازه شروع می شود، حتی در حالت پشت سر هم */
       return chunks.map(function (c, i) {
-        return repSection(p, d, 'خلاصه فصول', sub, tblHtml(fosCols111, c.rows.map(function (u) { return u.html; }).join(''), fosW111), i === 0 ? { sv: 1, ls: svOri108('fosul') === 'l' ? 1 : 0 } : { sv: 1, ls: svOri108('fosul') === 'l' ? 1 : 0, hd: 'title' });
+        return svSeg113(p, d, 'خلاصه فصول', sub, tblHtml(fosCols111, c.rows.map(function (u) { return u.html; }).join(''), fosW111), i === 0 ? { sv: 1, ls: svOri108('fosul') === 'l' ? 1 : 0 } : { sv: 1, ls: svOri108('fosul') === 'l' ? 1 : 0, hd: 'title' }, c);
       }).join('');
     }).join('');
   }
@@ -9337,7 +9339,7 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
     /* ADDITION 12: خلاصه متره خلاصهٔ مقادیر است — ردیف «نقل از/به صفحه» (مبلغ) ندارد؛ تکه‌بندی صفحه‌ای می‌ماند تا سربرگ/امضا در هر صفحه بیاید */
     return chunks.map(function (ck, idx) {
       var body = ck.rows.map(function (u) { return u.html; }).join('');
-      return repSection(p, d, 'خلاصه متره', sub, tblHtml(cols, body, kholW111), { sv: 1, ls: svOri108('khol') === 'l' ? 1 : 0, hd: idx ? 'title' : '' });
+      return svSeg113(p, d, 'خلاصه متره', sub, tblHtml(cols, body, kholW111), { sv: 1, ls: svOri108('khol') === 'l' ? 1 : 0, hd: idx ? 'title' : '' }, ck);
     }).join('');
   }
   /* صفحه‌بندی ریز/خلاصه متره برای «نقل از صفحه قبل / نقل به صفحه بعد» (مرجع: 008.pdf) — هر تکه یک صفحهٔ چاپ است؛ مبلغ انتقالی = جمع خام (مقدار × بهای واحد) تا آن نقطه. تعداد ردیف در هر صفحه برآورد محافظه‌کارانه است (با thead/tfoot تکرارشونده، سرریز احتمالی هم سربرگ/امضا دارد). */
@@ -9456,7 +9458,93 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
     return 3.95 + best; /* ADDITION 109: 3.95mm = cell padding + borders + strut; measured 1-line row 11.71mm real = 7.76 line + 3.95 */
   }
     /* ADDITION 111 (SV100 — مریم ۱۴۰۵/۰۹/۲۴: «تمام فرم ها صفحه بندیش خرابه» + «واقعا کلافه کرده» + «راهی نداره درست بشه» + «نمیشه سایز کاغذ رو کاری کنی بجای 21*29 سانتی متر مثلا21*25 سانتی متر بخونه و اون 4سانت رو بزاره برای هدر و فوتر» + «اون توری جداول توی فوتر نمی ره؟»): برآورد ارتفاع دو بار نوسان کرد — یک بار کم برآورد شد و ردیف آخر روی مهر رفت، بار بعد با حاشیه امن بیش برآورد شد و صفحه ها نیمه خالی ماندند. حالا ارتفاع ردیف ها و ذخیره ها در لحظه تولید گزارش با چیدمان واقعی مرورگر اندازه گرفته می شوند: یک قاب پنهان با همان CSS چاپ و همان عرض برگ، سربرگ و سرستون و همه ردیف ها و شماره صفحه و نوار مهر و خط های پایانی را می چیند و ارتفاع هر کدام خوانده می شود. بودجه صفحه همان هندسه مریم است: ارتفاع برگ منهای سربرگ و مهر و شماره صفحه و فاصله ها؛ جدول ساختاری نمی تواند وارد ناحیه مهر شود چون بودجه پیش از بسته بندی آن ناحیه را کم کرده است. اگر ذخیره های اندازه گرفته شده کمتر از 40mm شوند مابه التفاوت به عنوان فاصله امن بالای مهر اضافه می شود. اگر اندازه گیری ممکن نباشد (فونت آماده نیست یا چیدمان واقعی در دسترس نیست) همان مدل قبلی می ماند. مبلغ ها عوض نمی شوند. */
+  /* ADDITION 113 (SV102 — مریم ۱۴۰۵/۰۹/۲۴: «خالی زیاد داره چطوری می گی خالی نیست» + «خلاصه فصول ابنیه با مهر و امضا قاطی شده» + «خلاصه فصول مکانیک 2 صفحه شده» + «تیک پشت سر هم رو زدم اما جدا جدا چاپ گرفته»): اندازه گیری SV100 در سندی انجام می شد که با سند چاپ نهایی یکی نبود — سند نهایی پس از transform و fixDom سربرگ را داخل thead می برد (حاشیه های سربرگ حدود ۳ میلی متر بیشتر)، امضا را sigPass93 با حاشیه نام بازسازی می کند (نوار مهر حدود ۱٫۵ میلی متر بلندتر) و فونت های چاپ df93fs فقط در سند نهایی هستند؛ در PDF مریم ردیف فصل ۱۸ ابنیه ۴٫۵ میلی متر از مرز مهر گذشته بود و تکه ها با ارتفاع های کمتر از واقع بسته شده بودند. حالا اندازه گیری داخل همان سند نهایی انجام می شود (transform + fixDom + فونت های چاپ + فوتر ثابت + شماره صفحه) تا ارتفاع ردیف و سربرگ و مهر همان باشد که چاپ می شود؛ پس از بسته بندی هم تکه ها در سند نهایی بازبینی می شوند و اگر کف تکه ای از مرز مهر بگذرد یا پرشدگی پایین باشد، بسته بندی با ارتفاع های واقعی سند نهایی یک بار از نو انجام می شود. */
+  function svFinalDoc113(html, title) {
+    var out = html;
+    try { if (typeof window !== 'undefined' && window.__df46 && window.__df46.transform) out = window.__df46.transform(out); } catch (e) {}
+    try {
+      var doc = new DOMParser().parseFromString(out, 'text/html');
+      try { if (typeof window !== 'undefined' && window.UNI55 && window.UNI55.fixDom) window.UNI55.fixDom(doc); } catch (e) {}
+      try { if (typeof window !== 'undefined' && window.__svFonts113) window.__svFonts113(doc, title || ''); } catch (e) {}
+      var styles = '';
+      doc.querySelectorAll('style').forEach(function (st) { if (st.id !== 'pvx' && st.id !== 'pv92') styles += '<style>' + String(st.textContent || '').replace(/@page[^{]*\{[^}]*size\s*:[^}]*\}/g, '') + '</style>'; });
+      out = doc.body.innerHTML;
+      try { if (typeof df69PrintFooter === 'function') out = df69PrintFooter(out); } catch (e) {}
+      try { if (typeof pgNos98 === 'function') out = pgNos98(out); } catch (e) {}
+      return { body: out, styles: styles };
+    } catch (e) { return { body: out, styles: '' }; }
+  }
+  function svMeasureFrame113() {
+    var fr = (typeof window !== 'undefined') ? window.__svMeasFrame111 : null;
+    if (!fr || !fr.contentDocument) { fr = document.createElement('iframe'); fr.style.cssText = 'position:absolute;left:-99999px;top:0;height:200px;visibility:hidden;border:0'; document.body.appendChild(fr); try { window.__svMeasFrame111 = fr; } catch (e) {} }
+    return fr;
+  }
   function svMeasure111(form, units, meta) {
+    try {
+      if (typeof window !== 'undefined' && window.__svMeasurer111) { var inj = window.__svMeasurer111(form, units, meta); return (inj && inj.rows && inj.rows.length === units.length && inj.budgetFirst > 30 && inj.budgetCont > 30) ? inj : null; }
+      if (!meta || !meta.cols || !meta.widths || !meta.p || !meta.d || typeof document === 'undefined' || !document.body || !document.createElement) return null;
+      if (typeof window !== 'undefined' && window.__svMeasProbe111 === false) return null;
+      if (typeof window === 'undefined' || window.__svMeasProbe111 !== true) {
+        var probe = document.createElement('div'); probe.style.cssText = 'position:absolute;left:-99999px;top:0;height:100mm;width:10mm;visibility:hidden';
+        document.body.appendChild(probe);
+        var ph = probe.getBoundingClientRect().height;
+        probe.parentNode.removeChild(probe);
+        try { window.__svMeasProbe111 = ph > 10; } catch (e) {}
+        if (!(ph > 10)) return null;
+      }
+      var ori = svOri108(form);
+      var s = svPrintSet100();
+      var pageH = ori === 'l' ? 210 : 297;
+      var topPad = s.top + s.header;
+      var fr = svMeasureFrame113();
+      fr.style.width = pageH === 210 ? '297mm' : '210mm';
+      var css = '';
+      try { if (typeof window.printCss92 === 'function' && typeof window.printSet92 === 'function') css = window.printCss92(window.printSet92()); } catch (e) { css = ''; }
+      if (!css || typeof window === 'undefined' || !window.__df46 || !window.UNI55) return svMeasure111Legacy(form, units, meta);
+      var tbl = tblHtml(meta.cols, units.map(function (u) { return u.html; }).join(''), meta.widths);
+      var secFull = repSection(meta.p, meta.d, meta.title, meta.sub, tbl + (meta.trailHtml ? '<div id="m111trail">' + meta.trailHtml + '</div>' : ''), { sv: 1, ls: ori === 'l' ? 1 : 0 });
+      var secTitle = repSection(meta.p, meta.d, meta.title, meta.sub, tblHtml(meta.cols, '', meta.widths), { sv: 1, ls: ori === 'l' ? 1 : 0, hd: 'title' });
+      var fin = svFinalDoc113(secFull + secTitle, meta.title);
+      var docHtml = '<!DOCTYPE html><html dir="rtl" lang="fa"><head><meta charset="utf-8"><style>' + css + '</style>' + fin.styles + '<style>body{margin:0}</style></head><body><div id="m111cal" style="height:100mm;width:10mm"></div>' + fin.body + '</body></html>';
+      var cd = fr.contentDocument;
+      cd.open(); cd.write(docHtml); cd.close();
+      try {
+        if (cd.fonts) {
+          cd.fonts.load('12px "B Nazanin"'); cd.fonts.load('12px "B Titr"');
+          if (cd.fonts.status === 'loading') { var cal0 = cd.getElementById('m111cal'); if (cal0) cal0.getBoundingClientRect(); }
+          if (cd.fonts.status === 'loading') return null;
+        }
+      } catch (e) {}
+      var cal = cd.getElementById('m111cal');
+      var pxMm = cal ? cal.getBoundingClientRect().height / 100 : 0;
+      if (!(pxMm > 1)) return null;
+      var mm = function (el) { return el ? el.getBoundingClientRect().height / pxMm : 0; };
+      var secs = cd.querySelectorAll('section.page');
+      if (secs.length < 2) return null;
+      var theadFullH = mm(secs[0].querySelector('thead'));
+      var theadTitleH = mm(secs[1].querySelector('thead'));
+      var hdrFullH = mm(secs[0].querySelector('tr.uni-rep-h')) || mm(secs[0].querySelector('.rep-hd'));
+      var hdrTitleH = mm(secs[1].querySelector('tr.uni-rep-h')) || mm(secs[1].querySelector('.rep-hd'));
+      var pgnoH = mm(secs[0].querySelector('.df98-pgno'));
+      var mehrH = Math.max(mm(cd.querySelector('.dffx-f')), s.footer);
+      if (!(theadFullH > 0) || !(theadTitleH > 0) || !(mehrH > 0)) return null;
+      var trs = secs[0].querySelectorAll('tbody tr');
+      if (trs.length !== units.length) return null;
+      var rows = [];
+      for (var i2 = 0; i2 < trs.length; i2++) { var rh = trs[i2].getBoundingClientRect().height / pxMm; if (!(rh > 0)) return null; rows.push(rh); }
+      var trailH = null;
+      if (meta.trailHtml) { trailH = mm(cd.getElementById('m111trail')); if (!(trailH >= 0)) return null; }
+      var gap = 2, bottomPad = 2, safety = 1;
+      var avail = pageH - s.bottom - mehrH - gap - topPad - bottomPad;
+      var bFirst = avail - theadFullH - pgnoH - safety;
+      var bCont = avail - theadTitleH - pgnoH - safety;
+      var reserveFirst = pageH - bFirst;
+      if (reserveFirst < 40) { var add = 40 - reserveFirst; bFirst -= add; bCont -= add; safety += add; reserveFirst = 40; }
+      if (!(bFirst > 30) || !(bCont > 30)) return null;
+      return { rows: rows, budgetFirst: bFirst, budgetCont: bCont, trailH: trailH, final113: true, reserve: { pageH: pageH, topPad: topPad, headerFull: hdrFullH, headerTitle: hdrTitleH, thead: theadFullH - hdrFullH, theadFull: theadFullH, theadTitle: theadTitleH, pgno: pgnoH, mehr: mehrH, bottom: s.bottom, gap: gap, bottomPad: bottomPad, safety: safety, avail113: avail, reserveFirst: reserveFirst, reserveCont: pageH - bCont } };
+    } catch (e) { return null; }
+  }
+function svMeasure111Legacy(form, units, meta) {
     try {
       if (typeof window !== 'undefined' && window.__svMeasurer111) { var inj = window.__svMeasurer111(form, units, meta); return (inj && inj.rows && inj.rows.length === units.length && inj.budgetFirst > 30 && inj.budgetCont > 30) ? inj : null; }
       if (!meta || !meta.cols || !meta.widths || !meta.p || !meta.d || typeof document === 'undefined' || !document.body || !document.createElement) return null;
@@ -9519,6 +9607,109 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
       return { rows: rows, budgetFirst: bFirst, budgetCont: bCont, trailH: trailH, reserve: { pageH: pageH, topPad: topPad, headerFull: hdrFullH, headerTitle: hdrTitleH, thead: theadH, pgno: pgnoH, mehr: mehrH, bottom: s.bottom, gap: gap, bottomPad: bottomPad, safety: safety, reserveFirst: reserveFirst, reserveCont: pageH - bCont } };
     } catch (e) { return null; }
   }
+  /* ADDITION 113: بازبینی تکه های بسته بندی شده در سند نهایی چاپ — بخش های تکه ها با همان مسیر نهایی ساخته و کف هر تکه و ارتفاع واقعی ردیف ها خوانده می شود. */
+  function svVerify113(form, units, meta, chunks, meas, budgetFirst, budgetCont, trailH108) {
+    if (typeof window !== 'undefined' && window.__svFinalMeas113) {
+      var inj = window.__svFinalMeas113(form, units, meta, chunks);
+      if (!inj || !inj.unitHeights) return null;
+      var pageH = inj.pageH || 297, topPad = inj.topPad != null ? inj.topPad : 17, bottom = inj.bottom != null ? inj.bottom : 4;
+      var mehr = inj.mehr != null ? inj.mehr : 10, pgno = inj.pgno != null ? inj.pgno : 6;
+      var theadFull = inj.theadFull, theadTitle = inj.theadTitle;
+      var limit = pageH - bottom - mehr - 2;
+      var bottoms = [], fills = [], ratios = [];
+      chunks.forEach(function (c, ci) {
+        var sumH = 0;
+        c.rows.forEach(function (u) { var ix = units.indexOf(u); sumH += (ix >= 0 && inj.unitHeights[ix] != null) ? inj.unitHeights[ix] : (u.__h111 || 0); });
+        var th = ci === 0 ? theadFull : theadTitle;
+        var bot = topPad + th + sumH + (ci === chunks.length - 1 ? (inj.trailH || 0) : 0) + pgno + 2;
+        bottoms.push(bot);
+        if (ci < chunks.length - 1) fills.push(sumH / (ci === 0 ? budgetFirst : budgetCont));
+        if (c.h > 0) ratios.push(sumH / c.h);
+      });
+      var overflow = 0;
+      bottoms.forEach(function (b) { if (b - limit > overflow) overflow = b - limit; });
+      ratios.sort(function (a, b) { return a - b; });
+      return { overflow: overflow, bottoms: bottoms, limit: limit, avgFill: fills.length ? fills.reduce(function (t, x) { return t + x; }, 0) / fills.length : 1, ratio: ratios.length ? ratios[Math.floor(ratios.length / 2)] : 1, unitHeights: inj.unitHeights, theadFull: theadFull, theadTitle: theadTitle, pgno: pgno, mehr: mehr, pageH: pageH, bottom: bottom, topPad: topPad };
+    }
+    if (!meas || !meas.final113 || !meta || typeof document === 'undefined' || !document.body) return null;
+    var ori = svOri108(form);
+    var s = svPrintSet100();
+    var pageH2 = ori === 'l' ? 210 : 297;
+    var topPad2 = s.top + s.header;
+    var secsHtml = chunks.map(function (c, ci) {
+      var body = tblHtml(meta.cols, c.rows.map(function (u) { return u.html; }).join(''), meta.widths);
+      if (ci === chunks.length - 1 && meta.trailHtml) body += '<div id="m113trail">' + meta.trailHtml + '</div>';
+      return repSection(meta.p, meta.d, meta.title, meta.sub, body, ci === 0 ? { sv: 1, ls: ori === 'l' ? 1 : 0 } : { sv: 1, ls: ori === 'l' ? 1 : 0, hd: 'title' });
+    }).join('');
+    var fin = svFinalDoc113(secsHtml, meta.title);
+    var css = '';
+    try { css = window.printCss92(window.printSet92()); } catch (e) { return null; }
+    var fr = svMeasureFrame113();
+    fr.style.width = pageH2 === 210 ? '297mm' : '210mm';
+    var cd = fr.contentDocument;
+    cd.open(); cd.write('<!DOCTYPE html><html dir="rtl" lang="fa"><head><meta charset="utf-8"><style>' + css + '</style>' + fin.styles + '<style>body{margin:0}</style></head><body><div id="m111cal" style="height:100mm;width:10mm"></div>' + fin.body + '</body></html>'); cd.close();
+    try { if (cd.fonts && cd.fonts.status === 'loading') return null; } catch (e) {}
+    var cal = cd.getElementById('m111cal');
+    var pxMm = cal ? cal.getBoundingClientRect().height / 100 : 0;
+    if (!(pxMm > 1)) return null;
+    var mm = function (el) { return el ? el.getBoundingClientRect().height / pxMm : 0; };
+    var secs = cd.querySelectorAll('section.page');
+    if (secs.length !== chunks.length) return null;
+    var mehrH = Math.max(mm(cd.querySelector('.dffx-f')), s.footer);
+    var limit2 = pageH2 - s.bottom - mehrH - 2;
+    var unitHeights = units.map(function () { return null; });
+    var bottoms2 = [], fills2 = [], ratios2 = [], theadFull2 = 0, theadTitle2 = 0, pgno2 = 0, trailActual = 0;
+    for (var ci2 = 0; ci2 < secs.length; ci2++) {
+      var sec = secs[ci2];
+      var thH = mm(sec.querySelector('thead'));
+      if (ci2 === 0) theadFull2 = thH; else theadTitle2 = thH;
+      var pgH = mm(sec.querySelector('.df98-pgno'));
+      if (pgH > 0) pgno2 = pgH;
+      var trs = sec.querySelectorAll('tbody tr');
+      if (trs.length !== chunks[ci2].rows.length) return null;
+      var sumH2 = 0;
+      for (var ri = 0; ri < trs.length; ri++) {
+        var rh2 = trs[ri].getBoundingClientRect().height / pxMm;
+        sumH2 += rh2;
+        var ix2 = units.indexOf(chunks[ci2].rows[ri]);
+        if (ix2 >= 0) unitHeights[ix2] = rh2;
+      }
+      if (ci2 === secs.length - 1) trailActual = mm(cd.getElementById('m113trail'));
+      var bot2 = topPad2 + thH + sumH2 + (ci2 === secs.length - 1 ? trailActual : 0) + pgH + 2;
+      bottoms2.push(bot2);
+      if (ci2 < secs.length - 1) fills2.push(sumH2 / (ci2 === 0 ? budgetFirst : budgetCont));
+      if (chunks[ci2].h > 0) ratios2.push(sumH2 / chunks[ci2].h);
+    }
+    if (secs.length === 1) theadTitle2 = theadFull2;
+    var overflow2 = 0;
+    bottoms2.forEach(function (b) { if (b - limit2 > overflow2) overflow2 = b - limit2; });
+    ratios2.sort(function (a, b) { return a - b; });
+    return { overflow: overflow2, bottoms: bottoms2, limit: limit2, avgFill: fills2.length ? fills2.reduce(function (t, x) { return t + x; }, 0) / fills2.length : 1, ratio: ratios2.length ? ratios2[Math.floor(ratios2.length / 2)] : 1, unitHeights: unitHeights, theadFull: theadFull2, theadTitle: theadTitle2, pgno: pgno2, mehr: mehrH, pageH: pageH2, bottom: s.bottom, topPad: topPad2 };
+  }
+  /* ADDITION 113: در حالت پشت سر هم تکه های فرم ها به جای بخش جدا، قطعه های یک برگ مشترک می شوند؛ برگ با جهت خودش بسته می شود و شماره صفحه پیوسته می ماند. */
+  function svSeg113(p, d, title, sub, inner, opts, chunk) {
+    var stream113 = (typeof window !== 'undefined' && window.__svStream113) || null;
+    if (!stream113 || !chunk || chunk.__segH113 == null) return repSection(p, d, title, sub, inner, opts);
+    var hd = (opts && opts.noHeader) ? '' : repHeader(p, d, title, sub, opts && opts.hd);
+    var seg = { ori: chunk.__ori113 || 'p', h: chunk.__segH113, html: hd + inner, forceBreak: !!chunk.__forceBreak113 };
+    var sheetBudget = stream113.sheetBudget || 0;
+    if (!stream113.cur || seg.forceBreak || seg.ori !== stream113.cur.ori || stream113.cur.used + seg.h > sheetBudget) {
+      stream113.cur = { ori: seg.ori, used: 0, segs: [] };
+      stream113.sheets.push(stream113.cur);
+    }
+    stream113.cur.segs.push(seg);
+    stream113.cur.used += seg.h;
+    stream113.used = stream113.cur.used;
+    stream113.ori = seg.ori;
+    return '';
+  }
+  function svStreamSheets113(stream113) {
+    if (!stream113) return [];
+    return stream113.sheets.filter(function (sh) { return sh.segs.length; }).map(function (sh) {
+      return '<section class="page' + (sh.ori === 'l' ? ' ls' : '') + '" dir="rtl" data-sv="1" style="font-family:inherit;padding:12mm 10mm;page-break-after:always">' + sh.segs.map(function (sg) { return sg.html; }).join('') + '<div class="sig"></div></section>';
+    });
+  }
+
   function svPack100(units, budgetFirst, budgetCont, form, trailH108, meta111) {
     var meas111 = null; try { meas111 = svMeasure111(form, units, meta111); } catch (e) { meas111 = null; }
     if (meas111) { budgetFirst = meas111.budgetFirst; budgetCont = meas111.budgetCont; if (meas111.trailH != null) trailH108 = meas111.trailH; units.forEach(function (u, i) { u.__h111 = meas111.rows[i]; }); try { window.__svLastMeas111 = meas111; } catch (e) {} }
@@ -9543,7 +9734,25 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
       else merged.push(a);
     });
     merged.forEach(function (a) { a.h = a.rows.reduce(function (t, u) { return t + rowH111(u, form); }, 0); if (a.rows[0] && a.rows[0].k100 === 'fasl') a.faslUnit = a.rows[0]; });
-    var chunks = [], page = [], pageH = 0, run = 0, startRun = 0;
+    /* ADDITION 113: در حالت پشت سر هم بودجه تکه اول از فضای مانده برگ جاری می آید تا فرم تازه روی همان برگ ادامه پیدا کند؛ اگر فضای مانده برای سربرگ و اولین اتم کم باشد بودجه کامل می ماند و برگ تازه باز می شود. */
+    var stream113 = (typeof window !== 'undefined' && window.__svStream113) || null;
+    var theadFull113 = 0, theadTitle113 = 0, streamReduced113 = false;
+    if (stream113 && meas111 && meas111.reserve) {
+      var rsv113 = meas111.reserve;
+      theadFull113 = (rsv113.theadFull != null) ? rsv113.theadFull : ((rsv113.headerFull || 0) + (rsv113.thead || 0));
+      theadTitle113 = (rsv113.theadTitle != null) ? rsv113.theadTitle : ((rsv113.headerTitle || 0) + (rsv113.thead || 0));
+      var avail113 = (rsv113.avail113 != null) ? rsv113.avail113 : (rsv113.pageH - rsv113.bottom - rsv113.mehr - rsv113.gap - rsv113.topPad - rsv113.bottomPad);
+      var sheetBudget113 = avail113 - rsv113.pgno - rsv113.safety;
+      stream113.sheetBudget = sheetBudget113;
+      var ori113 = svOri108(form);
+      var remaining113 = (stream113.ori === ori113) ? (sheetBudget113 - stream113.used) : sheetBudget113;
+      var fa113 = merged.length ? merged[0] : null;
+      var firstAtomH113 = fa113 ? (fa113.faslUnit ? (rowH111(fa113.rows[0], form) + (fa113.rows[1] ? rowH111(fa113.rows[1], form) : 0)) : rowH111(fa113.rows[0], form)) : 0; /* ADDITION 113: اتم بین ردیف ها شکسته می شود پس فضای لازم برگ مشترک ردیف اول است نه کل اتم */
+      var bF113 = remaining113 - theadFull113;
+      if (bF113 >= firstAtomH113 && bF113 > 30) { budgetFirst = bF113; streamReduced113 = true; }
+    }
+    function doPack113() {
+    var chunks = [], page = [], pageH = 0, run = 0, startRun = 0, forceNext113 = false;
     /* ADDITION 105 (SV94 — مریم ۱۴۰۵/۰۹/۲۱ ۱۳:۲۴ «صفحه بندی در ریز متره مالی و .. رو درست کن»): صفحه‌ ادامه‌ای که وسط یک فصل شروع می‌شود باند همان فصل را بالای صفحه تکرار می‌کند تا خواننده بداند ردیف‌ها مال کدام فصل‌اند (پیش‌تر صفحه‌ ادامه بی‌باند می‌آمد — صفحه‌ ۸ PDF او). ارتفاع باند در بودجه‌ همان صفحه حساب می‌شود تا بسته‌بندی صادق بماند و صفحه از ناحیه‌ مهر نگذرد. */
     var curFaslUnit = null, needCont = false;
     function pendBandH(a) { return (needCont && curFaslUnit && !(a.rows[0] && a.rows[0].k100 === 'fasl')) ? rowH111(curFaslUnit, form) : 0; }
@@ -9559,7 +9768,8 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
       if (!page.length) return;
       var rows = [];
       page.forEach(function (a) { rows = rows.concat(a.rows); });
-      chunks.push({ rows: rows, carryIn: startRun, carryOut: run, h: pageH });
+      chunks.push({ rows: rows, carryIn: startRun, carryOut: run, h: pageH, __forceBreak113: forceNext113 });
+      forceNext113 = false;
       page = []; pageH = 0; startRun = run; needCont = true;
     }
     function putAtom(a) {
@@ -9571,7 +9781,9 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
     function splitAtom(a) {
       var i = 0;
       while (i < a.rows.length) {
-        ensureCont(a); /* ADDITION 105: بخش دوم آیتمِ شکسته هم باند فصل را بالای صفحه‌ تازه می‌گیرد و ارتفاعش از جا کم می‌شود */
+        /* ADDITION 113: اتم شکسته در تکه ادامه باند خودش را بالای صفحه تازه می گیرد؛ پیش تر وقتی اتم با باند شروع می شد تکرار باند جا می افتاد و تکه ادامه خلاصه فصول بی سربرگ رشته می آمد. */
+        if (i > 0 && a.faslUnit) { if (needCont) { needCont = false; var bh113 = rowH111(a.faslUnit, form); page.push({ rows: [a.faslUnit], kind: 'faslrep', h: bh113 }); pageH += bh113; } }
+        else ensureCont(a); /* ADDITION 105: بخش دوم آیتمِ شکسته هم باند فصل را بالای صفحه‌ تازه می‌گیرد و ارتفاعش از جا کم می‌شود */
         var room = budget() - pageH, take = [], takeH = 0;
         while (i < a.rows.length) {
           var rh = rowH111(a.rows[i], form);
@@ -9581,7 +9793,9 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
         }
         if (i < a.rows.length && take.length > 1 && take[take.length - 1].k100 === 'band') { take.pop(); i--; }
         if (i < a.rows.length && take.length === 1 && take[0].k100 === 'fasl') { /* باند فصل تنها نمی‌ماند: ردیف بعدی هم با آن می‌آید */ take.push(a.rows[i]); i++; }
-        putAtom({ rows: take, kind: 'item', h: take.reduce(function (t, u) { return t + rowH111(u, form); }, 0) });
+        var takeAtom113 = { rows: take, kind: 'item', h: take.reduce(function (t, u) { return t + rowH111(u, form); }, 0) };
+        if (a.faslUnit) takeAtom113.faslUnit = a.faslUnit;
+        putAtom(takeAtom113);
         if (i < a.rows.length) flush();
       }
     }
@@ -9641,7 +9855,7 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
       return true;
     }
     merged.forEach(function (a) {
-      if (a.breakBefore && page.length) flush();
+      if (a.breakBefore && page.length) { flush(); forceNext113 = true; }
       if (a.h + pendBandH(a) <= budget() - pageH) { putAtom(a); return; }
       if (a.kind === 'sub' && page.length > 1) {
         var last = page[page.length - 1];
@@ -9652,6 +9866,7 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
         }
       }
       if (form === 'riz' && rizSplit112(a)) return;
+      if (streamReduced113 && chunks.length === 0 && a.rows.length >= 2 && a.h > budgetFirst) { splitAtom(a); return; } /* ADDITION 113: در برگ مشترک اتم بزرگ تر از فضای مانده بین ردیف ها شکسته می شود تا فرم تازه روی همان برگ شروع شود */
       if (a.h + pendBandH(a) <= budgetCont) { flush(); putAtom(a); return; }
       if (page.length && budget() - pageH < rowH111(a.rows[0], form)) flush();
       splitAtom(a);
@@ -9675,6 +9890,31 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
     flush();
     while (chunks.length > 1 && !chunks[chunks.length - 1].rows.length) chunks.pop(); /* ADDITION 109: تکه خالی پایانی چاپ نمی‌شود تا برگ خالی با فقط شماره صفحه نماند */
     if (!chunks.length) chunks.push({ rows: [], carryIn: 0, carryOut: 0, h: 0 });
+    return chunks;
+    }
+    var chunks = doPack113();
+    /* ADDITION 113: بازبینی بسته بندی در سند نهایی چاپ — کف هر تکه با مرز مهر سنجیده می شود و پرشدگی تکه های غیرپایانی خوانده می شود؛ سرریز یا پرشدگی پایین با ارتفاع های واقعی سند نهایی اصلاح و بسته بندی از نو انجام می شود. */
+    if (meas111 && (meas111.final113 || (typeof window !== 'undefined' && window.__svFinalMeas113))) {
+      for (var iter113 = 0; iter113 < 2; iter113++) {
+        var ver113 = null;
+        try { ver113 = svVerify113(form, units, meta111, chunks, meas111, budgetFirst, budgetCont, trailH108); } catch (e) { ver113 = null; }
+        if (!ver113) break;
+        var needRepack113 = ver113.overflow > 0.5 || (chunks.length > 1 && ver113.avgFill < 0.88 && ver113.ratio < 0.95);
+        if (!needRepack113) break;
+        if (ver113.unitHeights) units.forEach(function (u, i3) { if (ver113.unitHeights[i3] != null) u.__h111 = ver113.unitHeights[i3]; });
+        if (ver113.theadFull != null) {
+          var availV113 = ver113.pageH - ver113.bottom - ver113.mehr - 2 - ver113.topPad - 2;
+          budgetFirst = availV113 - ver113.theadFull - ver113.pgno - 1;
+          budgetCont = availV113 - ver113.theadTitle - ver113.pgno - 1;
+        } else if (ver113.overflow > 0.5) { budgetFirst -= (ver113.overflow + 1); budgetCont -= (ver113.overflow + 1); }
+        merged.forEach(function (a) { a.h = a.rows.reduce(function (t, u) { return t + rowH111(u, form); }, 0); });
+        chunks = doPack113();
+      }
+    }
+    if (stream113 && meas111) {
+      var oriS113 = svOri108(form);
+      chunks.forEach(function (c, i4) { c.__segH113 = (i4 === 0 ? theadFull113 : theadTitle113) + c.h + (i4 === chunks.length - 1 ? (trailH108 || 0) : 0); c.__ori113 = oriS113; });
+    }
     return chunks;
   }
   function svNaqlRow(label, amt, nCol) { return '<tr><td colspan="' + nCol + '" style="background:#e8e8e8;font-weight:700">' + label + ': ' + fmtM(amt) + ' ریال</td></tr>'; }
@@ -9792,7 +10032,7 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
     /* ADDITION 99 (SV89 — مریم ۱۴۰۵/۰۹/۱۹: ردیف‌های نقل از/به صفحه از ریز متره برداشته شدند — ریز متره فقط مقدار است و مبلغ ندارد؛ نقل در فرم‌های مالی می‌ماند) */
     return chunks.map(function (ck, idx) {
       var body = ck.rows.map(function (u) { return u.html; }).join('');
-      return repSection(p, d, 'ریز متره', sub, tblHtml(cols, body, widths103), { sv: 1, ls: svOri108('riz') === 'l' ? 1 : 0, hd: idx ? 'title' : '' });
+      return svSeg113(p, d, 'ریز متره', sub, tblHtml(cols, body, widths103), { sv: 1, ls: svOri108('riz') === 'l' ? 1 : 0, hd: idx ? 'title' : '' }, ck);
     }).join('');
   }
 
@@ -9859,12 +10099,13 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
     return rookChunks.map(function (c, i) {
       var body = tblHtml(rookCols111, c.rows.map(function (u) { return u.html; }).join(''), rookW111);
       if (i === rookChunks.length - 1) body += words;
-      return repSection(p, d, 'روکش مالی', sub, body, i === 0 ? { sv: 1, ls: svOri108('rook') === 'l' ? 1 : 0 } : { sv: 1, ls: svOri108('rook') === 'l' ? 1 : 0, hd: 'title' });
+      return svSeg113(p, d, 'روکش مالی', sub, body, i === 0 ? { sv: 1, ls: svOri108('rook') === 'l' ? 1 : 0 } : { sv: 1, ls: svOri108('rook') === 'l' ? 1 : 0, hd: 'title' }, c);
     }).join('');
   }
   G.printDoc = function () {
     var b = B(), d = curDoc(); if (!b || !d) return;
     var _pm110 = null; try { _pm110 = d.type === 'emp' ? svPrintModel110((typeof window !== 'undefined' && window.__uniCtx && window.__uniCtx.ver) || S.ver) : { ver: 'k', cApp: true, kApp: true, eff: 'k' }; window.__svPrint110 = _pm110; } catch (e) { _pm110 = null; } /* ADDITION 110: مدل چاپ از نسخه دیالوگ (سقف) و تیک های زنده بررسی ساخته می شود؛ چاپ مستقیم نسخه صفحه سند را سقف می گیرد و بدون آن کارفرما؛ سند جزء و صورت جلسه مثل قبل */
+    try { if (document.fonts && document.fonts.load) { document.fonts.load('12px "B Nazanin"'); document.fonts.load('12px "B Titr"'); } } catch (e) {} /* ADDITION 113: فونت های چاپ پیش از اندازه گیری آماده می شوند تا اندازه گیری با فونت جایگزین انجام نشود */
     var p = P();
     var eff110 = svEff110(d); var dd = (d.type === 'emp' && eff110 !== 'k') ? vOf(d, eff110) : d;
     var banksUsed = Array.from(new Set(Object.keys(dd.snap || {}).map(function (c) { return BANKS[(dd.snap[c] || {}).bank]; }).filter(Boolean)));
@@ -9975,7 +10216,14 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
     /* ADDITION 102 (SV91b — مریم ۱۴۰۵/۰۹/۲۱: «ترتیب گزارش هم در صورت وضعیت باید اصلاح بشه» + «باید بشه جلد-روکش-مبالغ دفترچه ها-خلاصه فصول-برگه مالی-خلاصه متره و ریز متره»): ترتیب بخش‌های بسته چاپ عوض شد — روکش از آخر آمد دوم، درست بعد از جلد؛ خلاصه فصول پیش از برگه مالی نشست. سرجمع و صورت‌جلسه هم با همان ترتیب نسبی می‌آیند (روکش، خلاصه متره، ریز متره / خلاصه متره، ریز متره). محتوا و مبلغ‌ها دست نمی‌خورند؛ شماره صفحه پیوسته ADD98 از همین ترتیب بخش‌ها می‌خواند. */
     if (dd.lump) { if (frSec) secs.push(frSec); secs.push(kholSec); secs.push(rizSec); }
     /* ADDITION 86 (SV76): چاپ کامل (جلد + ۶ فرم) برای سند جزء هم ساخته می‌شود — همان فرم‌های emp؛ دفترچه‌ها و روکش کسورات را با همان توابع type-agnostic اعمال می‌کنند. */
-    else if (d.type === 'emp' || d.type === 'sub') { var _calc = svCalc(d); secs.push(svCoverSec(p, d, sub, _calc)); secs.push(svRookeshSec(p, d, sub, _calc)); secs.push(svDaftarcheSec(p, d, sub, _calc)); secs.push(svFosulSec(p, d, sub, _calc)); secs.push(svBargeSec(p, d, sub, _calc)); secs.push(svKholaseSec(p, d, sub, _calc)); secs.push(svRizSec(p, d, sub, _calc)); }
+    else if (d.type === 'emp' || d.type === 'sub') { var _calc = svCalc(d); secs.push(svCoverSec(p, d, sub, _calc));
+      /* ADDITION 113: تیک پشت سر هم صفحه بندی در بسته کامل فرم ها را روی برگ های مشترک جاری می کند؛ در حالت جداگانه رفتار قبلی می ماند. */
+      var stream113 = null;
+      try { stream113 = (typeof window !== 'undefined' && window.__pgMode === 'cont' && (!window.__uniCtx || !window.__uniCtx.filter)) ? { ori: null, used: 0, sheets: [], cur: null, sheetBudget: 0 } : null; window.__svStream113 = stream113; } catch (e) { stream113 = null; }
+      secs.push(svRookeshSec(p, d, sub, _calc)); secs.push(svDaftarcheSec(p, d, sub, _calc)); secs.push(svFosulSec(p, d, sub, _calc)); secs.push(svBargeSec(p, d, sub, _calc)); secs.push(svKholaseSec(p, d, sub, _calc)); secs.push(svRizSec(p, d, sub, _calc));
+      if (stream113) svStreamSheets113(stream113).forEach(function (sh) { secs.push(sh); });
+      try { window.__svStream113 = null; } catch (e) {}
+    }
     else { secs.push(kholSec); secs.push(rizSec); }
     if (d.whDed && d.whDed.length) {
       var wsum = 0;
@@ -17926,6 +18174,7 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
       st.textContent = css;
     } catch (e) {}
   }
+  try { window.__svFonts113 = applyFonts93; } catch (e) {} /* ADDITION 113: فونت های چاپ در سند اندازه گیری هم اعمال می شوند تا ارتفاع ها با سند نهایی یکی باشند */
   function fsInputsHtml(rec, pre) {
     return '<div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end;margin:.4rem 0"><b style="flex:1 1 100%">اندازه‌ی فونت در برگه‌ی چاپ (پیکسل؛ خالی = پیش‌فرض)</b>' + FS_PARTS.map(function (x) {
       return '<label style="display:flex;flex-direction:column;gap:.2rem;font-size:.82rem">' + x[1] + '<span style="display:flex;gap:.2rem"><button type="button" class="btn" data-fsd="' + pre + x[0] + '|-1">−</button><input id="' + pre + x[0] + '" type="number" min="6" max="30" step="0.5" value="' + E(rec[x[0]] || '') + '" style="width:64px"><button type="button" class="btn" data-fsd="' + pre + x[0] + '|1">＋</button></span></label>';
