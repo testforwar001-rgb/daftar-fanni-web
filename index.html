@@ -5945,6 +5945,11 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     return { total: t, net: t + x };
   }
   function chOf(bank, code) { var s = String(code); if (bank === 'abn' && s.length < 8) return s.slice(0, 2); return s.slice(2, 4); }
+  /* ADDITION 116 (SV105 — مریم ۱۴۰۵/۰۹/۲۹: «یک یا چند آیتم رو انتخاب کنم و بگم بره فصل 13 یا 18» + «باید تمام ضرایب اون فصل جدید اعمال بشه»): انتقال آیتم به فصل دیگر فقط در همان صورت وضعیت — نگاشت d.faslOv = {کد آیتم: فصل مقصد} روی خود سند؛ کد آیتم و بانک دست نمی‌خورند و سندهای دیگر بی‌اثرند. فصل مؤثر آیتم در همه جمع‌بندی‌های همان سند (ریز متره، خلاصه متره، برگه مالی، خلاصه فصول، روکش، دفترچه‌ها، تعدیل و تطبیق) از این نگاشت می‌آید و ضرایب فصل مقصد رویش می‌نشیند؛ ردیف کارکرد/پایکار بودن و نوع واقعی خودش را نگه می‌دارد. فصل ۴۱ مقصد نیست (در تعدیل گروه ندارد). انتقال برگشت‌پذیر است: حذف ورودی نگاشت یعنی بازگشت به فصل کد. */
+  function svFaslOvNorm(v) { var t = String(v == null ? '' : v).trim(); if (!t) return null; var n = Math.floor(num(t)); if (!isFinite(n) || n < 1 || n > 99 || n === 41) return null; return (n < 10 ? '0' : '') + n; }
+  function svFaslOvMap(doc) { var d = doc || null; if (d && d.faslOv) return d.faslOv; try { var r = svDocReal(d); if (r && r.faslOv) return r.faslOv; } catch (e) {} return null; }
+  function svFaslOvOf(doc, code) { var m = svFaslOvMap(doc); if (!m) return null; return svFaslOvNorm(m[String(code == null ? '' : code).trim()]); }
+  function svEffFasl(doc, bank, code) { return svFaslOvOf(doc, code) || chOf(bank, code); }
   /* ADDITION 64 (SV56 + SV57 fold-in — «مکانیک زدم ابنیه خونده آیتم رو»): بانک ردیف از پیشوند کد (11→ابنیه، 12→مکانیک، 13→برق)؛ snap ذخیره‌شده ممکن است نباشد یا «abn» قدیمی باشد، پس پیشوند برای کدهای ۸رقمی اولویت دارد. همان منطق mbCodeBank در MB10 که SV12 نمی‌تواند صدا بزند. */
   function svBankOf(code) { var s = String(code || '').replace(/\D/g, ''); if (s.length !== 8) return ''; var p = s.slice(0, 2); if (p === '11') return 'abn'; if (p === '12') return 'mech'; if (p === '13') return 'elec'; return ''; }
   /* chapCalc: مبالغ فصل‌ها (کارکرد) + مبالغ پایکارِ مسیریافته به فصل مرتبط + پایکارِ حل‌نشده.
@@ -5987,7 +5992,10 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   /* ADDITION 66 (SV57 — «مکانیک زدم ابنیه خونده آیتم رو»): بانکِ ردیف از پیشوند کد خوانده می‌شود (svBankOf — 11→ابنیه، 12→مکانیک، 13→برق) پیش از snap ذخیره‌شده؛ snapِ گمشده یا قدیمیِ «abn» دیگر آیتم مکانیک/برق را زیر ابنیه نمی‌برد. همین الگو در خواندن‌های snap (چاپ ریز متره، svAgg، تطبیق) و در پیش‌فرض‌های نوشتن (snapF، ستاره‌دار) آمده؛ 'lump' دست نمی‌خورد؛ snapهای ذخیره‌شده بازنویسی نمی‌شوند. */
   function chapCalc(d, refD) {
     var snap = d.snap || {}, info = {};
-    function inf(code) { if (!info[code]) { var f = snap[code] || {}; /* ADDITION 41b: قیمتِ صفر/خالیِ اسنپ (آیتمِ واردشده پیش از تعریف ستاره‌دار) از ستاره‌دار/بانک خوانده می‌شود تا تعدیل هم مثل چاپ درست باشد؛ قیمتِ دستی دست نمی‌خورد. */ if (!(num(f.price) > 0)) { try { var rf = (typeof resolveCode === 'function') ? resolveCode(code) : null; if (rf && num(rf.price) > 0) f = { bank: rf.bank, code: code, desc: rf.desc || f.desc || '', unit: rf.unit || f.unit || '', price: rf.price }; } catch (e) {} } var bk = (f.bank === 'lump') ? 'lump' : (svBankOf(code) || f.bank || 'abn'); info[code] = { f: f, bk: bk, ch: bk === 'lump' ? '' : chOf(bk, code), lump: f.bank === 'lump', fj: null, secs: {} }; } return info[code]; }
+    /* ADDITION 116: نگاشت انتقال فصل همان سند (d.faslOv) — chapCalc جدا هم استخراج می‌شود، پس خواندن نگاشت خودکفا است و به svFaslOvMap وابسته نیست. */
+    var ovMap116 = null; try { ovMap116 = (typeof svFaslOvMap === 'function') ? svFaslOvMap(d) : ((d && d.faslOv) || null); } catch (e) { ovMap116 = (d && d.faslOv) || null; }
+    function ovOf116(code) { if (!ovMap116) return null; var v = ovMap116[String(code == null ? '' : code).trim()]; if (v == null || v === '') return null; var n = Math.floor(num(String(v).trim())); if (!isFinite(n) || n < 1 || n > 99 || n === 41) return null; return (n < 10 ? '0' : '') + n; }
+    function inf(code) { if (!info[code]) { var f = snap[code] || {}; /* ADDITION 41b: قیمتِ صفر/خالیِ اسنپ (آیتمِ واردشده پیش از تعریف ستاره‌دار) از ستاره‌دار/بانک خوانده می‌شود تا تعدیل هم مثل چاپ درست باشد؛ قیمتِ دستی دست نمی‌خورد. */ if (!(num(f.price) > 0)) { try { var rf = (typeof resolveCode === 'function') ? resolveCode(code) : null; if (rf && num(rf.price) > 0) f = { bank: rf.bank, code: code, desc: rf.desc || f.desc || '', unit: rf.unit || f.unit || '', price: rf.price }; } catch (e) {} } var bk = (f.bank === 'lump') ? 'lump' : (svBankOf(code) || f.bank || 'abn'); var _ch116 = bk === 'lump' ? '' : chOf(bk, code); info[code] = { f: f, bk: bk, ch: _ch116, ech: bk === 'lump' ? '' : (ovOf116(code) || _ch116), lump: f.bank === 'lump', fj: null, secs: {} }; /* ADDITION 116: ch فصل کد (ماهیت ردیف) و ech فصل مؤثر سند */ } return info[code]; }
     /* ADDITION 75 (SV65): ضریب پایکار و ضرایب صورت وضعیت از همان سند (d) می‌آیند. */
     var pkC = 1; try { pkC = svMxPkC(d); } catch (e) { pkC = 1; }
     function facK(code) { var ii = inf(code); try { return svCoefOf(code, ii.fj || 'ف', svIsStar(code), ii.secs, ii.bk, false, d).factor; } catch (e) { return 1; } }
@@ -6019,13 +6027,13 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     (d.rows || []).forEach(function (r) { if (!r.code) return; var ii = inf(r.code); if (ii.lump) return; var q = partial(r); if (!q) return;
       if (r.fj && !ii.fj) ii.fj = r.fj;
       if (r.sec) ii.secs[r.sec] = 1;
-      if (r.pk || ii.ch === '41') { var dest = r.pkCh ? String(r.pkCh) : (pkChLink(r.code, ii.bk) || pkChFb(r.code) || (ii.ch === '41' ? (pkChTable(r.code, ii.bk) || pkDefaultDest(ii.f)) : effCh(ii, r.code)));
+      if (r.pk || ii.ch === '41') { var _ov116 = ovOf116(r.code); var dest = _ov116 ? effCh({ ch: _ov116, f: ii.f }, r.code) : (r.pkCh ? String(r.pkCh) : (pkChLink(r.code, ii.bk) || pkChFb(r.code) || (ii.ch === '41' ? (pkChTable(r.code, ii.bk) || pkDefaultDest(ii.f)) : effCh({ ch: ii.ech, f: ii.f }, r.code)))); /* ADDITION 116: انتقال فصل بر زنجیره pkCh مقدم است؛ قاعده حمل (مترمکعب‌کیلومتر → ۲۸) روی فصل مقصد هم می‌نشیند */
         if (dest && dest !== '41') { var pk2 = ii.bk + '|' + dest + '|' + r.code; pq[pk2] = r6((pq[pk2] || 0) + q); }
         else { var uk = ii.bk + '|' + r.code; uq[uk] = r6((uq[uk] || 0) + q); } }
       else { mq[r.code] = r6((mq[r.code] || 0) + q);
         /* قاعدهٔ «ثابت» (بخشنامه ۱۰۱/۱۷۳۰۷۳): ردیف کارکردِ متصل به پایکارِ صورت‌وضعیت قبلی (r.pkFrom) —
            مبلغش زیرمجموعهٔ out می‌ماند، ولی جداگانه هم ردیابی می‌شود تا adjCalc آن را به دورهٔ سند مبدأ نسبت دهد */
-        if (r.pkFrom) { var lk2 = ii.bk + '|' + effCh(ii, r.code) + '|' + r.pkFrom + '|' + r.code; lq[lk2] = r6((lq[lk2] || 0) + q); } } });
+        if (r.pkFrom) { var lk2 = ii.bk + '|' + effCh({ ch: ii.ech, f: ii.f }, r.code) + '|' + r.pkFrom + '|' + r.code; /* ADDITION 116 */ lq[lk2] = r6((lq[lk2] || 0) + q); } } });
     /* ADDITION 34 — تفکیک پایکارِ نسخه (عین منطق چاپ صورت وضعیت): اگر نسخه برای یک کد ردیف پایکار
        ندارد ولی نسخهٔ مرجع (کارفرما) دارد (پیمانکار کارکرد+پایکار را در یک ردیف می‌نویسد)، سهم پایکارِ
        مرجع از کارکرد نسخه کم و به پایکار می‌رود — وگرنه جمع فصل‌های تعدیل برای آن نسخه با چاپ نمی‌خواند.
@@ -6047,13 +6055,13 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
         var ii = inf(code), dest = null, rr = null, ri;
         for (ri = 0; ri < (refD.rows || []).length; ri++) { var r0 = refD.rows[ri]; if (String(r0.code).trim() === code && r0.pk) { rr = r0; break; } }
         if (rr && rr.pkCh) dest = String(rr.pkCh);
-        else dest = pkChLink(code, ii.bk) || pkChFb(code) || ((ii.ch === '41') ? (pkChTable(code, ii.bk) || pkDefaultDest(ii.f)) : effCh(ii, code));
+        else { var _ov116b = ovOf116(code); dest = _ov116b ? effCh({ ch: _ov116b, f: ii.f }, code) : (pkChLink(code, ii.bk) || pkChFb(code) || ((ii.ch === '41') ? (pkChTable(code, ii.bk) || pkDefaultDest(ii.f)) : effCh({ ch: ii.ech, f: ii.f }, code))); } /* ADDITION 116 */
         if (dest && dest !== '41') { var pk2 = ii.bk + '|' + dest + '|' + code; pq[pk2] = r6((pq[pk2] || 0) + pk0); }
         else { var uk = ii.bk + '|' + code; uq[uk] = r6((uq[uk] || 0) + pk0); }
       });
     }
     var tot = 0, totC = 0, by = {}, pkR = {}, pkU = {}, lkR = {}, h3R = {}, h3S = {};
-    for (var c in mq) { var i1 = inf(c), amt = Math.round(mq[c] * (i1.f.price || 0)), amtC = Math.round(mq[c] * (i1.f.price || 0) * facK(c)); tot += amt; totC += amtC; var ec = effCh(i1, c), k = i1.bk + '|' + ec; by[k] = (by[k] || 0) + amtC; if (ec !== i1.ch) { h3R[k] = (h3R[k] || 0) + amtC; var ks = i1.bk + '|' + i1.ch; h3S[ks] = (h3S[ks] || 0) + amtC; } }
+    for (var c in mq) { var i1 = inf(c), amt = Math.round(mq[c] * (i1.f.price || 0)), amtC = Math.round(mq[c] * (i1.f.price || 0) * facK(c)); tot += amt; totC += amtC; var ec = effCh({ ch: i1.ech, f: i1.f }, c), k = i1.bk + '|' + ec; by[k] = (by[k] || 0) + amtC; if (ec !== i1.ech) { h3R[k] = (h3R[k] || 0) + amtC; var ks = i1.bk + '|' + i1.ech; h3S[ks] = (h3S[ks] || 0) + amtC; } /* ADDITION 116: سطل کارکرد و مبدأ حمل از فصل مؤثر می‌آیند */ }
     for (var c2 in pq) { var p2 = c2.split('|'), i2 = inf(p2[2]), amt2 = Math.round(pq[c2] * (i2.f.price || 0)), amtC2 = Math.round(pq[c2] * (i2.f.price || 0) * facP(p2[2]) * pkC); tot += amt2; totC += amtC2; var k3 = p2[0] + '|' + p2[1]; pkR[k3] = (pkR[k3] || 0) + amtC2; }
     for (var c3 in uq) { var p3 = c3.split('|'), i3 = inf(p3[1]), amt3 = Math.round(uq[c3] * (i3.f.price || 0)), amtC3 = Math.round(uq[c3] * (i3.f.price || 0) * facP(p3[1]) * pkC); tot += amt3; totC += amtC3; pkU[p3[0]] = (pkU[p3[0]] || 0) + amtC3; }
     for (var c4 in lq) { var p4 = c4.split('|'), i4 = inf(p4[3]), amtC4 = Math.round(lq[c4] * (i4.f.price || 0) * facK(p4[3])); var k6 = p4[0] + '|' + p4[1] + '|' + p4[2]; lkR[k6] = (lkR[k6] || 0) + amtC4; }
@@ -6669,7 +6677,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       list.forEach(function (r) {
         var c = r.code || '';
         if (!c) { if (!byF.__free__) { byF.__free__ = { bank: '', fasl: '', by: {}, order: [], free: [] }; fOrd.push('__free__'); } byF.__free__.free.push(r); return; }
-        var sn = (vd.snap || {})[c] || {}, bk = svBankOf(c) || sn.bank || 'abn', f = chOf(bk, c), fk = bk + '|' + f;
+        var sn = (vd.snap || {})[c] || {}, bk = svBankOf(c) || sn.bank || 'abn', f = svEffFasl(d, bk, c), fk = bk + '|' + f; /* ADDITION 116 */
         if (!byF[fk]) { byF[fk] = { bank: bk, fasl: f, by: {}, order: [], free: [] }; fOrd.push(fk); }
         var g = byF[fk];
         if (!g.by[c]) { g.by[c] = []; g.order.push(c); }
@@ -6864,6 +6872,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     function pkChSel(r, sn) {
       var bk = svBankOf(r.code) || sn.bank || 'abn'; if (bk === 'lump' || !r.code) return ''; /* ADDITION 66 */
       var own = chOf(bk, r.code), is41 = own === '41';
+      if (svFaslOvOf(d, r.code)) return ''; /* ADDITION 116: با انتقال فصل، مقصد تعدیل همان فصل مقصد است و انتخاب‌گر فصل مرتبط لازم نیست */
       if (!r.pk && !is41) return '';
       var set = {}; set[own] = 1; if (r.pkCh) set[String(r.pkCh)] = 1;
       var IB = (typeof window !== 'undefined' && window.IDX_BANK && window.IDX_BANK[bk]) || null;
@@ -6906,7 +6915,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       var sn = (vd.snap || {})[r.code] || {};
       return '<tr' + (r.pk ? ' class="sv-pkrow"' : '') + '><td>' + (lk ? '' : '<input type="checkbox" class="sv-sel" title="انتخاب برای کپی / حذف"' + (S.sel && S.sel[r.id] ? ' checked' : '') + ' onchange="SV12.selRow(\'' + r.id + '\',this)"> ') + fmtQ(dispNo) + '</td>' +
         '<td><input type="text" class="code-in" value="' + E(r.code || '') + '" onchange="SV12.rCode(\'' + r.id + '\',this)"' + dis + ' placeholder="کد فهرست‌بها">' +
-        (r.from && !r.from.haml ? '<div class="muted" style="font-size:.72rem">منتقل از صورت‌جلسه احجام ' + E(r.from.docNo || '') + '</div>' : '') + '</td>' + '<td>' + E(svRizMark(r.code, r.fj)) + '</td>' +
+        (r.from && !r.from.haml ? '<div class="muted" style="font-size:.72rem">منتقل از صورت‌جلسه احجام ' + E(r.from.docNo || '') + '</div>' : '') + (function () { var _ov116 = svFaslOvOf(d, r.code); return _ov116 ? '<div style="font-size:.72rem;color:#b45309;font-weight:700">⇥ فصل ' + E(_ov116) + ' — منتقل‌شده (فصل اصلی ' + E(chOf(svBankOf(r.code) || sn.bank || 'abn', r.code)) + ')</div>' : ''; })() /* ADDITION 116 */ + '</td>' + '<td>' + E(svRizMark(r.code, r.fj)) + '</td>' +
         '<td><div class="sv-item-desc" style="min-width:220px;white-space:normal;line-height:1.7">' + E(sn.desc || '') + '</div></td>' +
         '<td><input type="text" class="desc-in" value="' + E(r.sub || '') + '" onchange="SV12.rF(\'' + r.id + '\',\'sub\',this)"' + dis + ' placeholder="شرح عملیات / محل اجرا"></td>' +
         '<td><input type="text" value="' + E(r.floor || '') + '" onchange="SV12.rF(\'' + r.id + '\',\'floor\',this)"' + dis + '></td>' +
@@ -6929,7 +6938,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       list.forEach(function (r) {
         var c = r.code || '';
         if (!c) { if (!byF.__free__) { byF.__free__ = { bank: '', fasl: '', by: {}, order: [], free: [] }; fOrd.push('__free__'); } byF.__free__.free.push(r); return; }
-        var sn = (vd.snap || {})[c] || {}, bk = svBankOf(c) || sn.bank || 'abn', f = chOf(bk, c), fk = bk + '|' + f;
+        var sn = (vd.snap || {})[c] || {}, bk = svBankOf(c) || sn.bank || 'abn', f = svEffFasl(d, bk, c), fk = bk + '|' + f; /* ADDITION 116 */
         if (!byF[fk]) { byF[fk] = { bank: bk, fasl: f, by: {}, order: [], free: [] }; fOrd.push(fk); }
         var g = byF[fk];
         if (!g.by[c]) { g.by[c] = []; g.order.push(c); }
@@ -6965,7 +6974,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
           if (gg.length < 2) { out += grpTrFasl(rowHtml(gg[0], ++n), fKey, rKey); return; }
           var sn = (vd.snap || {})[c] || {}, tq = 0, ta = 0;
           gg.forEach(function (r) { var q = partial(r); tq += q; ta += Math.round(q * (sn.price || 0)); });
-          out += grpHead(kind, c, c + ' — ' + (sn.desc || ''), fmtQ(gg.length) + ' ردیف · مقدار کل: ' + fmtQ(r6(tq)) + ' ' + E(sn.unit || '') + ' · مبلغ: ' + fmtM(ta) + ' ریال', NC, fKey, null, rKey);
+          out += grpHead(kind, c, c + ' — ' + (sn.desc || '') + (svFaslOvOf(d, c) ? ' ⇥ فصل ' + svFaslOvOf(d, c) + ' (منتقل‌شده)' : ''), fmtQ(gg.length) /* ADDITION 116 */ + ' ردیف · مقدار کل: ' + fmtQ(r6(tq)) + ' ' + E(sn.unit || '') + ' · مبلغ: ' + fmtM(ta) + ' ریال', NC, fKey, null, rKey);
           out += gg.map(function (r) { return grpTr(rowHtml(r, ++n), kind, c, fKey, rKey); }).join('');
         });
         g.free.forEach(function (r) { out += grpTrFasl(rowHtml(r, ++n), fKey, rKey); });
@@ -6987,6 +6996,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       (lk ? '' : '<div class="mb-tools"><button class="btn" onclick="SV12.rAdd()">＋ ردیف جدید</button>' +
         '<button class="btn" onclick="SV12.selAll(true)">☑ انتخاب همه</button><button class="btn" onclick="SV12.selAll(false)">☐ برداشتن انتخاب</button>' +
         '<button class="btn" onclick="SV12.rCopy()">📋 کپی ردیف‌های انتخاب‌شده</button>' +
+        '<button class="btn" onclick="SV12.rFaslMoveDlg()" title="انتقال آیتم‌های انتخاب‌شده به فصل دیگر در همین صورت وضعیت">⇥ انتقال به فصل…</button>' +
         '<button class="btn danger" onclick="SV12.rDelSel()">🗑 حذف انتخاب‌شده‌ها</button>' +
         '<button class="btn" onclick="SV12.rPaste()">📥 چسباندن' + (S.clip && S.clip.rows && S.clip.rows.length ? ' (' + fmtQ(S.clip.rows.length) + ' ردیف)' : '') + '</button>' +
         '<button class="btn" onclick="SV12.tplDlg()" title="ذخیره و درج دوبارهٔ مجموعه ردیف">🧩 الگو</button>' +
@@ -7247,19 +7257,78 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       T(fmtQ(rows.length) + ' ردیف حذف شد.');
     });
   };
+  /* ADDITION 116 (SV105): انتقال آیتم‌های انتخاب‌شده به فصل دیگر در همین صورت وضعیت — نگاشت d.faslOv روی سند؛ مقصد خالی یا برابر فصل کد یعنی بازگشت به فصل اصلی. */
+  G.rFaslMoveDlg = function () {
+    var d = curDoc(); if (!d || locked(d)) return;
+    var vd = d.type === 'emp' ? VD(d) : d;
+    var ids = S.sel || {}, rows = (vd.rows || []).filter(function (r) { return ids[r.id]; });
+    if (!rows.length) { T('ابتدا ردیف‌ها را با تیک کنار شماره ردیف انتخاب کنید.', 1); return; }
+    var codes = [], seen = {}, noCode = 0;
+    rows.forEach(function (r) { var c = String(r.code || '').trim(); if (!c) { noCode++; return; } if (!seen[c]) { seen[c] = 1; codes.push(c); } });
+    if (!codes.length) { T('ردیف‌های انتخاب‌شده کد ندارند؛ انتقال فقط برای آیتم‌های کدداده‌شده است.', 1); return; }
+    function bkOf116(c) { return svBankOf(c) || ((vd.snap || {})[c] || {}).bank || 'abn'; }
+    var set = {}, banks116 = {};
+    function add116(k) { var nk = svFaslOvNorm(k); if (nk) set[nk] = 1; } /* کلیدها نرمال می‌شوند تا «۱» و «۰۱» دوبار نیایند */
+    codes.forEach(function (c) {
+      var bk = bkOf116(c); banks116[bk] = 1;
+      var IB = (typeof window !== 'undefined' && window.IDX_BANK && window.IDX_BANK[bk]) || null;
+      if (IB) Object.keys(IB).forEach(function (k) { if (k !== '*') add116(k); });
+      if (bk === 'abn' && typeof ADJ_FASL !== 'undefined') Object.keys(ADJ_FASL).forEach(function (k) { add116(k); });
+      add116(chOf(bk, c));
+      add116(svFaslOvOf(d, c));
+    });
+    (vd.rows || []).forEach(function (r) { if (!r.code) return; add116(svEffFasl(d, bkOf116(String(r.code).trim()), r.code)); });
+    var opts = Object.keys(set).filter(function (k) { return k !== '41'; }).sort(function (a, b2) { return Number(a) - Number(b2); });
+    var oneBank = Object.keys(banks116).length === 1 ? Object.keys(banks116)[0] : null;
+    var list116 = codes.map(function (c) {
+      var bk = bkOf116(c), own = chOf(bk, c), ov = svFaslOvOf(d, c), sn = (vd.snap || {})[c] || {};
+      return '<div style="font-size:.85rem;line-height:1.9">' + E(c) + ' — ' + E(sn.desc || '') + ' <span class="muted">(فصل اصلی ' + E(own) + (ov ? ' ← فعلاً فصل ' + E(ov) + '، منتقل‌شده' : '') + ')</span></div>';
+    }).join('');
+    var dg = document.createElement('dialog'); dg.className = 'mb-d'; dg.style.width = '480px';
+    dg.innerHTML = '<h3 style="margin:.1rem 0 .5rem">⇥ انتقال آیتم به فصل دیگر</h3>' +
+      '<p style="font-size:.88rem;line-height:1.9">آیتم‌های انتخاب‌شده فقط در <b>همین صورت وضعیت</b> زیر فصل تازه جمع می‌شوند و <b>تمام ضرایب فصل تازه</b> رویشان می‌نشیند؛ کد آیتم و بانک عوض نمی‌شوند. فصل ۹۹ یعنی تجهیز کارگاه.</p>' +
+      '<div style="max-height:180px;overflow:auto;border:1px solid var(--border,#ccd);border-radius:6px;padding:.4rem .6rem;margin:.4rem 0">' + list116 + '</div>' +
+      (noCode ? '<p style="font-size:.82rem;color:#b45309">' + fmtQ(noCode) + ' ردیف انتخاب‌شده کد ندارد و منتقل نمی‌شود.</p>' : '') +
+      '<label style="display:block;margin:.5rem 0">فصل مقصد <select id="svFaslTgt116" style="min-width:220px">' +
+      '<option value="">بازگرداندن به فصل اصلی (لغو انتقال)</option>' +
+      opts.map(function (v) { var t = oneBank ? svFaslTitle(oneBank, v) : ''; return '<option value="' + E(v) + '">فصل ' + E(v) + (t ? ' — ' + E(t) : '') + (v === '99' ? ' (تجهیز کارگاه)' : '') + '</option>'; }).join('') +
+      '</select></label>' +
+      '<div class="mb-tools" style="justify-content:flex-end;margin-top:.6rem"><button class="btn" id="svFaslNo116">انصراف</button><button class="btn primary" id="svFaslYes116">انتقال بده</button></div>';
+    document.body.appendChild(dg);
+    dg.querySelector('#svFaslNo116').onclick = function () { try { dg.close(); } catch (e) {} dg.remove(); };
+    dg.oncancel = function () { dg.remove(); };
+    dg.querySelector('#svFaslYes116').onclick = function () {
+      var tgt = svFaslOvNorm(dg.querySelector('#svFaslTgt116').value);
+      try { dg.close(); } catch (e) {} dg.remove();
+      undoSnap();
+      d.faslOv = d.faslOv || {};
+      var moved = 0, back = 0;
+      codes.forEach(function (c) {
+        var own = chOf(bkOf116(c), c);
+        if (!tgt || tgt === own) { if (d.faslOv[c]) { delete d.faslOv[c]; back++; } }
+        else { d.faslOv[c] = tgt; moved++; }
+      });
+      if (!Object.keys(d.faslOv).length) delete d.faslOv;
+      d.updated = Date.now(); SV(); docPage();
+      T(moved ? (fmtQ(moved) + ' آیتم به فصل ' + tgt + ' منتقل شد؛ ضرایب فصل ' + tgt + ' رویشان نشست.' + (back ? ' ' + fmtQ(back) + ' آیتم به فصل اصلی برگشت.' : '')) : (back ? fmtQ(back) + ' آیتم به فصل اصلی برگشت.' : 'تغییری انجام نشد.'));
+    };
+    dg.showModal();
+  };
+  G.rFaslMoveOne = function (id) { S.sel = {}; S.sel[id] = 1; G.rFaslMoveDlg(); };
   /* df-ux105: عملیات سریع ریز متره — درج/تکثیر/جابه‌جایی/حذف با تأیید، بازگردانی (Undo) */
   var UNDO = [], REDO = [];
   function undoSnap() { var d = curDoc(); if (!d) return; var vd = d.type === 'emp' ? VD(d) : d; var js = JSON.stringify(vd.rows || []);
     if (UNDO.length && UNDO[UNDO.length - 1].js === js && UNDO[UNDO.length - 1].did === d.id) return;
-    UNDO.push({ did: d.id, ver: S.ver, js: js }); if (UNDO.length > 40) UNDO.shift(); REDO.length = 0; }
+    UNDO.push({ did: d.id, ver: S.ver, js: js, ov: JSON.stringify(d.faslOv || {}) }); if (UNDO.length > 40) UNDO.shift(); REDO.length = 0; } /* ADDITION 116: بازگردانی نگاشت انتقال فصل را هم برمی‌گرداند */
   var BATCH = 0; G.bstart = function () { try { undoSnap(); } catch (e) {} BATCH++; }; G.bend = function () { BATCH = Math.max(0, BATCH - 1); };
   ['rF', 'rCode', 'rDel', 'rDelSel', 'rPaste', 'rAdd'].forEach(function (k) { var f = G[k]; if (typeof f !== 'function') return; G[k] = function () { if (!BATCH) { try { undoSnap(); } catch (e) {} } return f.apply(this, arguments); }; });
   function undoStep(from, to, msg) {
     var d = curDoc(); if (!d || locked(d)) return; var vd = d.type === 'emp' ? VD(d) : d;
     var st = from.pop(); if (!st) { T(msg, 1); return; }
     if (st.did !== d.id || st.ver !== S.ver) { from.push(st); T('بازگردانی مربوط به سند/نسخهٔ دیگری است؛ همان سند را باز کنید.', 1); return; }
-    to.push({ did: d.id, ver: S.ver, js: JSON.stringify(vd.rows || []) });
-    vd.rows = JSON.parse(st.js); S.sel = {}; d.updated = Date.now(); SV(); docPage();
+    to.push({ did: d.id, ver: S.ver, js: JSON.stringify(vd.rows || []), ov: JSON.stringify(d.faslOv || {}) });
+    vd.rows = JSON.parse(st.js); try { var _ovU116 = JSON.parse(st.ov || '{}'); if (_ovU116 && Object.keys(_ovU116).length) d.faslOv = _ovU116; else delete d.faslOv; } catch (e) {} /* ADDITION 116 */
+    S.sel = {}; d.updated = Date.now(); SV(); docPage();
   }
   G.undo = function () { undoStep(UNDO, REDO, 'چیزی برای بازگردانی نیست.'); if (REDO.length) T('بازگردانی شد (↷ برای بازانجام).'); };
   G.redo = function () { undoStep(REDO, UNDO, 'چیزی برای بازانجام نیست.'); };
@@ -7976,7 +8045,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       /* ADDITION 38 — فصل مرتبطِ هر کد در هر سند (از ردیف‌های همان سند در همهٔ نسخه‌ها)؛ همان منطق pkChFb در chapCalc، ولی به‌ازای هر سند جدا. */
       var linkedByDoc = {};
       docs.forEach(function (d2) { var s2 = linkedByDoc[d2.id] = {}; function mark2(rows, snp) { (rows || []).forEach(function (r2) { if (r2.code && r2.pkCh) { var c2 = String(r2.code).trim(); s2[pkChNorm38(c2, svBankOf(c2) || ((snp || {})[c2] || {}).bank || 'abn')] = 1; /* ADDITION 66 */ } }); } mark2(d2.rows, d2.snap); if (d2.v) { mark2(d2.v.p && d2.v.p.rows, d2.v.p && d2.v.p.snap); mark2(d2.v.m && d2.v.m.rows, d2.v.m && d2.v.m.snap); } });
-      docs.forEach(function (d) { var s2 = linkedByDoc[d.id] || {}; (d.rows || []).forEach(function (r) { if (!r.code || r.pkCh) return; var f = (d.snap || {})[r.code] || {}; var bk = svBankOf(r.code) || f.bank || 'abn'; if (bk === 'lump' || chOf(bk, r.code) !== '41') return; /* ADDITION 66 */
+      docs.forEach(function (d) { var s2 = linkedByDoc[d.id] || {}; (d.rows || []).forEach(function (r) { if (!r.code || r.pkCh) return; if (svFaslOvOf(d, r.code)) return; /* ADDITION 116: آیتم منتقل‌شده از ۴۱ مقصدش را دارد */ var f = (d.snap || {})[r.code] || {}; var bk = svBankOf(r.code) || f.bank || 'abn'; if (bk === 'lump' || chOf(bk, r.code) !== '41') return; /* ADDITION 66 */
         /* پیوند دستی یا جدول پیش‌فرض یا پیوند میان‌نسخه‌ای → فصل مرتبط دارد و هشدار نمی‌خواهد */
         if (pkChLink38(bb0, r.code, bk) || pkChTable38(r.code, bk) || s2[pkChNorm38(r.code, bk)]) return;
         unSet[r.code] = 1; }); });
@@ -8387,7 +8456,7 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
   function svCoefs() { var b = B(); return (b && b.svCoefs) || []; }
   function svCoefOf(code, fj, star, secs, bank, isPk, doc) {
     /* ADDITION 75 (SV65 — ضرایب per-doc): با سند → موتور ماتریسی روی ضرایب همان سند؛ بدون سند → موتور فهرستیِ قدیم روی B().svCoefs (سازگار با آزمون‌های ADD70/ADD74). */
-    if (doc) { var _dc75 = svCoefsOf(doc); return svMxFactor(isPk ? _dc75.pk : _dc75.kk, code, fj, star, secs, bank, isPk); }
+    if (doc) { var _dc75 = svCoefsOf(doc); return svMxFactor(isPk ? _dc75.pk : _dc75.kk, code, fj, star, secs, bank, isPk, svFaslOvOf(doc, code)); } /* ADDITION 116: آیتم منتقل‌شده ضرایب فصل مقصد را می‌گیرد */
     var f = svFaslOf(code), r = svReshteOf(code, bank), list = [];
     svCoefs().forEach(function (c) {
       if (!c || c.val == null || c.val === '') return;
@@ -8632,8 +8701,8 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
      ورودی می‌خورد اگر: side مرجع باشد (یا نداشته باشد)، its اش شامل نوع ردیف باشد،
      rowsKind با star ردیف سازگار باشد، sec با بخش‌های ردیف سازگار باشد،
      و scope اش (all / bank / chap) شامل (رشته، فصل) ردیف باشد. */
-  function svMxFactor(list, code, fj, star, secs, bank, isPk) {
-    var f = svFaslOf(code);
+  function svMxFactor(list, code, fj, star, secs, bank, isPk, fOv116) {
+    var f = (fOv116 != null && fOv116 !== '') ? (parseInt(fOv116, 10) || 0) : svFaslOf(code); /* ADDITION 116: فصل مؤثر سند برای تطبیق دامنه فصلی */
     var kind = svMxKindOf(code, fj); /* ADDITION 105: نوع واقعی آیتم، نه fj خام */
     var out = [];
     (list || []).forEach(function (x) {
@@ -8694,11 +8763,11 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
   function svVerData(d, v) { if (!d) return null; if (v === 'k') return d; var vd = null; try { vd = vOf(d, v); } catch (e) { vd = null; } if (vd && vd.rows && vd.rows.length) return vd; return d; }
   /* ADDITION 29: سورت اصلی گزارش — رشته (ابنیه، مکانیک، برق)، بعد شمارهٔ فصل (عددی)، بعد کد آیتم. آیتمی که مشاور/کارفرما مقدارش را عوض کرده (و ردیفش در دادهٔ نسخه به انتها رفته) هم سر جای خودش می‌نشیند؛ ترتیب ورود ردیف‌ها دیگر تعیین‌کننده نیست. */
   var SV_BANK_ORD = { abn: 0, mech: 1, elec: 2 };
-  function svMainCmp(a, b, bankOf) {
+  function svMainCmp(a, b, bankOf, faslOf116) {
     var ba = SV_BANK_ORD[bankOf(a)], bb = SV_BANK_ORD[bankOf(b)];
     ba = (ba == null ? 9 : ba); bb = (bb == null ? 9 : bb);
     if (ba !== bb) return ba - bb;
-    var fa = parseInt(chOf(bankOf(a), a), 10), fb = parseInt(chOf(bankOf(b), b), 10);
+    var fa = parseInt(faslOf116 ? faslOf116(a) : chOf(bankOf(a), a), 10), fb = parseInt(faslOf116 ? faslOf116(b) : chOf(bankOf(b), b), 10); /* ADDITION 116: سورت با فصل مؤثر سند */
     if (!isNaN(fa) && !isNaN(fb) && fa !== fb) return fa - fb;
     var na = parseFloat(a), nb = parseFloat(b);
     if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb;
@@ -8751,7 +8820,7 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
     var _doc75 = (doc === null) ? null : (doc || vd || null);
     var pkC = 1; try { pkC = _doc75 ? svMxPkC(_doc75) : pkCoefOf(B()); } catch (e) { pkC = 1; }
     /* ADDITION 29: سورت اصلی کدها پیش از ساختن فصل‌ها — chapOrder و chp.codes هم به همین ترتیب مرتب می‌شوند (برگه مالی، خلاصه متره، خلاصه فصول، دفترچه‌ها). جمع‌ها عوض نمی‌شوند. */
-    order.sort(function (a, b) { return svMainCmp(a, b, function (c) { return (byCode[c] || {}).bank || 'abn'; }); });
+    order.sort(function (a, b) { return svMainCmp(a, b, function (c) { return (byCode[c] || {}).bank || 'abn'; }, function (c) { return svEffFasl(_doc75, (byCode[c] || {}).bank || 'abn', c); }); }); /* ADDITION 116 */
     var rawK = 0, rawP = 0, coefK = 0, coefP = 0, coefP0 = 0;
     var chaps = {}, chapOrder = [];
     order.forEach(function (code) {
@@ -8761,7 +8830,7 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
       it.factorK = cfK.factor; it.coefListK = cfK.list;
       it.factorP = cfP.factor; it.coefListP = cfP.list;
       it.factor = cfK.factor; it.coefList = cfK.list; /* سازگاری: ضریب کارکرد */
-      var ch = chOf(it.bank, code);
+      var ch = svEffFasl(_doc75, it.bank, code); it.ch = ch; it.ownCh = chOf(it.bank, code); /* ADDITION 116: سطل فصل از فصل مؤثر سند */
       var key = it.bank + '|' + ch;
       var chp = chaps[key];
       if (!chp) { chp = chaps[key] = { bank: it.bank, ch: ch, title: svFaslTitle(it.bank, ch), codes: [], rawK: 0, rawP: 0, coefK: 0, coefP: 0, coefP0: 0, starAll: true, coefIds: {}, coefList: [], coefIdsK: {}, coefListK: [], coefIdsP: {}, coefListP: [] }; chapOrder.push(key); }
@@ -9282,7 +9351,7 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
       var itK = calc.k.byCode[code], itC = calc.c.byCode[code], itP = calc.p.byCode[code];
       if (!itK && !itP && !itC) return;
       var it = calc[eff110].byCode[code] || itK || itC || itP;
-      var bk = it.bank || 'abn', ch = chOf(bk, code), fkey = bk + '|' + ch;
+      var bk = it.bank || 'abn', ch = svEffFasl(d, bk, code), fkey = bk + '|' + ch; /* ADDITION 116 */
       var g = faslGroups60[fkey];
       if (!g) { g = faslGroups60[fkey] = { bk: bk, ch: ch, byType: {} }; faslOrder60.push(fkey); }
       var fj60 = (calc[eff110].byCode[code] && calc[eff110].byCode[code].fj) || (itK && itK.fj) || (itC && itC.fj) || (itP && itP.fj) || ''; /* ADDITION 50: fj ادغام‌شدهٔ سه نسخه (کارفرما، بعد مشاور، بعد پیمانکار) برای نوع/علامت */
@@ -10028,7 +10097,7 @@ function svMeasure111Legacy(form, units, meta) {
     var coded = (dd.rows || []).filter(function (r) { return r.code; });
     var codeOrder = []; coded.forEach(function (r) { if (codeOrder.indexOf(r.code) < 0) codeOrder.push(r.code); });
     /* ADDITION 29: سورت اصلی کدها (رشته، فصل، کد) — ریز متره ترتیب خودش را از dd.rows می‌سازد نه از svAgg؛ آیتمِ تغییرکرده سر جای خودش می‌نشیند. */
-    codeOrder.sort(function (a, b) { return svMainCmp(a, b, function (c) { return svBankOf(c) || ((dd.snap || {})[c] || {}).bank || 'abn'; }); }); /* ADDITION 66 */
+    codeOrder.sort(function (a, b) { return svMainCmp(a, b, function (c) { return svBankOf(c) || ((dd.snap || {})[c] || {}).bank || 'abn'; }, function (c) { return svEffFasl(d, svBankOf(c) || ((dd.snap || {})[c] || {}).bank || 'abn', c); }); }); /* ADDITION 66 + 116 */
     var units = [], itemNo = 0;
     var sep = svFaslSep() && !svFlow114(); /* چاپ فصل‌ها: جداگانه → صفحهٔ تازه برای هر فصل */ /* ADDITION 114: در حالت پشت سر هم شکست فصل ریز متره هم برداشته می شود */
     /* ADDITION 71 (SV62 — مریم ۱۲:۴۷ «ستاره دار ها باید جدابشن همینطور اگر جدید یا فاکتوری بود»): در ریز مترهٔ چاپی هر فصل به بلوک‌های جدا بر پایهٔ نوع تقسیم می‌شود (فهرستی → ستاره‌دار → قیمت جدید → فاکتوری — الگوی SV51)؛ هر بلوک باند فصلِ خودش را دارد (فهرستی بدون پسوند؛ بقیه « — ستاره‌دار» / « — قیمت جدید» / « — فاکتوری») و زیرمجموع «جمع <نوع>» (مقادیر جزئی/کلی سه‌طرفه) را می‌گیرد. بلوک هر کد اول با itemNo فعلی ساخته می‌شود و بعد بر اساس (فصل، نوع) بازچیده می‌شود — شماره با آیتم می‌ماند. «جمع فصل بریال» در ریز متره نمی‌آید (ستون پول ندارد؛ جمع پولی فصل در برگه مالی می‌ماند). بلوک پایکار با کد خودش می‌ماند. ردیف «جمع <نوع>» amt:0 دارد تا در «نقل از/به صفحه» دوبار شمرده نشود. breakBefore فقط روی اولین باند هر فصل. */
@@ -10060,7 +10129,7 @@ function svMeasure111Legacy(form, units, meta) {
     }
     codeOrder.forEach(function (code) {
       var sn = svSnapRes(dd, code); /* ADDITION 41: قیمتِ صفر/خالیِ اسنپ از ستاره‌دار/بانک خوانده می‌شود (ریز متره هم ریالِ درست را نشان می‌دهد). */
-      var bk = svBankOf(code) || sn.bank || 'abn', ch = chOf(bk, code), fkey = bk + '|' + ch; /* ADDITION 66 */
+      var bk = svBankOf(code) || sn.bank || 'abn', ch = svEffFasl(d, bk, code), fkey = bk + '|' + ch; /* ADDITION 66 + 116 */
       var kRows = coded.filter(function (r) { return r.code === code && !r.pk; });
       var pkRows = coded.filter(function (r) { return r.code === code && r.pk; });
       var fj71 = (kRows[0] && kRows[0].fj) || (pkRows[0] && pkRows[0].fj) || '';
@@ -10161,7 +10230,7 @@ function svMeasure111Legacy(form, units, meta) {
         sub50r[t].raw += Math.round(it.qty * it.price);
         sub50r[t].cof += Math.round(it.qty * it.price * (it.factorK || 1));
         /* ADDITION 63 (SV55): سهم فصل ۹۹ِ همین نوع — با همان گردکردنِ هر کد، پس جمع چهار زیرمجموعِ بدون تجهیز دقیقاً «جمع کارکرد»ِ بدون تجهیز است. */
-        if (chOf(it.bank, code) === '99') {
+        if (svEffFasl(d, it.bank, code) === '99') { /* ADDITION 116: تجهیز از فصل مؤثر می‌آید */
           sub50r99[t].raw += Math.round(it.qty * it.price);
           sub50r99[t].cof += Math.round(it.qty * it.price * (it.factorK || 1));
         }
@@ -10576,13 +10645,17 @@ function svMeasure111Legacy(form, units, meta) {
       var ownCh = chOf(bank, r.code), q = partial(r);
       var qM = r.qtyM != null ? r.qtyM : q, qK = r.qtyK != null ? r.qtyK : qM;
       if (!q && !qM && !qK) return;
-      var is41 = ownCh === '41', dest, sg, ec = effCh({ ch: ownCh, f: sn }, r.code);
-      if (is41) { dest = r.pkCh ? String(r.pkCh) : (pkChLink38(b, r.code, bank) || pkChFbT(r.code) || pkChTable38(r.code, bank) || pkDefaultDest(sn)); sg = 4; }
+      var is41 = ownCh === '41', dest, sg;
+      /* ADDITION 116: انتقال فصل همان سند در تطبیق هم مقصد را تعیین می‌کند (تطبیق جدا استخراج می‌شود، پس خواندن نگاشت خودکفا است)؛ دسته (sg) از ماهیت ردیف می‌ماند. */
+      var _ovT116 = null; try { _ovT116 = (typeof svFaslOvOf === 'function') ? svFaslOvOf(dd || vd, r.code) : (((dd || vd) && (dd || vd).faslOv && (dd || vd).faslOv[String(r.code).trim()]) || null); if (_ovT116) { var _nT116 = Math.floor(num(String(_ovT116).trim())); _ovT116 = (isFinite(_nT116) && _nT116 >= 1 && _nT116 <= 99 && _nT116 !== 41) ? ((_nT116 < 10 ? '0' : '') + _nT116) : null; } } catch (e) { _ovT116 = null; }
+      var ec = effCh({ ch: _ovT116 || ownCh, f: sn }, r.code);
+      if (_ovT116) { dest = ec; sg = is41 ? 4 : (r.pk ? (sn.star ? 3 : 2) : (sn.star ? 1 : 0)); }
+      else if (is41) { dest = r.pkCh ? String(r.pkCh) : (pkChLink38(b, r.code, bank) || pkChFbT(r.code) || pkChTable38(r.code, bank) || pkDefaultDest(sn)); sg = 4; }
       else if (r.pk) { dest = r.pkCh ? String(r.pkCh) : (pkChLink38(b, r.code, bank) || pkChFbT(r.code) || ec); sg = sn.star ? 3 : 2; }
       else { dest = ec; sg = sn.star ? 1 : 0; }
       if (!dest || dest === '41') { uns.push({ code: r.code, desc: sn.desc || '', qty: q, amt: Math.round(q * (sn.price || 0)) }); return; }
       var g = grp(bank, dest, sg), it = g.items[r.code];
-      if (!it) { it = g.items[r.code] = { code: r.code, sn: sn, q: 0, qM: 0, qK: 0, note: '', link: '', haul3: ec !== ownCh, priceM: null, priceK: null }; g.order.push(r.code); }
+      if (!it) { it = g.items[r.code] = { code: r.code, sn: sn, q: 0, qM: 0, qK: 0, note: '', link: '', haul3: ec !== (_ovT116 || ownCh), /* ADDITION 116 */ priceM: null, priceK: null }; g.order.push(r.code); }
       it.q = r6(it.q + q); it.qM = r6(it.qM + qM); it.qK = r6(it.qK + qK);
       if (r.note && !it.note) it.note = r.note;
       if (r.pkFrom && !it.link) { var src = (b.docs || []).find(function (x) { return x.id === r.pkFrom; }); if (src) it.link = src.no || ''; }
@@ -18952,7 +19025,7 @@ table.mb-grid input:focus{outline:2px solid var(--primary,#c2410c);outline-offse
   var menu=null;function closeMenu(){if(menu){menu.remove();menu=null}document.querySelectorAll('tr.df-act').forEach(function(r){r.classList.remove('df-act')})}
   function openMenu(tr,x,y){
     var id=rowId(tr);if(!id||!hasSV())return;closeMenu();tr.classList.add('df-act');
-    var items=[['➕','درج ردیف زیر این ردیف (همین آیتم)',function(){SV12.rIns(id,false)}],['⧉','تکثیر ردیف',function(){SV12.rDup(id)}],['⬆','انتقال به بالا (در همین آیتم)',function(){SV12.rMove(id,-1)}],['⬇','انتقال به پایین (در همین آیتم)',function(){SV12.rMove(id,1)}],'-',['📋','کپی این ردیف',function(){SV12.rCopyOne(id)}],['📥','چسباندن ردیف‌های کپی‌شده',function(){SV12.rPaste()}],'-',['↶','بازگردانی',function(){SV12.undo()}],['🗑','حذف ردیف',function(){SV12.rDelAsk(id)},1]];
+    var items=[['➕','درج ردیف زیر این ردیف (همین آیتم)',function(){SV12.rIns(id,false)}],['⧉','تکثیر ردیف',function(){SV12.rDup(id)}],['⬆','انتقال به بالا (در همین آیتم)',function(){SV12.rMove(id,-1)}],['⬇','انتقال به پایین (در همین آیتم)',function(){SV12.rMove(id,1)}],'-',['📋','کپی این ردیف',function(){SV12.rCopyOne(id)}],['⇥','انتقال این آیتم به فصل دیگر',function(){SV12.rFaslMoveOne(id)}],['📥','چسباندن ردیف‌های کپی‌شده',function(){SV12.rPaste()}],'-',['↶','بازگردانی',function(){SV12.undo()}],['🗑','حذف ردیف',function(){SV12.rDelAsk(id)},1]];
     menu=document.createElement('div');menu.id='dfRowMenu';menu.setAttribute('role','menu');
     items.forEach(function(it){if(it==='-'){menu.appendChild(document.createElement('hr'));return}var b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');if(it[3])b.className='danger';b.innerHTML='<span>'+it[0]+'</span><span>'+it[1]+'</span>';b.onclick=function(){closeMenu();it[2]()};menu.appendChild(b)});
     document.body.appendChild(menu);var w=menu.offsetWidth,h=menu.offsetHeight;menu.style.left=Math.max(6,Math.min(innerWidth-w-6,x))+'px';menu.style.top=Math.max(6,Math.min(innerHeight-h-6,y))+'px';
