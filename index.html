@@ -682,7 +682,7 @@ function nwDel(id){const r=db.newworks.find(x=>x.id===id);if(!r||!confirm('رد�
 function nwSetStatus(id,v){const r=db.newworks.find(x=>x.id===id);if(!r)return;r.status=v;r.updatedAt=new Date().toISOString();r.updatedBy=userName();r.version=(r.version||1)+1;save();render()}
 /* ═══ چاپ و Excel ═══ */
 function printShell(title,sub,body){return outPost(printShell0(title,sub,body))}
-function printShell0(title,sub,body){return'<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>@page{size:A4 landscape;margin:10mm}body{font:12px Vazirmatn,Tahoma,Arial,sans-serif;color:#000;margin:0}.hd{border:1.5px solid #1F3A93;border-radius:6px;padding:8px 12px;margin-bottom:8px}.hd h2{margin:0 0 3px;color:#1F3A93;font-size:16px}h4{margin:12px 0 4px;color:#1F3A93}table{border-collapse:collapse;width:100%;margin-bottom:8px}th,td{border:1px solid #555;padding:4px 6px;text-align:right;vertical-align:top}th{background:#dfe6f3}thead{display:table-header-group}tr{break-inside:avoid}td.n{text-align:left;direction:ltr;white-space:nowrap}.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:2px 14px}.kv div{border-bottom:1px dotted #999;padding:2px 0}</style></head><body><div class="hd"><h2>'+esc(title)+'</h2><div>'+sub+'</div></div>'+body+'</body></html>'}
+function printShell0(title,sub,body){return'<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>@page{size:A4 landscape;margin:10mm}body{font:12px Vazirmatn,Tahoma,Arial,sans-serif;color:#000;margin:0}.hd{border:1.5px solid #1F3A93;border-radius:6px;padding:8px 12px;margin-bottom:8px}.hd h2{margin:0 0 3px;color:#1F3A93;font-size:16px}h4{margin:12px 0 4px;color:#1F3A93}table{border-collapse:collapse;width:100%;margin-bottom:8px}th,td{border:1px solid #555;padding:4px 6px;text-align:right;vertical-align:top}th{background:#dfe6f3}thead{display:table-header-group}tr{break-inside:avoid}td.n{text-align:left;direction:ltr;white-space:nowrap}.stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.stat{border:1px solid #555;border-radius:6px;padding:6px 10px;min-width:110px}.stat small{display:block;color:#333;font-size:11px}.stat b{font-size:15px}.stat.strong{background:#dfe6f3}h4{break-after:avoid}.tablewrap{overflow:visible}svg{max-width:100%}.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:2px 14px}.kv div{border-bottom:1px dotted #999;padding:2px 0}</style></head><body><div class="hd"><h2>'+esc(title)+'</h2><div>'+sub+'</div></div>'+body+'</body></html>'}
 const ptab=(arr,cols)=>'<table><thead><tr><th>ردیف</th>'+cols.map(c=>'<th>'+c[1]+'</th>').join('')+'</tr></thead><tbody>'+(arr.length?arr.map((r,i)=>'<tr><td>'+(i+1)+'</td>'+cols.map(c=>'<td'+(c[3]?' class="n"':'')+'>'+(c[2]?c[2](r):esc(r[c[0]]??''))+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+(cols.length+1)+'">موردی ثبت نشده است.</td></tr>')+'</tbody></table>';
 const kvBox=a=>'<div class="kv">'+a.map(x=>'<div><b>'+x[0]+':</b> '+esc(x[1]??'—')+'</div>').join('')+'</div>';
 function printNewWorks(){const c=db.contracts.find(x=>x.id===view.cid),L=nwOf(c.id),t=cTotals(c);
@@ -1858,6 +1858,14 @@ function modAct(key,id,ak){const m=MODS[key],r=collOf(m).find(x=>x.id===id),a=(m
 function modSheet(m){const rows=modRows(m),CL=typeof outCols==='function'&&m.key?outCols(m,m.key):m.cols;return{name:(m.title||m.key).slice(0,28).replace(/[\\\/\?\*\[\]:]/g,' '),aoa:[CL.map(c=>c[1]),...rows.map(r=>CL.map(c=>{const t=cellTxt(m,c,r).replace(/<[^>]+>/g,'');return c[3]&&t!==''&&isFinite(pn(t))&&/^[\d٠-٩۰-۹.,٬\-]+$/.test(t)?pn(t):t}))],widths:CL.map(()=>20)}}
 function modXlsx(key){const m=MODS[key];if(!can(m.perm||key,'export',mCtx(m)))return secDeny();tbDownload((m.title||key)+'.xlsx',[modSheet(m)]);secLog('export',key,'');toast('فایل Excel آماده شد.')}
 function modPrint(key){const m=MODS[key];if(!can(m.perm||key,'print',mCtx(m)))return secDeny();const a=current()||{};
+  /* ADDITION 125 (SV112): چاپ ماژول‌های کنترل پروژه با فرم رسمی جریانی */
+  if(['act','apr','delay','res','risk'].includes(key)&&typeof gpFlowPrint==='function'){const rows2=modRows(m),oCols2=typeof outCols==='function'?outCols(m,key):m.cols;
+    const tbl2=gpPtab(rows2,oCols2.map(c=>[c[0],c[1],c[4]==='h'?c[2]:(c[2]?r=>esc(c[2](r)):null),c[3]]));
+    const blocks2=[];if(key==='act'){const C2=PCX();blocks2.push({html:`<div class="stats"><div class="stat"><small>تعداد فعالیت</small><b>${faR(C2.acts.length)}</b></div><div class="stat"><small>شروع پروژه</small><b>${dayStr(C2.start)}</b></div><div class="stat"><small>پایان برنامه‌ای</small><b>${dayStr(C2.end)}</b></div><div class="stat"><small>مدت کل (روز)</small><b>${faR(C2.end-C2.start+1)}</b></div><div class="stat"><small>پیشرفت فیزیکی وزنی</small><b>${gpFaN(earnedPct(C2)*100)}٪</b></div></div>`})}
+    else if(m.summary){const sm=m.summary(rows2);if(sm)blocks2.push({html:sm})}
+    if(m.printHead&&key!=='act')blocks2.push({html:m.printHead(rows2)});
+    gpTableBlocks(tbl2).forEach(x=>blocks2.push(x));
+    gpFlowPrint(m.title,'',blocks2,{sig:key==='apr'});secLog('print',key,'');return}
  const rows=modRows(m),oc=typeof outCfg==='function'?outCfg(key):null,oCols=typeof outCols==='function'?outCols(m,key):m.cols;OUTX=oc?{fs:oc.fs,orient:oc.orient,ff:oc.ff,pad:oc.pad}:null;showPreview(printShell((oc&&oc.title)||m.title,'پروژه: '+esc(a.name||'')+(m.scope==='c'&&curContract()?' — پیمان: '+esc(curContract().name):''),(oc&&oc.topNote?'<div style="margin:4px 0">'+esc(oc.topNote)+'</div>':'')+(m.printHead?m.printHead(rows):'')+(typeof fxCg==='function'?fxCg:(h=>h))(ptab(rows,oCols.map(c=>[c[0],c[1],c[4]==='h'?c[2]:(c[2]?r=>esc(c[2](r)):null),c[3]])),key,oCols)+(oc&&oc.bottomNote?'<div style="margin:6px 0">'+esc(oc.bottomNote)+'</div>':'')),(oc&&oc.title)||m.title);OUTX=null;secLog('print',key,'')}
 /* برگه‌ی ثابت چاپ برای نمایش‌های سفارشی */
 function printView(title,html){const a=current()||{};showPreview(printShell(title,'پروژه: '+esc(a.name||''),html),title)}
@@ -2127,7 +2135,7 @@ function perRange(){if(!PER.from||!PER.to)perDefaults();const f=dayNum(PER.from)
 function perTableHtml(S,f,t){const C=PCX();const byCode={};S.rows.forEach(r=>byCode[r.a.code]=r);const acts=(C.acts||[]).slice().sort((a,b)=>codeKey(a.code).localeCompare(codeKey(b.code)));const r2=v=>fa(Math.round(v*100)/100);return `<div class="tablewrap"><table><thead><tr><th>کد</th><th>فعالیت</th><th>٪ تا تاریخ وضعیت قبلی</th><th>٪ تا تاریخ وضعیت فعلی</th><th>پیشرفت دوره٪</th></tr></thead><tbody>${acts.map(a=>{const x=C.res[a.code];if(!x)return'';let p0,p1;if(x.summary){p0=sumPctOf(a.code,f);p1=sumPctOf(a.code,t)}else{const r=byCode[a.code];if(!r)return'';p0=r.p0;p1=r.p1}const d=p1-p0;return `<tr${x.summary?' style="font-weight:700;background:rgba(127,127,127,.08)"':''}><td>${esc(a.code)}</td><td>${esc(a.name)}</td><td>${r2(p0)}</td><td>${r2(p1)}</td><td style="color:${d>0?'var(--success)':d<0?'var(--danger)':'inherit'}">${d>0?'+':''}${r2(d)}</td></tr>`}).join('')}</tbody></table></div>`}
 function perBarsHtml(){const M=perMonths(12),mx=Math.max(1,...M.map(m=>Math.abs(m.per)));const W=720,H=170,B=26,L=8,bw=(W-L*2)/12;const bars=M.map((m,i)=>{const h=Math.abs(m.per)/mx*(H-B-24),x=L+i*bw+3,y=m.per>=0?H-B-h:H-B;return `<rect x="${x}" y="${y}" width="${bw-6}" height="${Math.max(1,h)}" fill="${m.per>=0?'var(--primary)':'var(--danger)'}"><title>${JM[m.jm-1]} ${m.jy}: ${fa(Math.round(m.per*100)/100)}٪</title></rect><text x="${x+(bw-6)/2}" y="${m.per>=0?y-3:y+h+10}" font-size="8.5" text-anchor="middle" fill="var(--text2)">${fa(Math.round(m.per*10)/10)}</text><text x="${x+(bw-6)/2}" y="${H-12}" font-size="8.5" text-anchor="middle" fill="var(--text2)">${JM[m.jm-1]}</text><text x="${x+(bw-6)/2}" y="${H-2}" font-size="7.5" text-anchor="middle" fill="var(--text2)">${fa(m.jy)}</text>`}).join('');return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;direction:ltr;background:var(--surface)"><line x1="${L}" x2="${W-L}" y1="${H-B}" y2="${H-B}" stroke="var(--border)"/>${bars}</svg>`}
 function perPanelHtml(){const{f,t}=perRange();const S=perStats(f,t);const hf=pctHistFrom();const r2=v=>fa(Math.round(v*100)/100);return `<div class="panel"><h3>پیشرفت دوره‌ای — از تاریخ وضعیت قبلی تا تاریخ وضعیت فعلی</h3>${stBarHtml()}<div class="row" style="gap:.5rem;flex-wrap:wrap;align-items:center;margin:.5rem 0"><label style="margin:0">از تاریخ وضعیت قبلی:</label><input data-jdate="1" value="${PER.from}" onchange="perSet('from',this.value)" style="max-width:130px"><label style="margin:0">تا تاریخ وضعیت فعلی:</label><input data-jdate="1" value="${PER.to}" onchange="perSet('to',this.value)" style="max-width:130px"><button class="btn" onclick="perQuick('cur')">ماه جاری</button><button class="btn" onclick="perQuick('prev')">ماه قبل</button><button class="btn" onclick="perPrint()">چاپ / PDF</button></div><div class="stats"><div class="stat strong"><small>پیشرفت این دوره</small><b>${r2(S.per)}٪</b></div><div class="stat"><small>از (تجمعی تا ${dayStr(f)})</small><b>${r2(S.c0)}٪</b></div><div class="stat"><small>به (تجمعی تا ${dayStr(t)})</small><b>${r2(S.c1)}٪</b></div></div>${hf!=null&&hf>f?`<div class="notice">سابقه پیشرفت از ${dayStr(hf)} موجود است؛ پیشرفت‌های پیش از آن در «شروع دوره» با نخستین مقدار شناخته‌شده حساب شده‌اند.</div>`:''}${perTableHtml(S,f,t)}<h4>پیشرفت ماهانه (۱۲ ماه اخیر)</h4>${perBarsHtml()}</div><h4 style="margin:.8rem 0 .3rem">گزارش‌های دستی پیشرفت (ثبت مستقیم)</h4>`}
-function perPrint(){const{f,t}=perRange();const S=perStats(f,t);const r2=v=>fa(Math.round(v*100)/100);printView('پیشرفت دوره‌ای',`<div class="stats"><div class="stat strong"><small>پیشرفت این دوره</small><b>${r2(S.per)}٪</b></div><div class="stat"><small>از ${dayStr(f)}</small><b>${r2(S.c0)}٪</b></div><div class="stat"><small>به ${dayStr(t)}</small><b>${r2(S.c1)}٪</b></div></div>`+perTableHtml(S,f,t)+'<h4>پیشرفت ماهانه (۱۲ ماه اخیر)</h4>'+perBarsHtml())}
+function perPrint(){if(!can('planning','print',{projectId:activeId}))return secDeny();const{f,t}=perRange();const S=perStats(f,t);const r2=v=>fa(Math.round(v*100)/100);const a=current()||{};gpFlowPrint('پیشرفت دوره‌ای','',[`<div class="stats"><div class="stat strong"><small>پیشرفت این دوره</small><b>${r2(S.per)}٪</b></div><div class="stat"><small>از ${dayStr(f)}</small><b>${r2(S.c0)}٪</b></div><div class="stat"><small>به ${dayStr(t)}</small><b>${r2(S.c1)}٪</b></div></div>`,perTableHtml(S,f,t),'<div><h4>پیشرفت ماهانه (۱۲ ماه اخیر)</h4>'+perBarsHtml()+'</div>'],{sig:true})}
 function pctInlineCommit(inp,move,keepId){if(!inp)return;const a=(db.mod.act||[]).find(x=>x.id===inp.dataset.id);if(!a)return;const raw=toEn(String(inp.value||'')).replace(/[^0-9.\-]/g,'');const cur=pn(a.pct);
  const focusNext=()=>{const list=[...document.querySelectorAll('.pctIn')];let nx=null;if(keepId)nx=list.find(x=>x.dataset.id===keepId);if(!nx&&move){const i=list.indexOf(inp);nx=list[i+move]||list[i]}if(nx){nx.focus();nx.select()}};
  if(raw===''||!isFinite(Number(raw))){inp.value=fa(cur);focusNext();return}
@@ -2217,7 +2225,7 @@ TABS.pc_scurve=function(){const B=$('moduleBody');if(!can('planning','view',{pro
  const faD118=v=>String(v).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);const E=evm(),grid=[0,25,50,75,100].map(v=>`<line x1="${L}" x2="${W-10}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)"/><text x="${L-6}" y="${y(v)+4}" font-size="10" text-anchor="end" fill="var(--text2)">${faD118(v)}</text>`).join('');
  const xt=[0,.25,.5,.75,1].map((f,i)=>{const t=Math.round(S.s+(S.e-S.s)*f);return`<text x="${x(t)}" y="${H-10}" font-size="9" text-anchor="${i===0?'start':i===4?'end':'middle'}" fill="var(--text2)">${faD118(dayStr(t))}</text>`}).join('');
  const today=todayN(),tl=today>=S.s&&today<=S.e?`<line x1="${x(today)}" x2="${x(today)}" y1="10" y2="${H-Bm}" stroke="var(--warning)" stroke-dasharray="3 3"/>`:'';
- B.innerHTML=`<div class="panel"><h3>منحنی S — برنامه‌ای در برابر مبنا و واقعی</h3><svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;direction:ltr;background:var(--surface)">${grid}${xt}${tl}${S.b?line(S.pts,'b','var(--text3)',1):''}${line(S.pts,'p','var(--primary)')}${S.prog.map(p=>`<circle cx="${x(p.t)}" cy="${y(p.ph)}" r="${p.cur?6:4}" fill="var(--success)"${p.cur?' stroke="#fff" stroke-width="1.5"':''}/>${p.cur?`<text x="${x(p.t)}" y="${y(p.ph)-10}" font-size="9" text-anchor="middle" fill="var(--success)">فعلی ${fa(Math.round(p.ph*100)/100)}٪</text>`:''}${p.fi?`<rect x="${x(p.t)-3}" y="${y(p.fi)-3}" width="6" height="6" fill="var(--danger)"/>`:''}`).join('')}${S.prog.length>1?line(S.prog.map(p=>({t:p.t,a:p.ph})),'a','var(--success)'):''}</svg>
+ B.innerHTML=`<div class="panel"><div class="row" style="justify-content:space-between;align-items:center"><h3>منحنی S — برنامه‌ای در برابر مبنا و واقعی</h3><button class="btn" onclick="scurvePrint()">چاپ / PDF</button></div><svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;direction:ltr;background:var(--surface)">${grid}${xt}${tl}${S.b?line(S.pts,'b','var(--text3)',1):''}${line(S.pts,'p','var(--primary)')}${S.prog.map(p=>`<circle cx="${x(p.t)}" cy="${y(p.ph)}" r="${p.cur?6:4}" fill="var(--success)"${p.cur?' stroke="#fff" stroke-width="1.5"':''}/>${p.cur?`<text x="${x(p.t)}" y="${y(p.ph)-10}" font-size="9" text-anchor="middle" fill="var(--success)">فعلی ${fa(Math.round(p.ph*100)/100)}٪</text>`:''}${p.fi?`<rect x="${x(p.t)-3}" y="${y(p.fi)-3}" width="6" height="6" fill="var(--danger)"/>`:''}`).join('')}${S.prog.length>1?line(S.prog.map(p=>({t:p.t,a:p.ph})),'a','var(--success)'):''}</svg>
  <div class="muted">آبی: برنامه‌ی جاری · خط‌چین خاکستری: برنامه‌ی مبنا${S.b?' ('+esc(S.b.name)+')':' (ذخیره نشده)'} · سبز: پیشرفت فیزیکی ثبت‌شده · نقطهٔ درشت سبز: پیشرفت فعلی فعالیت‌ها (امروز) · چهارگوش قرمز: پیشرفت ریالی · خط‌چین زرد: امروز</div></div>
  ${E?`<div class="panel"><h3>شاخص‌های ارزش کسب‌شده (EVM) تا امروز (${dayStr(E.t)})</h3><div class="stats"><div class="stat"><small>پیشرفت برنامه‌ای</small><b>${fa(Math.round(E.planPct*100)/100)}٪</b></div><div class="stat"><small>پیشرفت واقعی (وزنی)</small><b>${fa(Math.round(E.earnPct*10000)/100)}٪</b></div><div class="stat"><small>SPI</small><b>${E.SPI==null?'—':fa(Math.round(E.SPI*1000)/1000)}</b></div><div class="stat"><small>CPI</small><b>${E.CPI==null?'—':fa(Math.round(E.CPI*1000)/1000)}</b></div><div class="stat"><small>پیش‌بینی تاریخ تکمیل</small><b>${E.fc?dayStr(E.fc):'—'}</b></div></div>${tbl([['BAC — بودجه‌ی کل',E.BAC],['PV — ارزش برنامه‌ای',Math.round(E.PV)],['EV — ارزش کسب‌شده',Math.round(E.EV)],['AC — هزینه‌ی واقعی',E.AC],['SV — انحراف زمانی (EV−PV)',Math.round(E.SV)],['CV — انحراف هزینه‌ای (EV−AC)',Math.round(E.CV)],['EAC — برآورد هزینه‌ی نهایی',E.EAC==null?'—':Math.round(E.EAC)]],[[0,'شاخص',r=>esc(r[0])],[1,'مقدار (ریال)',r=>typeof r[1]==='number'?faR(r[1]):r[1]]])}</div>`:''}`}
 TABS.pc_gantt=function(){const B=$('moduleBody'),C=PCX();if(!C.acts.length)return B.innerHTML='<div class="notice">فعالیتی ثبت نشده است.</div>';const b=baseOf(activeId),s=C.start,e=Math.max(C.end,s+1),W=900,L=230,rh=26,x=t=>L+(t-s)/(e-s)*(W-L-10),H=C.acts.length*rh+36;
@@ -2231,7 +2239,7 @@ function planTab(kind){const B=$('moduleBody'),C=PCX(),title=kind==='short'?'ب�
 TABS.pc_short=()=>planTab('short');TABS.pc_mid=()=>planTab('mid');
 const planRows=k=>planWindow(k).map(x=>[x.a.code,x.a.name,dayStr(x.r.es),dayStr(x.r.d>0?x.r.ef-1:x.r.ef),pn(x.a.pct),x.a.resp||'',x.r.crit?'بله':'']);
 function planXlsx(k){if(!can('planning','export',{projectId:activeId}))return secDeny();tbDownload((k==='short'?'برنامه-کوتاه‌مدت':'برنامه-میان‌مدت')+'.xlsx',[{name:'برنامه',aoa:[['کد','فعالیت','شروع','پایان','پیشرفت٪','مسئول','بحرانی'],...planRows(k)],widths:[10,34,14,14,10,18,8]}])}
-function planPrint(k){printView(k==='short'?'برنامه‌ی کوتاه‌مدت':'برنامه‌ی میان‌مدت',ptab(planRows(k),[[0,'کد',r=>esc(r[0])],[1,'فعالیت',r=>esc(r[1])],[2,'شروع',r=>r[2]],[3,'پایان',r=>r[3]],[4,'پیشرفت٪',r=>fa(r[4])],[5,'مسئول',r=>esc(r[5])],[6,'بحرانی',r=>r[6]]]))}
+function planPrint(k){const rows=planRows(k);const crit=rows.filter(r=>r[6]).length;const stats=`<div class="stats"><div class="stat"><small>فعالیت‌های بازه</small><b>${faR(rows.length)}</b></div><div class="stat"><small>بحرانی</small><b>${faR(crit)}</b></div></div>`;gpFlowPrint(k==='short'?'برنامه‌ی کوتاه‌مدت':'برنامه‌ی میان‌مدت','',[{html:stats}].concat(gpTableBlocks(gpPtab(rows,[[0,'کد',r=>esc(r[0])],[1,'فعالیت',r=>esc(r[1])],[2,'شروع',r=>r[2]],[3,'پایان',r=>r[3]],[4,'پیشرفت٪',r=>gpFaN(pn(r[4]))],[5,'مسئول',r=>esc(r[5])],[6,'بحرانی',r=>r[6]]]))))}
 /* پیشرفت دوره‌ای، تأخیرها، منابع، ریسک */
 defMod('prog',{title:'گزارش‌های پیشرفت دوره‌ای',addLabel:'ثبت پیشرفت',scope:'p',perm:'planning',summary:()=>perPanelHtml(),order:(a,b)=>(dayNum(a.date)||0)-(dayNum(b.date)||0),uniq:['date'],
  cols:[['date','تاریخ'],['phys','پیشرفت فیزیکی٪',r=>fa(pn(r.phys)),1],['fin','پیشرفت ریالی٪',r=>r.fin===''||r.fin==null?'':fa(pn(r.fin)),1],['note','توضیح']],
@@ -2255,13 +2263,13 @@ defMod('risk',{title:'ثبت و ارزیابی ریسک‌ها',addLabel:'ریس
 TABS.pc_delay=function(){const B=$('moduleBody'),C=PCX(),b=baseOf(activeId),t=todayN();const rows=C.acts.filter(a=>C.res[a.code]&&!C.res[a.code].summary).map(a=>{const r=C.res[a.code],pf=r.d>0?r.ef-1:r.ef,af=dayNum(a.aFinish),bf=b&&b.data[a.code]?(b.data[a.code].ef):null;let late=0,st='طبق برنامه';
   if(af!=null){late=Math.max(0,af-pf);st=late?'پایان با تأخیر':'پایان در موعد'}else if(pn(a.pct)<100&&t>pf){late=t-pf;st='در حال تأخیر'}
   const vb=bf!=null?r.ef-bf:null;return{a,r,pf,late,st,vb}});
- const late=rows.filter(x=>x.late>0);B.innerHTML=`<div class="panel"><h3>تحلیل تأخیر فعالیت‌ها</h3><div class="stats"><div class="stat"><small>فعالیت دارای تأخیر</small><b>${faR(late.length)}</b></div><div class="stat"><small>بحرانی با تأخیر</small><b>${faR(late.filter(x=>x.r.crit).length)}</b></div><div class="stat"><small>بیشترین تأخیر (روز)</small><b>${fa(Math.max(0,...late.map(x=>x.late)))}</b></div><div class="stat"><small>انحراف پایان پروژه از مبنا (روز)</small><b>${b?fa(C.end-b.end):'—'}</b></div></div>${tbl(rows,[['c','کد',x=>esc(x.a.code)],['n','فعالیت',x=>esc(x.a.name)],['f','پایان برنامه‌ای',x=>dayStr(x.pf)],['af','پایان واقعی',x=>esc(x.a.aFinish||'')],['p','پیشرفت٪',x=>fa(pn(x.a.pct))],['l','تأخیر (روز)',x=>fa(x.late)],['s','وضعیت',x=>x.st],['v','انحراف از مبنا (روز)',x=>x.vb==null?'—':fa(x.vb)],['k','بحرانی',x=>x.r.crit?'بله':'']])}<div class="row" style="margin-top:.6rem"><button class="btn" onclick="delayXlsx()">Excel</button></div></div><div class="notice">رویدادها و علل تأخیر را در تب «رویدادهای تأخیر» ثبت کنید تا در گزارش مدیریتی بیایند.</div>`;B._rows=rows}
+ const late=rows.filter(x=>x.late>0);B.innerHTML=`<div class="panel"><h3>تحلیل تأخیر فعالیت‌ها</h3><div class="stats"><div class="stat"><small>فعالیت دارای تأخیر</small><b>${faR(late.length)}</b></div><div class="stat"><small>بحرانی با تأخیر</small><b>${faR(late.filter(x=>x.r.crit).length)}</b></div><div class="stat"><small>بیشترین تأخیر (روز)</small><b>${fa(Math.max(0,...late.map(x=>x.late)))}</b></div><div class="stat"><small>انحراف پایان پروژه از مبنا (روز)</small><b>${b?fa(C.end-b.end):'—'}</b></div></div>${tbl(rows,[['c','کد',x=>esc(x.a.code)],['n','فعالیت',x=>esc(x.a.name)],['f','پایان برنامه‌ای',x=>dayStr(x.pf)],['af','پایان واقعی',x=>esc(x.a.aFinish||'')],['p','پیشرفت٪',x=>fa(pn(x.a.pct))],['l','تأخیر (روز)',x=>fa(x.late)],['s','وضعیت',x=>x.st],['v','انحراف از مبنا (روز)',x=>x.vb==null?'—':fa(x.vb)],['k','بحرانی',x=>x.r.crit?'بله':'']])}<div class="row" style="margin-top:.6rem"><button class="btn" onclick="delayPrint()">چاپ فرم تحلیل تأخیر</button><button class="btn" onclick="delayXlsx()">Excel</button></div></div><div class="notice">رویدادها و علل تأخیر را در تب «رویدادهای تأخیر» ثبت کنید تا در گزارش مدیریتی بیایند.</div>`;B._rows=rows}
 function delayXlsx(){const C=PCX(),t=todayN();tbDownload('تحلیل-تأخیر.xlsx',[{name:'تأخیر',aoa:[['کد','فعالیت','پایان برنامه‌ای','پیشرفت٪','بحرانی'],...C.acts.filter(a=>C.res[a.code]&&!C.res[a.code].summary).map(a=>{const r=C.res[a.code];return[a.code,a.name,dayStr(r.d>0?r.ef-1:r.ef),pn(a.pct),r.crit?'بله':'']})],widths:[10,34,16,10,8]}])}
 TABS.pc_report=function(){const B=$('moduleBody'),a=current(),C=PCX(),E=evm(),R=(db.mod.risk||[]).filter(r=>r.projectId===a.id&&r.status!=='بسته').sort((x,y)=>riskScore(y)-riskScore(x)).slice(0,5),D=(db.mod.delay||[]).filter(r=>r.projectId===a.id),g={};D.forEach(r=>g[r.resp]=(g[r.resp]||0)+pn(r.days));const pr=(db.mod.prog||[]).filter(r=>r.projectId===a.id).sort((x,y)=>dayNum(y.date)-dayNum(x.date))[0];
  const html=`<div class="stats"><div class="stat"><small>پایان برنامه‌ای</small><b>${C.leaves&&C.leaves.length?dayStr(C.end-1):'—'}</b></div><div class="stat"><small>پیش‌بینی تکمیل</small><b>${E&&E.fc?dayStr(E.fc):'—'}</b></div><div class="stat"><small>پیشرفت فیزیکی (آخرین گزارش)</small><b>${pr?fa(pn(pr.phys))+'٪':'—'}</b></div><div class="stat"><small>SPI / CPI</small><b>${E?(E.SPI==null?'—':fa(Math.round(E.SPI*100)/100))+' / '+(E.CPI==null?'—':fa(Math.round(E.CPI*100)/100)):'—'}</b></div></div>
  <h4>فعالیت‌های بحرانی</h4>${tbl((C.acts||[]).filter(x=>C.res[x.code]&&C.res[x.code].crit&&!C.res[x.code].summary),[['c','کد',x=>esc(x.code)],['n','فعالیت',x=>esc(x.name)],['s','شروع',x=>dayStr(C.res[x.code].es)],['f','پایان',x=>dayStr(C.res[x.code].ef-1)],['p','پیشرفت٪',x=>fa(pn(x.pct))]])}
  <h4>تأخیر به تفکیک مسئول (روز)</h4>${tbl(Object.entries(g),[[0,'مسئول',x=>esc(x[0])],[1,'روز',x=>fa(x[1])]])}<h4>مهم‌ترین ریسک‌های باز</h4>${tbl(R,[['t','ریسک',x=>esc(x.title)],['s','امتیاز',x=>fa(riskScore(x))],['l','سطح',x=>riskLvl(riskScore(x))],['o','مسئول',x=>esc(x.owner||'')]])}`;
- B.innerHTML=`<div class="panel"><div class="row" style="justify-content:space-between"><h3>گزارش مدیریتی کنترل پروژه</h3><button class="btn" onclick="printView('گزارش مدیریتی کنترل پروژه',$('rptHost').innerHTML)">چاپ / PDF</button></div><div id="rptHost">${html}</div></div>`}
+ B.innerHTML=`<div class="panel"><div class="row" style="justify-content:space-between"><h3>گزارش مدیریتی کنترل پروژه</h3><button class="btn" onclick="repPrint()">چاپ / PDF</button></div><div id="rptHost">${html}</div></div>`}
 /* ─── تبادل: MS Project XML و Excel ─── */
 const xesc=s=>String(s??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]));
 const mspDT=(n,h)=>dayISO(n)+'T'+h;
@@ -2579,8 +2587,320 @@ function ganttBuild(){const C=PCX();if(!C.acts.length)return null;const b=baseOf
  const defs=`<defs><marker id="arn" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--text3,#888)"/></marker><marker id="arc" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--danger)"/></marker></defs>`;
  return{svg:`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="direction:ltr;font-family:inherit">${defs}${o}</svg>`,W,H,rows:vis.length,total:C.acts.length}}
 TABS.pc_gantt=function(){const B=$('moduleBody'),G=ganttBuild();if(!can('planning','view',{projectId:activeId}))return B.innerHTML='<div class="notice">دسترسی ندارید.</div>';if(!G)return B.innerHTML='<div class="notice">فعالیتی ثبت نشده است.</div>';const sel=(k,v,l)=>`<option value="${v}" ${GS[k]===v?'selected':''}>${l}</option>`;
- B.innerHTML=`<div class="panel"><h3>نمودار گانت</h3><div class="row" style="gap:.5rem;flex-wrap:wrap;margin-bottom:.6rem;align-items:center"><label style="margin:0">مقیاس:</label><select style="max-width:130px" onchange="ganttSet('scale',this.value)">${sel('scale','auto','متناسب با صفحه')}${sel('scale','day','روزانه')}${sel('scale','week','هفتگی')}${sel('scale','month','ماهانه')}</select><button class="btn" onclick="ganttAll(1)">▸ جمع کردن همه</button><button class="btn" onclick="ganttAll(0)">▾ باز کردن همه</button><label style="margin:0"><input type="checkbox" ${GS.links?'checked':''} onchange="ganttSet('links',this.checked?1:0)"> روابط</label><label style="margin:0"><input type="checkbox" ${GS.base?'checked':''} onchange="ganttSet('base',this.checked?1:0)"> مبنا</label><label style="margin:0"><input type="checkbox" ${GS.lbl?'checked':''} onchange="ganttSet('lbl',this.checked?1:0)"> برچسب</label>${stBarHtml()}<span style="flex:1"></span><button class="btn" onclick="ganttPrint()">چاپ / PDF</button></div><div style="overflow:auto;max-height:70vh;border:1px solid var(--border);border-radius:8px;direction:ltr">${G.svg}</div><div class="muted" style="margin-top:.4rem">قرمز: مسیر بحرانی · آبی: غیربحرانی · پیکان: رابطه‌ی پیش‌نیازی (برچسب SS/FF/SF و تأخیر روی پیکان) · نوار خاکستری زیر هر فعالیت: برنامه‌ی مبنا · پرشدگی: درصد پیشرفت · لوزی: نقطهٔ عطف · خط بنفش: تاریخ وضعیت · ستون‌های سایه‌دار: جمعه (در مقیاس روزانه) · روی نوار کلیک کنید تا فعالیت ویرایش شود.</div></div>`}
-function ganttPrint(){if(!can('planning','print',{projectId:activeId}))return secDeny();const G=ganttBuild();if(!G)return;printView('نمودار گانت','<div style="direction:ltr;overflow:hidden">'+G.svg.replace(/width="\d+" height="\d+"/,'width="100%"')+'</div>')}
+ B.innerHTML=`<div class="panel"><h3>نمودار گانت</h3><div class="row" style="gap:.5rem;flex-wrap:wrap;margin-bottom:.6rem;align-items:center"><label style="margin:0">مقیاس:</label><select style="max-width:130px" onchange="ganttSet('scale',this.value)">${sel('scale','auto','متناسب با صفحه')}${sel('scale','day','روزانه')}${sel('scale','week','هفتگی')}${sel('scale','month','ماهانه')}</select><button class="btn" onclick="ganttAll(1)">▸ جمع کردن همه</button><button class="btn" onclick="ganttAll(0)">▾ باز کردن همه</button><label style="margin:0"><input type="checkbox" ${GS.links?'checked':''} onchange="ganttSet('links',this.checked?1:0)"> روابط</label><label style="margin:0"><input type="checkbox" ${GS.base?'checked':''} onchange="ganttSet('base',this.checked?1:0)"> مبنا</label><label style="margin:0"><input type="checkbox" ${GS.lbl?'checked':''} onchange="ganttSet('lbl',this.checked?1:0)"> برچسب</label>${stBarHtml()}<span style="flex:1"></span><button class="btn" onclick="baselinePrint()">گزارش مبنا و انحراف</button><button class="btn" onclick="ganttPrint()">چاپ / PDF</button></div><div style="overflow:auto;max-height:70vh;border:1px solid var(--border);border-radius:8px;direction:ltr">${G.svg}</div><div class="muted" style="margin-top:.4rem">قرمز: مسیر بحرانی · آبی: غیربحرانی · پیکان: رابطه‌ی پیش‌نیازی (برچسب SS/FF/SF و تأخیر روی پیکان) · نوار خاکستری زیر هر فعالیت: برنامه‌ی مبنا · پرشدگی: درصد پیشرفت · لوزی: نقطهٔ عطف · خط بنفش: تاریخ وضعیت · ستون‌های سایه‌دار: جمعه (در مقیاس روزانه) · روی نوار کلیک کنید تا فعالیت ویرایش شود.</div></div>`}
+/* ADDITION 124 (SV112): چاپ متناسب نمودار گانت — مریم ۱۴۰۵/۰۹/۳۰ «گزارش خروجی رو باید متناسب با پی دی اف بگیره الان فقط خوب نیست». چاپ قبلی کل SVG صفحه را با width:100% در یک صفحه می‌چپاند: صفحه اول فقط سربرگ، بقیه ریز و ناخوانا. حالا چاپ گانت موتور صفحه‌بندی خودش را دارد: کاغذ A4/A3 و جهت، مقیاس «متناسب با صفحه» (عرض خط زمانی روی N صفحه با ارتفاع ردیف خوانا) یا «مقیاس ثابت» (عرض هر ماه)، کاشی‌بندی افقی با تکرار ستون‌های اطلاعاتی و سربرگ ماه‌ها در هر صفحه، شکست عمودی بین ردیف‌ها (سرفصل با فرزندش می‌ماند)، عنوان فشرده در صفحه اول، راهنما و پاصفحه «صفحه X از Y» در همه صفحه‌ها. اندازه‌گیری و بسته‌بندی در سند نهایی چاپ انجام و راستی‌آزمایی می‌شود (فونت‌ها صبر می‌کنند؛ سرریز متن نام با خط سوم یا فونت کوچک‌تر اصلاح و دوباره بسته‌بندی می‌شود). تنظیمات در db.ganttPrintSet می‌ماند (db.printSet صورت‌وضعیت دست نمی‌خورد). چاپ منحنی S هم با همین قاب اضافه شد. */
+const GP_PAPERS={A4:[297,210],A3:[420,297]};
+const GP_COL={crit:'#c81e1e',critL:'#f2b8b8',norm:'#2563eb',normL:'#bcd3f7',sum:'#111827',sumL:'#9aa3b2',base:'#9ca3af',status:'#7c3aed',today:'#d98e04',grid:'#d5dbe6',grid2:'#e8edf5',txt:'#111111',mut:'#4b5563',band:'#f4f6fa',bandS:'#e8edf5'};
+function gpSet(){let v=null;try{v=db.ganttPrintSet}catch(e){}const d={paper:'A4',orient:'landscape',mode:'fit',fitWide:0,fixedMonth:30,links:1,base:1,lbl:1};if(v&&typeof v==='object'){['paper','orient','mode'].forEach(k=>{if(v[k])d[k]=v[k]});['fitWide','fixedMonth','links','base','lbl'].forEach(k=>{if(v[k]!=null&&isFinite(Number(v[k])))d[k]=Number(v[k])})}if(!GP_PAPERS[d.paper])d.paper='A4';if(d.orient!=='portrait')d.orient='landscape';if(d.mode!=='fixed')d.mode='fit';d.fitWide=Math.max(0,Math.min(6,Math.round(d.fitWide)));if(![20,30,45,60].includes(d.fixedMonth))d.fixedMonth=30;return d}
+function gpSaveSet(v){try{db.ganttPrintSet=v;save()}catch(e){}}
+const gpFaD=v=>String(v).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+const gpFaN=v=>gpFaD(String(Math.round((Number(v)||0)*10)/10).replace('.', '٫'));
+const gpFaN3=v=>gpFaD(String(Math.round((Number(v)||0)*1000)/1000).replace('.', '٫'));
+const gpR1=v=>Math.round(v*10)/10;
+let _gpCtx=null;const _gpMC={};
+function gpMeasure(txt,fontMm,bold){const key=(bold?'b':'')+fontMm+'|'+txt;if(_gpMC[key]!=null)return _gpMC[key];let w=null;
+ try{if(_gpCtx===null){const c=document.createElement('canvas');_gpCtx=c.getContext?c.getContext('2d'):false}if(_gpCtx){_gpCtx.font=(bold?'700 ':'')+(fontMm*3.7795)+'px Vazirmatn,Tahoma,Arial,sans-serif';w=_gpCtx.measureText(txt).width/3.7795}}catch(e){w=null}
+ if(w==null||!isFinite(w)){w=0;for(const ch of String(txt)){if(ch===' ')w+=0.30;else if(ch>='0'&&ch<='9')w+=0.55;else if(ch==='.'||ch==='/')w+=0.30;else if(ch==='…')w+=0.60;else w+=0.58}w*=fontMm}
+ w*=1.03;_gpMC[key]=w;return w}
+function gpWrap(txt,maxW,fontMm,bold,maxLines){maxLines=maxLines||2;const words=String(txt).split(/\s+/).filter(Boolean);if(!words.length)return[''];const lines=[];let cur='';
+ const fits=t=>gpMeasure(t,fontMm,bold)<=maxW;
+ for(const wd of words){const t=cur?cur+' '+wd:wd;if(fits(t)){cur=t;continue}if(cur){lines.push(cur);cur=wd;if(lines.length>=maxLines)break}else{let cut=wd;while(cut.length>1&&!fits(cut+'…'))cut=cut.slice(0,-1);lines.push(cut+'…');cur='';if(lines.length>=maxLines)break}}
+ if(cur&&lines.length<maxLines)lines.push(cur);
+ if(lines.length===maxLines){const joined=lines.join(' ');if(joined.replace(/…$/,'').length<words.join(' ').length){let last=lines[maxLines-1];while(last.length>1&&!fits(last+'…'))last=last.slice(0,-1);lines[maxLines-1]=last+'…'}}
+ return lines.length?lines:['']}
+function gpData(){const C=PCX();if(!C.acts.length)return null;const b=baseOf(activeId),S=_gS();
+ const vis=C.acts.filter(a=>{if(!C.res[a.code])return false;const p=a.code.split('.');for(let i=1;i<p.length;i++)if(S.col.includes(p.slice(0,i).join('.')))return false;return true});
+ let s=C.start,e=Math.max(C.end,s+1);if(b){Object.values(b.data||{}).forEach(r=>{if(r.es<s)s=r.es;if(r.ef>e)e=r.ef})}
+ const pctOf=a=>{const r=C.res[a.code];if(!r||!r.summary)return Math.min(100,Math.max(0,pn(a.pct)));return sumPctOf(a.code)};
+ const rows=vis.map(a=>{const r=C.res[a.code];return{a,r,code:a.code,dep:a.code.split('.').length-1,summary:!!r.summary,crit:!!r.crit,pc:pctOf(a),bb:(b&&b.data&&b.data[a.code])||null,hasK:!!(C.kids&&C.kids[a.code])}});
+ return{C,b,s,e,days:e-s,rows,sd:stDateN(),td:todayN()}}
+function gpLayout(D,set,fix){fix=fix||{};const pw0=GP_PAPERS[set.paper],land=set.orient==='landscape';const pw=(land?pw0[0]:pw0[1])-16,ph=(land?pw0[1]:pw0[0])-16;
+ const COLS=[['name',50],['dur',9],['start',16.5],['finish',16.5],['float',12],['pct',12.5]];const infoW=COLS.reduce((t,c)=>t+c[1],0),gap=2,tlW=pw-infoW-gap;
+ const days=Math.max(1,D.days);let ppd,tiles,tileDays;
+ if(set.mode==='fixed'){ppd=set.fixedMonth/30.44;tileDays=Math.max(1,Math.floor(tlW/ppd));tiles=Math.ceil(days/tileDays)}
+ else{const sug=Math.max(1,Math.ceil(days*0.62/tlW));tiles=set.fitWide>0?set.fitWide:sug;tileDays=Math.ceil(days/tiles);ppd=tlW/tileDays}
+ ppd=Math.min(ppd,30);tileDays=Math.max(1,Math.floor(tlW/ppd));tiles=Math.ceil(days/tileDays);
+ const tier=ppd>=2.0?'day':ppd>=0.72?'week':'month';
+ const F={name:2.82,col:2.65,mon:2.82,yr:2.82,tick:2.3,foot:2.47,leg:2.47,title:5.3,run:2.82};
+ const H={title:19,run:5.6,leg:4.8,yr:4.5,mon:5.1,tick:tier==='month'?0:4.1,foot:6.4,gap:1.5};
+ const timeH=H.yr+H.mon+H.tick;
+ const budget=p=>ph-H.foot-H.leg-timeH-(p===0?H.title:H.run)-2*H.gap;
+ const nameW=COLS[0][1];
+ const rows=D.rows.map(r=>{const fx=fix[r.code]||{};const fs=fx.fs||F.name;const avail=nameW-3-r.dep*3-(r.hasK?3.5:0);const lines=gpWrap((r.a.smode==='manual'?'✋ ':'')+r.code+' '+r.a.name,avail,fs,r.summary,fx.lines||(r.summary?3:2));const h=lines.length<=1?5.3:lines.length===2?8.2:11.4;return{...r,lines,fs,h}});
+ const chunks=[];let cur=[],used=0,ci=0;
+ const pushChunk=()=>{if(cur.length){chunks.push(cur);cur=[];used=0;ci++}};
+ rows.forEach((r,i)=>{const bud=budget(ci);if(cur.length&&used+r.h>bud){let mv=null;if(cur[cur.length-1].summary&&cur.length>1)mv=cur.pop();pushChunk();if(mv){cur.push(mv);used=mv.h}}cur.push(r);used+=r.h});
+ pushChunk();
+ const tileArr=[];for(let t=0;t<tiles;t++)tileArr.push({t0:D.s+t*tileDays,t1:Math.min(D.e,D.s+(t+1)*tileDays)});
+ const pages=[];chunks.forEach((ch,c)=>{tileArr.forEach((tl,t)=>pages.push({c,t,chunk:ch,tile:tl,first:c===0&&t===0}))});
+ const chunkOf={},tileOfDay=d=>Math.min(tiles-1,Math.max(0,Math.floor((d-D.s)/tileDays)));
+ chunks.forEach((ch,c)=>ch.forEach(r=>chunkOf[r.code]=c));
+ return{pw,ph,COLS,infoW,gap,tlW,ppd,tiles,tileDays,tier,F,H,timeH,budget,rows,chunks,tileArr,pages,chunkOf,tileOfDay,monthW:ppd*30.44,total:pages.length}}
+function gpMonths(s,e){const mon=[];let cur=null;for(let t=s;t<e;t++){const j=d2j(t),k=j.jy*100+j.jm;if(k!==cur){if(cur!==null)mon[mon.length-1].e=t;mon.push({s:t,e:e,jm:j.jm,jy:j.jy});cur=k}}return mon}
+function gpLegendItems(D,set){const it=[['crit','مسیر بحرانی'],['norm','غیربحرانی'],['sum','سرفصل'],['prog','پیشرفت']];if(set.base&&D.b)it.push(['base','برنامه مبنا']);it.push(['mile','نقطه عطف']);if(set.links&&D.rows.some(r=>(r.a.preds||[]).length))it.push(['link','رابطه پیش‌نیازی']);if(D.sd>=D.s&&D.sd<=D.e)it.push(['status','تاریخ وضعیت']);if(D.td>=D.s&&D.td<=D.e)it.push(['today','امروز']);return it}
+function gpPageSvg(D,L,set,pg,idx){const{pw,ph,COLS,infoW,gap,tlW,ppd,F,H}=L;const tlR=pw-infoW-gap;const X=t=>tlR-(t-pg.tile.t0)*ppd;
+ const proj=current()||{};const yTitle=0,yLeg=(pg.first?H.title:H.run)+H.gap,yTime=yLeg+H.leg+H.gap,yRows=yTime+L.timeH,yFoot=ph-H.foot;
+ const rowsH=yFoot-yRows-H.gap;let o='';
+ const colX={};{let xr=pw;COLS.forEach(([k,w])=>{colX[k]={r:xr,l:xr-w,c:xr-w/2,w};xr-=w})}
+ /* عنوان */
+ if(pg.first){o+=`<text x="${pw}" y="6.4" font-size="${F.title}" font-weight="700" text-anchor="end" fill="${GP_COL.txt}">نمودار گانت</text><text x="${pw}" y="11.6" font-size="3.4" text-anchor="end" fill="${GP_COL.txt}">پروژه: ${esc(proj.name||'')}</text>`;
+  const meta1=[proj.employer?'کارفرما: '+proj.employer:'',proj.contractor?'پیمانکار: '+proj.contractor:'',(()=>{const P=gpParties();return P.cons?'مشاور: '+P.cons:''})(),proj.contractNo?'قرارداد: '+proj.contractNo:''].filter(Boolean).join('  ·  ');
+  const meta2=['تاریخ وضعیت: '+gpFaD(dayStr(D.sd)),'تاریخ چاپ: '+gpFaD(dayStr(D.td)),'مقیاس: '+(set.mode==='fixed'?('ثابت — عرض هر ماه '+gpFaD(set.fixedMonth)+' میلی‌متر'):('متناسب با صفحه — '+gpFaD(L.tiles)+' صفحه عرض')),'برنامه مبنا: '+((baseOf(activeId)||{}).name||'ثبت نشده'),'کاغذ: '+set.paper+' '+(set.orient==='landscape'?'افقی':'عمودی')].join('  ·  ');
+  o+=`<text x="${pw}" y="15" font-size="2.47" text-anchor="end" fill="${GP_COL.mut}">${esc(meta1)}</text><text x="${pw}" y="18.3" font-size="2.47" text-anchor="end" fill="${GP_COL.mut}">${esc(meta2)}</text>`}
+ else{o+=`<text x="${pw}" y="4.6" font-size="${F.run}" font-weight="700" text-anchor="end" fill="${GP_COL.txt}">نمودار گانت — ${esc(proj.name||'')}</text><text x="0" y="4.6" font-size="2.65" text-anchor="start" fill="${GP_COL.mut}">تاریخ وضعیت: ${gpFaD(dayStr(D.sd))}</text>`}
+ /* راهنما */
+ {let lx=pw;const ly=yLeg+3.1;gpLegendItems(D,set).forEach(([k,lbl])=>{const tw=gpMeasure(lbl,F.leg,false);let sw='';const sx=lx-tw-7;
+  if(k==='crit')sw=`<rect x="${sx}" y="${ly-1.6}" width="6" height="2.6" fill="${GP_COL.critL}"/><rect x="${sx+3}" y="${ly-1.6}" width="3" height="2.6" fill="${GP_COL.crit}"/>`;
+  else if(k==='norm')sw=`<rect x="${sx}" y="${ly-1.6}" width="6" height="2.6" fill="${GP_COL.normL}"/><rect x="${sx+3}" y="${ly-1.6}" width="3" height="2.6" fill="${GP_COL.norm}"/>`;
+  else if(k==='sum')sw=`<rect x="${sx}" y="${ly-1.2}" width="6" height="1.8" fill="${GP_COL.sumL}"/><rect x="${sx+3}" y="${ly-1.5}" width="3" height="2.4" fill="${GP_COL.sum}"/><path d="M${sx} ${ly+0.6} l1.4 1.6 l1.4 -1.6 z M${sx+6} ${ly+0.6} l-1.4 1.6 l-1.4 -1.6 z" fill="${GP_COL.sum}"/>`;
+  else if(k==='prog')sw=`<rect x="${sx}" y="${ly-1.6}" width="6" height="2.6" fill="${GP_COL.normL}"/><rect x="${sx+2}" y="${ly-1.6}" width="4" height="2.6" fill="${GP_COL.norm}"/>`;
+  else if(k==='base')sw=`<rect x="${sx}" y="${ly-0.8}" width="6" height="1.5" fill="${GP_COL.base}"/>`;
+  else if(k==='mile')sw=`<path d="M${sx+3} ${ly-2.2} L${sx+5} ${ly-0.2} L${sx+3} ${ly+1.8} L${sx+1} ${ly-0.2} Z" fill="${GP_COL.norm}"/>`;
+  else if(k==='link')sw=`<path d="M${sx+6} ${ly-1} H${sx+2} V${ly+1} H${sx+0.6}" fill="none" stroke="${GP_COL.mut}" stroke-width="0.35" marker-end="url(#gpa${idx}n)"/>`;
+  else if(k==='status')sw=`<line x1="${sx+3}" x2="${sx+3}" y1="${ly-2.4}" y2="${ly+2}" stroke="${GP_COL.status}" stroke-width="0.6"/>`;
+  else if(k==='today')sw=`<line x1="${sx+3}" x2="${sx+3}" y1="${ly-2.4}" y2="${ly+2}" stroke="${GP_COL.today}" stroke-width="0.5" stroke-dasharray="1.2 0.9"/>`;
+  o+=sw+`<text x="${lx}" y="${ly+0.9}" font-size="${F.leg}" text-anchor="end" fill="${GP_COL.txt}">${lbl}</text>`;lx=sx-5})}
+ /* سربرگ زمان */
+ const mon=gpMonths(Math.max(D.s,pg.tile.t0),pg.tile.t1);
+ const yrs=[];mon.forEach(m=>{const y=yrs[yrs.length-1];if(y&&y.jy===m.jy)y.e=m.e;else yrs.push({s:m.s,e:m.e,jy:m.jy})});
+ yrs.forEach(y=>{const x1=X(y.s),x0=X(y.e);o+=`<rect x="${x0}" y="${yTime}" width="${x1-x0}" height="${H.yr}" fill="#dfe6f3"/><text x="${(x0+x1)/2}" y="${yTime+3.6}" font-size="${F.yr}" font-weight="700" text-anchor="middle" fill="${GP_COL.txt}">${gpFaD(y.jy)}</text>`});
+ mon.forEach((m,i)=>{const x1=X(m.s),x0=X(m.e),w=x1-x0;o+=`<rect x="${x0}" y="${yTime+H.yr}" width="${w}" height="${H.mon}" fill="${i%2?'#eef2f8':'#e2e9f4'}"/><line x1="${x1}" x2="${x1}" y1="${yTime}" y2="${yRows+rowsH}" stroke="${GP_COL.grid}" stroke-width="0.25"/>`;
+  const nm=JM[m.jm-1];if(w>=17)o+=`<text x="${(x0+x1)/2}" y="${yTime+H.yr+3.9}" font-size="${F.mon}" text-anchor="middle" fill="${GP_COL.txt}">${nm}</text>`;
+  else if(w>=9)o+=`<text x="${(x0+x1)/2}" y="${yTime+H.yr+3.7}" font-size="2.47" text-anchor="middle" fill="${GP_COL.txt}">${nm}</text>`;
+  else if(w>=4)o+=`<text x="${(x0+x1)/2}" y="${yTime+H.yr+4.4}" font-size="2.3" text-anchor="middle" fill="${GP_COL.txt}" transform="rotate(-90 ${(x0+x1)/2} ${yTime+H.yr+4.4})">${nm}</text>`});
+ if(L.tier!=='month'){const yTick=yTime+H.yr+H.mon;for(let t=pg.tile.t0;t<pg.tile.t1;t++){const j=d2j(t);if(L.tier==='day'){if((t%7)===4)o+=`<rect x="${X(t+1)}" y="${yRows}" width="${ppd}" height="${rowsH}" fill="#000" opacity="0.06"/>`;const step=ppd>=2.6?1:2;if((j.jd-1)%step===0)o+=`<text x="${X(t)-ppd/2}" y="${yTick+3.4}" font-size="${F.tick}" text-anchor="middle" fill="${GP_COL.mut}">${gpFaD(j.jd)}</text>`}
+  else if(j.jd===1||j.jd===8||j.jd===15||j.jd===22||j.jd===29)o+=`<text x="${X(t)}" y="${yTick+3.4}" font-size="${F.tick}" text-anchor="middle" fill="${GP_COL.mut}">${gpFaD(j.jd)}</text>`}}
+ /* سربرگ ستون‌ها */
+ const hd={name:'فعالیت',dur:'مدت',start:'شروع',finish:'پایان',float:'شناوری',pct:'پیشرفت'};
+ COLS.forEach(([k])=>{const c=colX[k];o+=`<rect x="${c.l}" y="${yTime}" width="${c.w}" height="${L.timeH}" fill="#dfe6f3"/><text x="${k==='name'?c.r-1.5:c.c}" y="${yTime+L.timeH-2.2}" font-size="${F.col}" font-weight="700" text-anchor="${k==='name'?'end':'middle'}" fill="${GP_COL.txt}">${hd[k]}</text>`});
+ o+=`<line x1="0" x2="${pw}" y1="${yRows}" y2="${yRows}" stroke="${GP_COL.mut}" stroke-width="0.4"/><line x1="${tlR+gap/2}" x2="${tlR+gap/2}" y1="${yTime}" y2="${yRows+rowsH}" stroke="${GP_COL.grid}" stroke-width="0.3"/>`;
+ /* ردیف‌ها */
+ const yOf={};let ry=yRows;const rowY=pg.chunk.map(r=>{const y=ry;ry+=r.h;yOf[r.code]=y+r.h/2;return y});
+ pg.chunk.forEach((r,i)=>{const y=rowY[i];if(r.summary)o+=`<rect x="0" y="${y}" width="${pw}" height="${r.h}" fill="${GP_COL.bandS}"/>`;else if(i%2)o+=`<rect x="0" y="${y}" width="${pw}" height="${r.h}" fill="${GP_COL.band}"/>`;
+  o+=`<line x1="0" x2="${pw}" y1="${y+r.h}" y2="${y+r.h}" stroke="${GP_COL.grid2}" stroke-width="0.2"/>`;
+  const nx=colX.name.r-1.5-r.dep*3;const ty=r.lines.length<=1?y+r.h/2+1.0:y+3.7;
+  o+=`<text class="gp-nm" data-code="${esc(r.code)}" x="${nx}" y="${ty}" font-size="${r.fs}" ${r.summary?'font-weight="700"':''} text-anchor="end" fill="${GP_COL.txt}">${r.lines.map((ln,li)=>`<tspan x="${nx}" dy="${li?3.3:0}">${esc(ln)}</tspan>`).join('')}</text>`;
+  const cy=y+r.h/2+0.95;
+  o+=`<text x="${colX.dur.c}" y="${cy}" font-size="${F.col}" text-anchor="middle" fill="${GP_COL.mut}">${gpFaD(r.r.d)}</text><text x="${colX.start.c}" y="${cy}" font-size="${F.col}" text-anchor="middle" fill="${GP_COL.mut}">${gpFaD(dayStr(r.r.es))}</text><text x="${colX.finish.c}" y="${cy}" font-size="${F.col}" text-anchor="middle" fill="${GP_COL.mut}">${gpFaD(dayStr(r.r.d>0?r.r.ef-1:r.r.ef))}</text><text x="${colX.float.c}" y="${cy}" font-size="${F.col}" text-anchor="middle" fill="${GP_COL.mut}">${r.r.float!=null?gpFaD(r.r.float):'—'}</text><text x="${colX.pct.c}" y="${cy}" font-size="${F.col}" text-anchor="middle" fill="${GP_COL.mut}">${gpFaN(r.pc)}٪</text>`});
+ /* خطوط امروز و تاریخ وضعیت */
+ if(D.td>=pg.tile.t0&&D.td<pg.tile.t1)o+=`<line x1="${X(D.td)}" x2="${X(D.td)}" y1="${yRows}" y2="${yRows+rowsH}" stroke="${GP_COL.today}" stroke-width="0.45" stroke-dasharray="1.6 1.1"/><text x="${X(D.td)-1}" y="${yRows+rowsH-2.4}" font-size="2.3" text-anchor="end" fill="${GP_COL.today}" style="paint-order:stroke;stroke:#fff;stroke-width:0.7">امروز</text>`;
+ if(D.sd>=pg.tile.t0&&D.sd<pg.tile.t1){const sx=X(D.sd);o+=`<line x1="${sx}" x2="${sx}" y1="${yTime}" y2="${yRows+rowsH}" stroke="${GP_COL.status}" stroke-width="0.55"/><text x="${sx+1}" y="${yRows+4.4}" font-size="2.3" text-anchor="start" fill="${GP_COL.status}" style="paint-order:stroke;stroke:#fff;stroke-width:0.7">تاریخ وضعیت ${gpFaD(dayStr(D.sd))}</text>`}
+ /* نوارها */
+ const clipBar=(es,ef)=>{const a=Math.max(es,pg.tile.t0),b2=Math.min(ef,pg.tile.t1);if(b2<=a)return null;return{x0:X(b2),x1:X(a),contR:es<pg.tile.t0,contL:ef>pg.tile.t1}};
+ pg.chunk.forEach((r,i)=>{const y=rowY[i],cy=y+r.h/2;const col=r.crit?GP_COL.crit:GP_COL.norm,colL=r.crit?GP_COL.critL:GP_COL.normL;
+  if(r.r.d===0&&!r.summary){const cx=X(r.r.es);if(cx>=-2&&cx<=tlR+2){o+=`<path d="M${cx} ${cy-1.9} L${cx+1.9} ${cy} L${cx} ${cy+1.9} L${cx-1.9} ${cy} Z" fill="${col}"/>`;if(set.lbl){const lb=gpFaN(r.pc)+'٪';if(cx-3-gpMeasure(lb,2.47,false)>0)o+=`<text x="${cx-2.6}" y="${cy+0.9}" font-size="2.47" text-anchor="end" fill="${GP_COL.mut}">${lb}</text>`}}return}
+  const seg=clipBar(r.r.es,r.r.ef);if(!seg)return;const wdt=Math.max(0.7,seg.x1-seg.x0);
+  const fillEnd=r.r.es+(r.r.ef-r.r.es)*r.pc/100;const fseg=clipBar(r.r.es,Math.max(r.r.es,fillEnd));
+  if(r.summary){o+=`<rect x="${seg.x0}" y="${cy-0.9}" width="${wdt}" height="1.8" fill="${GP_COL.sumL}"/>`;if(fseg)o+=`<rect x="${fseg.x0}" y="${cy-1.3}" width="${Math.max(0.5,fseg.x1-fseg.x0)}" height="2.6" fill="${GP_COL.sum}"/>`;
+   if(!seg.contR)o+=`<path d="M${seg.x1} ${cy-1.3} L${seg.x1} ${cy+2.4} L${seg.x1-2.2} ${cy+0.4} Z" fill="${GP_COL.sum}"/>`;if(!seg.contL)o+=`<path d="M${seg.x0} ${cy-1.3} L${seg.x0} ${cy+2.4} L${seg.x0+2.2} ${cy+0.4} Z" fill="${GP_COL.sum}"/>`}
+  else{o+=`<rect x="${seg.x0}" y="${cy-1.5}" width="${wdt}" height="3" fill="${colL}"/>`;if(fseg)o+=`<rect x="${fseg.x0}" y="${cy-1.5}" width="${Math.max(0.5,fseg.x1-fseg.x0)}" height="3" fill="${col}"/>`;
+   if(set.lbl&&L.tileOfDay(Math.max(r.r.es,r.r.ef-1))===pg.t){const lb=gpFaN(r.pc)+'٪';const lw=gpMeasure(lb,2.47,false);
+    if(fseg&&(fseg.x1-fseg.x0)>=lw+2.4)o+=`<text x="${fseg.x0+1.2}" y="${cy+0.9}" font-size="2.47" text-anchor="start" fill="#fff">${lb}</text>`;
+    else if(seg.x0-lw-2.2>0.5)o+=`<text x="${seg.x0-1.4}" y="${cy+0.9}" font-size="2.47" text-anchor="end" fill="${GP_COL.mut}">${lb}</text>`;
+    else if(wdt>=lw+2.4)o+=`<text x="${seg.x0+1.2}" y="${cy+0.9}" font-size="2.47" text-anchor="start" fill="${GP_COL.mut}">${lb}</text>`}}
+  if(seg.contR)o+=`<path d="M${seg.x1} ${cy-1.3} l2 1.3 l-2 1.3 z" fill="${GP_COL.mut}"/>`;if(seg.contL)o+=`<path d="M${seg.x0} ${cy-1.3} l-2 1.3 l2 1.3 z" fill="${GP_COL.mut}"/>`;
+  if(set.base&&r.bb){const bs=clipBar(r.bb.es,r.bb.ef);if(bs)o+=`<rect x="${bs.x0}" y="${cy+1.9}" width="${Math.max(0.6,bs.x1-bs.x0)}" height="1.4" fill="${GP_COL.base}"/>`}});
+ /* روابط */
+ if(set.links){const inTile=x=>x>=-0.01&&x<=tlR+0.01;D.rows.forEach(r=>{if(r.hasK)return;(r.a.preds||[]).forEach(p=>{const P=D.rows.find(x=>x.code===p.ref);if(!P)return;const ty=LTYPES.includes(p.type)?p.type:'FS';const lag=pn(p.lag)||Number(p.lag)||0;
+  const px=(ty==='FS'||ty==='FF')?X(P.r.ef):X(P.r.es),sx=(ty==='FS'||ty==='SS')?X(r.r.es):X(r.r.ef);const crit=P.crit&&r.crit;const c=crit?GP_COL.crit:'#8a94a6';const mk=`url(#gpa${idx}${crit?'c':'n'})`;
+  const cP=L.chunkOf[P.code],cS=L.chunkOf[r.code];const y1=yOf[P.code],y2=yOf[r.code];
+  const lbl=(x,y,txt,anchor)=>`<text x="${x}" y="${y}" font-size="2.1" text-anchor="${anchor||'middle'}" fill="${c}">${esc(txt)}</text>`;
+  if(cP===pg.c&&cS===pg.c){if(y1==null||y2==null)return;
+   let xm;if(ty==='FS')xm=sx<=px-2.5?px-2.5:sx+2.5;else if(ty==='SS')xm=Math.max(px,sx)+2.5;else if(ty==='FF')xm=Math.min(px,sx)-2.5;else xm=Math.max(px,sx)+2.5;
+   const pIn=inTile(px),sIn=inTile(sx);
+   if(pIn&&sIn){o+=`<path d="M${px} ${y1} H${xm} V${y2} H${sx}" fill="none" stroke="${c}" stroke-width="0.32" marker-end="${mk}"/>`;if(ty!=='FS'||lag)o+=lbl(xm+0.8,(y1+y2)/2,ty+(lag?(lag>0?'+':'')+gpFaD(lag):''),'start')}
+   else if(pIn&&!sIn){const ex=sx<0?0.8:tlR-0.8;o+=`<path d="M${px} ${y1} H${xm} V${y2} H${ex}" fill="none" stroke="${c}" stroke-width="0.32" marker-end="${mk}"/>`+lbl(ex+(sx<0?0.8:-0.8),y2-1.2,'به '+r.code,sx<0?'start':'end')}
+   else if(!pIn&&sIn){const ex=px<0?0.8:tlR-0.8;o+=`<path d="M${ex} ${y1} H${xm} V${y2} H${sx}" fill="none" stroke="${c}" stroke-width="0.32" marker-end="${mk}"/>`+lbl(ex+(px<0?0.8:-0.8),y1-1.2,'از '+P.code,px<0?'start':'end')}}
+  else if(cP===pg.c&&y1!=null&&inTile(px)){o+=`<path d="M${px} ${y1} V${yRows+rowsH-0.8}" fill="none" stroke="${c}" stroke-width="0.32" stroke-dasharray="1.4 1" marker-end="${mk}"/>`+lbl(px+0.8,yRows+rowsH-2,'به '+r.code,'start')}
+  else if(cS===pg.c&&y2!=null&&inTile(sx)){o+=`<path d="M${sx} ${yRows+0.8} V${y2}" fill="none" stroke="${c}" stroke-width="0.32" stroke-dasharray="1.4 1" marker-end="${mk}"/>`+lbl(sx+0.8,yRows+3.4,'از '+P.code,'start')}})})}
+ /* پاصفحه */
+ const a0=pg.chunk.length?L.rows.indexOf(pg.chunk[0])+1:0,a1=a0+pg.chunk.length-1;
+ o+=`<line x1="0" x2="${pw}" y1="${yFoot}" y2="${yFoot}" stroke="${GP_COL.mut}" stroke-width="0.35"/>`;
+ o+=`<text x="${pw}" y="${yFoot+4.4}" font-size="${F.foot}" text-anchor="end" fill="${GP_COL.txt}">نمودار گانت — ${esc(proj.name||'')}</text>`;
+ o+=`<text x="${pw/2}" y="${yFoot+4.4}" font-size="${F.foot}" text-anchor="middle" fill="${GP_COL.txt}">صفحه ${gpFaD(idx+1)} از ${gpFaD(L.total)}${L.tiles>1?' · بخش افقی '+gpFaD(pg.t+1)+' از '+gpFaD(L.tiles):''} · ردیف‌های ${gpFaD(a0)} تا ${gpFaD(a1)} از ${gpFaD(L.rows.length)}</text>`;
+ o+=`<text x="0" y="${yFoot+4.4}" font-size="${F.foot}" text-anchor="start" fill="${GP_COL.mut}">تاریخ وضعیت: ${gpFaD(dayStr(D.sd))} · چاپ: ${gpFaD(dayStr(D.td))}</text>`;
+ const defs=`<defs><marker id="gpa${idx}n" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L8 4L0 8z" fill="#8a94a6"/></marker><marker id="gpa${idx}c" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L8 4L0 8z" fill="${GP_COL.crit}"/></marker></defs>`;
+ return`<svg viewBox="0 0 ${pw} ${ph}" width="${pw}mm" height="${ph}mm" style="display:block;direction:ltr;font-family:Vazirmatn,Tahoma,Arial,sans-serif">${defs}${o}</svg>`}
+function gpDocHtml(D,L,set){const land=set.orient==='landscape';const pages=L.pages.map((pg,i)=>`<div class="gp-page">${gpPageSvg(D,L,set,pg,i)}</div>`).join('');
+ return`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>نمودار گانت</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css"><style>@page{size:${set.paper} ${land?'landscape':'portrait'};margin:7.8mm}body{margin:0;background:#fff;font-family:Vazirmatn,Tahoma,Arial,sans-serif}.gp-page{width:${L.pw}mm;height:${L.ph}mm;overflow:hidden;page-break-after:always;break-after:page}.gp-page:last-child{page-break-after:auto;break-after:auto}</style></head><body>${pages}<scr`+`ipt>window.onload=function(){var go=function(){setTimeout(function(){window.print()},250)};if(document.fonts&&document.fonts.ready)document.fonts.ready.then(go);else go()}<\/scr`+`ipt></body></html>`}
+function gpVerify(D,set){return new Promise(res=>{let fix={};const attempt=n=>{const L=gpLayout(D,set,fix);let bad=[];
+  try{const fr=document.createElement('iframe');fr.style.cssText='position:absolute;left:-99999px;top:0;width:'+(L.pw*3.7795)+'px;height:100px;border:0';document.body.appendChild(fr);
+   const doc=fr.contentDocument;doc.open();doc.write(gpDocHtml(D,L,set).replace(/<scr[\s\S]*?<\/scr[^>]*>/g,''));doc.close();
+   const done=()=>{try{doc.querySelectorAll('.gp-nm').forEach(t=>{const code=t.getAttribute('data-code');const bb=t.getBBox();const r=L.rows.find(x=>x.code===code);if(!r)return;const avail=L.COLS[0][1]-3-r.dep*3-(r.hasK?3.5:0);if(bb.width>avail+0.6)bad.push(code)});
+    doc.querySelectorAll('.gp-page').forEach(p=>{if(p.scrollHeight>p.clientHeight+2)bad.push('__page')})}catch(e){}
+    fr.remove();if(!bad.length||n>=2){res({L,fix,bad})}else{bad.forEach(c=>{if(c==='__page')return;const f=fix[c]||{};if(!f.lines||f.lines<3)f.lines=3;else f.fs=2.47;fix[c]=f});attempt(n+1)}};
+   if(doc.fonts&&doc.fonts.ready)doc.fonts.ready.then(()=>setTimeout(done,30));else setTimeout(done,60)}catch(e){res({L,fix,bad})}};
+ attempt(0)})}
+function gpOpenPrint(html){let w=null;try{w=window.open('','_blank')}catch(e){}
+ if(w){try{w.document.open();w.document.write(html);w.document.close();return true}catch(e){}}
+ const pf=document.createElement('iframe');pf.style.cssText='position:absolute;left:-9999px;top:0;width:210mm;height:297mm;border:0';document.body.appendChild(pf);
+ try{const pd=pf.contentDocument;pd.open();pd.write(html);pd.close();setTimeout(()=>{try{pf.contentWindow.focus();pf.contentWindow.print()}catch(e){}},500);setTimeout(()=>{try{pf.remove()}catch(e){}},60000);return true}catch(e){try{pf.remove()}catch(x){}return false}}
+function ganttPrint(){if(!can('planning','print',{projectId:activeId}))return secDeny();const D=gpData();if(!D||!D.rows.length)return toast('فعالیتی برای چاپ وجود ندارد.',1);
+ let dlg=document.getElementById('gpDlg');if(dlg)dlg.remove();dlg=document.createElement('dialog');dlg.id='gpDlg';dlg.style.cssText='width:min(1100px,97vw)';document.body.appendChild(dlg);
+ const set=gpSet();const sel=(k,opts)=>`<select id="gp_${k}" style="max-width:170px">${opts.map(([v,l])=>`<option value="${v}" ${String(set[k])===String(v)?'selected':''}>${l}</option>`).join('')}</select>`;
+ dlg.innerHTML=`<h3>چاپ نمودار گانت</h3><div class="muted" style="margin-bottom:.5rem">خروجی متناسب با کاغذ صفحه‌بندی می‌شود: ستون‌های اطلاعاتی و سربرگ ماه‌ها در هر صفحه تکرار می‌شوند و ردیف‌ها بین صفحه‌ها می‌شکنند. برای خروجی درست، در پنجره چاپ «ذخیره به‌صورت PDF» کروم را انتخاب کنید و کاغذ و جهت را روی پیش‌فرض بگذارید.</div>
+ <div class="row" style="gap:.6rem;flex-wrap:wrap;align-items:center;margin-bottom:.5rem"><label style="margin:0">کاغذ:</label>${sel('paper',[['A4','A4'],['A3','A3']])}<label style="margin:0">جهت:</label>${sel('orient',[['landscape','افقی'],['portrait','عمودی']])}<label style="margin:0">مقیاس:</label>${sel('mode',[['fit','متناسب با صفحه'],['fixed','مقیاس ثابت']])}<span id="gpFitW"><label style="margin:0">عرض خط زمانی:</label>${sel('fitWide',[[0,'خودکار'],[1,'۱ صفحه'],[2,'۲ صفحه'],[3,'۳ صفحه'],[4,'۴ صفحه']])}</span><span id="gpFixW"><label style="margin:0">عرض هر ماه:</label>${sel('fixedMonth',[[20,'۲۰ میلی‌متر'],[30,'۳۰ میلی‌متر'],[45,'۴۵ میلی‌متر'],[60,'۶۰ میلی‌متر']])}</span>
+ <label style="margin:0"><input type="checkbox" id="gp_links" ${set.links?'checked':''}> روابط</label><label style="margin:0"><input type="checkbox" id="gp_base" ${set.base?'checked':''}> مبنا</label><label style="margin:0"><input type="checkbox" id="gp_lbl" ${set.lbl?'checked':''}> برچسب درصد</label></div>
+ <div id="gpSum" class="muted" style="margin-bottom:.5rem"></div>
+ <div id="gpPrev" style="overflow:auto;max-height:52vh;border:1px solid var(--border);border-radius:8px;background:#fff;padding:8px"></div>
+ <div class="row" style="gap:.5rem;justify-content:flex-end;margin-top:.6rem"><button class="btn" id="gpClose">بستن</button><button class="btn primary" id="gpGo">چاپ / PDF</button></div>`;
+ const read=()=>{set.paper=dlg.querySelector('#gp_paper').value;set.orient=dlg.querySelector('#gp_orient').value;set.mode=dlg.querySelector('#gp_mode').value;set.fitWide=Number(dlg.querySelector('#gp_fitWide').value);set.fixedMonth=Number(dlg.querySelector('#gp_fixedMonth').value);set.links=dlg.querySelector('#gp_links').checked?1:0;set.base=dlg.querySelector('#gp_base').checked?1:0;set.lbl=dlg.querySelector('#gp_lbl').checked?1:0;return set};
+ const draw=()=>{read();dlg.querySelector('#gpFitW').style.display=set.mode==='fit'?'':'none';dlg.querySelector('#gpFixW').style.display=set.mode==='fixed'?'':'none';
+  const L=gpLayout(D,set);const sug=set.mode==='fit'&&set.fitWide===0;
+  dlg.querySelector('#gpSum').innerHTML=`خروجی: <b>${gpFaD(L.total)} صفحه</b> (${gpFaD(L.tiles)} صفحه عرض × ${gpFaD(L.chunks.length)} بخش ردیف) · عرض هر ماه ≈ ${gpFaN(L.monthW)} میلی‌متر · ${gpFaD(L.rows.length)} ردیف${sug?' · عرض خودکار بر اساس خوانایی انتخاب شد':''}${L.monthW<12?' · <span style="color:var(--danger)">ماه‌ها باریک‌اند؛ عرض بیشتر یا A3 خواناتر است</span>':''}`;
+  dlg.querySelector('#gpPrev').innerHTML=L.pages.map((pg,i)=>`<div style="margin-bottom:10px"><div class="muted" style="margin-bottom:2px">صفحه ${gpFaD(i+1)} از ${gpFaD(L.total)}</div><div style="border:1px solid #ccc">${gpPageSvg(D,L,set,pg,i).replace(/width="[\d.]+mm" height="[\d.]+mm"/,'width="100%"')}</div></div>`).join('')};
+ dlg.querySelectorAll('select,input[type=checkbox]').forEach(el=>el.addEventListener('change',draw));
+ dlg.querySelector('#gpClose').onclick=()=>dlg.close();
+ dlg.addEventListener('close',()=>dlg.remove());
+ dlg.querySelector('#gpGo').onclick=async()=>{read();gpSaveSet({...set});const btn=dlg.querySelector('#gpGo');btn.disabled=true;btn.textContent='در حال آماده‌سازی…';
+  const {L}=await gpVerify(D,set);const ok=gpOpenPrint(gpDocHtml(D,L,set));try{secLog('print','gantt','')}catch(e){}
+  btn.disabled=false;btn.textContent='چاپ / PDF';if(!ok)toast('پنجره چاپ باز نشد؛ مسدودکننده پنجره بازشو را بررسی کنید.',1);else dlg.close()};
+ draw();try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}}
+/* چاپ منحنی S با همان قاب صفحه‌بندی */
+function scurvePrint(){const S=sCurve();if(!S)return toast('برنامه‌ای برای نمودار S نیست');const E=evm(),C=S.C,GS=gpSet(),P=GP_PAPERS[GS.paper],land=GS.orient==='landscape';
+  const pageW=land?P[0]:P[1],pageH=land?P[1]:P[0],marg=9,innerW=pageW-2*marg,innerH=pageH-2*marg;
+  const tN=todayN(),eMax=Math.max(S.e,E&&E.fc?E.fc:0);
+  const W=Math.round(innerW*3.78),H=Math.round((land?innerH*0.55:innerH*0.42)*3.78),L=64,Rm=18,Tm=30,Bm=54;
+  const x=t=>L+(t-S.s)/((eMax-S.s)||1)*(W-L-Rm),y=p=>H-Bm-(p/100)*(H-Bm-Tm);
+  const line=(pts,k,col,dash,w2)=>`<polyline fill="none" stroke="${col}" stroke-width="${w2||2.2}" ${dash?'stroke-dasharray="7 4"':''} points="${pts.filter(p=>p[k]!=null).map(p=>x(p.t).toFixed(1)+','+y(p[k]).toFixed(1)).join(' ')}"/>`;
+  let svg=`<svg width="${innerW}mm" height="${(H/3.78).toFixed(1)}mm" viewBox="0 0 ${W} ${H}" style="direction:ltr;font-family:Vazirmatn,Tahoma,sans-serif">`;
+  [0,25,50,75,100].forEach(v=>{svg+=`<line x1="${L}" x2="${W-Rm}" y1="${y(v)}" y2="${y(v)}" stroke="#c9d2dc"/><text x="${L-8}" y="${y(v)+4}" font-size="12" text-anchor="end" fill="#445">${fa(v)}</text>`});
+  for(let k=0;k<=6;k++){const t=Math.round(S.s+(eMax-S.s)*k/6);svg+=`<line x1="${x(t)}" x2="${x(t)}" y1="${Tm}" y2="${H-Bm}" stroke="#e3e9f0"/><text x="${x(t)}" y="${H-Bm+20}" font-size="11.5" text-anchor="${k===6?'end':k===0?'start':'middle'}" fill="#445">${dayStr(t)}</text>`}
+  svg+=`<text x="${(L+W-Rm)/2}" y="${H-8}" font-size="12.5" text-anchor="middle" fill="#223">تاریخ</text><text x="18" y="${(Tm+H-Bm)/2}" font-size="12.5" text-anchor="middle" fill="#223" transform="rotate(-90 18 ${(Tm+H-Bm)/2})">درصد پیشرفت تجمعی</text>`;
+  if(S.b)svg+=line(S.pts,'b','#7a8794',1,1.8);
+  svg+=line(S.pts,'p','#2563eb',0,2.4);
+  if(S.prog.length)svg+=`<polyline fill="none" stroke="#c81e1e" stroke-width="2.4" points="${S.prog.map(p=>x(p.t).toFixed(1)+','+y(p.ph).toFixed(1)).join(' ')}"/>${S.prog.map(p=>`<circle cx="${x(p.t)}" cy="${y(p.ph)}" r="3" fill="#c81e1e"/>`).join('')}`;
+  if(E&&E.fc&&E.fc>tN){const ey=Math.min(100,E.earnPct*100);svg+=`<line x1="${x(tN)}" y1="${y(ey)}" x2="${x(E.fc)}" y2="${y(100)}" stroke="#14532d" stroke-width="2.2" stroke-dasharray="8 4"/><circle cx="${x(E.fc)}" cy="${y(100)}" r="3.5" fill="#14532d"/><text x="${x(E.fc)-4}" y="${y(100)-8}" font-size="12" text-anchor="end" fill="#14532d">پیش‌بینی تکمیل: ${dayStr(E.fc)}</text>`}
+  svg+=`<line x1="${x(tN)}" x2="${x(tN)}" y1="${Tm}" y2="${H-Bm}" stroke="#111" stroke-width="1.6"/><text x="${x(tN)+5}" y="${Tm+12}" font-size="12" fill="#111">تاریخ وضعیت</text>`;
+  if(E){const ey=Math.min(100,E.earnPct*100),py=E.planPct;svg+=`<circle cx="${x(tN)}" cy="${y(ey)}" r="4" fill="#c81e1e"/><text x="${x(tN)+8}" y="${y(ey)+4}" font-size="12.5" fill="#c81e1e" font-weight="bold">واقعی ${gpFaN(ey)}٪</text><circle cx="${x(tN)}" cy="${y(py)}" r="4" fill="#2563eb"/><text x="${x(tN)-8}" y="${y(py)-8}" font-size="12.5" text-anchor="end" fill="#2563eb" font-weight="bold">برنامه‌ای ${gpFaN(py)}٪</text>`}
+  svg+='</svg>';
+  const leg=`<div style="display:flex;gap:5mm;flex-wrap:wrap;font-size:9.5pt;margin:1.5mm 0"><span><span style="display:inline-block;width:6mm;height:1.2mm;background:#2563eb;vertical-align:middle"></span> برنامه‌ای</span><span><span style="display:inline-block;width:6mm;height:1.2mm;background:#c81e1e;vertical-align:middle"></span> واقعی</span>${S.b?'<span><span style="display:inline-block;width:6mm;height:1.2mm;background:#7a8794;vertical-align:middle"></span> مبنا</span>':''}<span><span style="display:inline-block;width:6mm;height:1.2mm;background:#14532d;vertical-align:middle"></span> پیش‌بینی</span><span><span style="display:inline-block;width:.5mm;height:3.5mm;background:#111;vertical-align:middle"></span> تاریخ وضعیت</span></div>`;
+  const kpi=(l,v,u,col)=>`<div class="gp-kpi"><small>${l}</small><b style="color:${col||'#111'};font-size:${String(v).length>11?'10pt':'14pt'}">${v}</b>${u?`<span class="u"> ${u}</span>`:''}</div>`;
+  const idxCol=v=>v==null?'#111':v<1?'#c81e1e':'#14532d';
+  const kpis=E?`<div class="gp-kpis">${kpi('پیشرفت برنامه‌ای',gpFaN(E.planPct),'٪','#2563eb')}${kpi('پیشرفت واقعی',gpFaN(Math.min(100,E.earnPct*100)),'٪','#c81e1e')}${kpi('شاخص زمان‌بندی SPI',E.SPI==null?'—':gpFaN3(E.SPI),'',idxCol(E.SPI))}${kpi('شاخص هزینه CPI',E.CPI==null?'—':gpFaN3(E.CPI),'',idxCol(E.CPI))}${kpi('انحراف زمان‌بندی SV',E.SV<0?'−'+faR(Math.abs(Math.round(E.SV))):faR(Math.round(E.SV)),'ریال',E.SV<0?'#c81e1e':'#14532d')}${kpi('انحراف هزینه CV',E.CV<0?'−'+faR(Math.abs(Math.round(E.CV))):faR(Math.round(E.CV)),'ریال',E.CV<0?'#c81e1e':'#14532d')}</div>`:'';
+  const rows=E?gpPtab([[1,'پیشرفت برنامه‌ای تا تاریخ وضعیت',gpFaN(E.planPct)+'٪'],[2,'پیشرفت واقعی تا تاریخ وضعیت',gpFaN(Math.min(100,E.earnPct*100))+'٪'],[3,'شاخص زمان‌بندی (SPI)',E.SPI==null?'—':gpFaN3(E.SPI)],[4,'شاخص هزینه (CPI)',E.CPI==null?'—':gpFaN3(E.CPI)],[5,'ارزش برنامه‌ای (PV)',faR(Math.round(E.PV))+' ریال'],[6,'ارزش کسب‌شده (EV)',faR(Math.round(E.EV))+' ریال'],[7,'هزینه واقعی (AC)',faR(Math.round(E.AC))+' ریال'],[8,'انحراف زمان‌بندی (SV)',(E.SV<0?'−':'')+faR(Math.abs(Math.round(E.SV)))+' ریال'],[9,'انحراف هزینه (CV)',(E.CV<0?'−':'')+faR(Math.abs(Math.round(E.CV)))+' ریال'],[10,'بودجه کل (BAC)',faR(Math.round(E.BAC))+' ریال'],[11,'برآورد هزینه نهایی (EAC)',E.EAC==null?'—':faR(Math.round(E.EAC))+' ریال'],[12,'پایان برنامه‌ای',dayStr(C.end)],[13,'پیش‌بینی تکمیل',E.fc?dayStr(E.fc):'—']],[[1,'شاخص',r=>esc(r[1])],[2,'مقدار',r=>r[2]]]):'';
+  const head=gpHeadHtml('نمودار S و شاخص‌های ارزش کسب‌شده','');
+  const proj=(current()||{}).name||'';
+  const foot=n=>`<div class="gp-foot"><span>نمودار S — ${esc(proj)}</span><span>صفحه ${fa(n)} از ${fa(2)}</span><span>تاریخ وضعیت: ${dayStr(stDateN())} | چاپ: ${dayStr(todayN())}</span></div>`;
+  const pagesHtml=`<div class="gp-page" style="width:${innerW}mm;height:${innerH-1}mm"><div class="gp-content">${head}${kpis}${svg}${leg}</div>${foot(1)}</div><div class="gp-page" style="width:${innerW}mm;height:${innerH-1}mm"><div class="gp-content"><h4>جدول شاخص‌های ارزش کسب‌شده</h4><div class="gp-compact">${rows}</div>${gpSigHtml()}</div>${foot(2)}</div>`;
+  const doc=`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>نمودار S</title><link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet"><style>@page{size:${GS.paper} ${GS.orient};margin:${marg}mm}body{margin:0}</style>${gpFlowCss()}</head><body>${pagesHtml}</body></html>`;
+  gpOpenPrint(doc,'نمودار S')}
+/* ===== ADDITION 125 (SV112): چارچوب فرم رسمی چاپ‌های کنترل پروژه ===== */
+const gpPtab=(arr,cols)=>'<table><thead><tr><th>ردیف</th>'+cols.map(c=>'<th>'+c[1]+'</th>').join('')+'</tr></thead><tbody>'+(arr.length?arr.map((r,i)=>'<tr><td>'+(i+1)+'</td>'+cols.map(c=>'<td'+(c[3]?' class="n"':'')+'>'+(c[2]?c[2](r):esc(r[c[0]]??''))+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+(cols.length+1)+'">موردی ثبت نشده است.</td></tr>')+'</tbody></table>';
+function gpParties(){const pj=current()||{},ct=(typeof curContract==='function'&&curContract())||(typeof contractsOf==='function'?(contractsOf(activeId)||[])[0]:null)||{};
+  return{proj:pj.name||'',no:ct.contractNo||pj.contractNo||'',emp:ct.employer||pj.employer||'',con:ct.contractor||pj.contractor||'',cons:ct.consultant||pj.consultant||''}}
+function gpHeadHtml(title,sub){const P=gpParties(),C=PCX(),b=baseOf(activeId);
+  const cell=(l,v)=>v?`<div class="gp-hc"><small>${l}</small><b>${esc(v)}</b></div>`:'';
+  return `<div class="gp-head"><div class="gp-ht">${esc(title)}</div>${sub?`<div class="gp-hs">${esc(sub)}</div>`:''}<div class="gp-hgrid">${cell('پروژه',P.proj)}${cell('شماره قرارداد',P.no)}${cell('کارفرما',P.emp)}${cell('پیمانکار',P.con)}${cell('مشاور',P.cons)}${cell('تاریخ وضعیت',dayStr(stDateN()))}${cell('برنامه مبنا',b?b.name:'ثبت نشده')}${cell('تاریخ چاپ',dayStr(todayN()))}</div></div>`}
+function gpSigHtml(){const P=gpParties();const col=(role,name)=>`<div class="gp-sig"><b>${role}</b><div>${esc(name||'')}</div><div class="gp-sigln">مهر و امضا</div></div>`;
+  return `<div class="gp-sigwrap">${col('تهیه‌کننده','کنترل پروژه')}${col('بررسی‌کننده',P.cons||'مشاور')}${col('تصویب‌کننده',P.emp||'کارفرما')}</div>`}
+function gpVar(v){if(v==null)return '—';const t=v>0?'var(--red,#c81e1e)':v<0?'var(--green,#14532d)':'inherit';const sgn=v>0?'+':v<0?'−':'';return `<span style="color:${t};font-weight:700">${sgn}${fa(Math.abs(v))}</span>`}
+function gpFlowCss(){return `<style>
+.gp-page{position:relative;box-sizing:border-box;overflow:hidden;page-break-after:always;font-family:'B Nazanin',Vazirmatn,Tahoma,sans-serif;color:#111}.gp-page:last-child{page-break-after:auto}.gp-foot{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;border-top:.3mm solid #111;padding-top:1.2mm;font-size:8.5pt;color:#333}.gp-compact table{font-size:8.5pt}.gp-compact td,.gp-compact th{padding:.55mm 1.2mm}
+.gp-content{flex:1 1 auto}
+.gp-head{border:1.5px solid #111;border-radius:3mm;padding:3.5mm 4mm;margin-bottom:4mm}
+.gp-ht{font-family:'B Titr','B Nazanin',Vazirmatn,Tahoma,sans-serif;font-size:15pt;font-weight:800;text-align:center}
+.gp-hs{text-align:center;color:#444;font-size:9.5pt;margin-top:1mm}
+.gp-hgrid{display:flex;flex-wrap:wrap;gap:2mm 8mm;margin-top:2.5mm;border-top:.4mm solid #111;padding-top:2.5mm}
+.gp-hc small{color:#555;font-size:8pt}.gp-hc b{font-size:10.5pt;margin-inline-start:2mm}
+.gp-page h4{font-family:'B Titr','B Nazanin',Vazirmatn,Tahoma,sans-serif;font-size:11.5pt;margin:3mm 0 1.5mm}
+.gp-page table{width:100%;border-collapse:collapse;font-size:9.5pt;table-layout:fixed}
+.gp-page th,.gp-page td{border:.25mm solid #9aa3ad;padding:1mm 1.6mm;text-align:right;vertical-align:top}
+.gp-page th{background:#dde5ee;font-weight:800}
+.gp-page tbody tr:nth-child(even) td{background:#f3f6fa}
+.gp-page tr.tot td{background:#e7edf5;font-weight:800;border-top:.7mm double #111}
+.gp-page .stats{display:flex;flex-wrap:wrap;gap:2.5mm;margin:2mm 0}
+.gp-page .stat{border:.3mm solid #9aa3ad;border-radius:2mm;padding:1.6mm 3mm;min-width:30mm}
+.gp-page .stat small{display:block;color:#555;font-size:8pt}.gp-page .stat b{font-size:12pt}
+.gp-sigwrap{position:absolute;left:0;right:0;bottom:9mm;display:flex;gap:6mm}
+.gp-sig{flex:1;border:.3mm solid #111;border-radius:2mm;padding:2mm 3mm;min-height:19mm;text-align:center}
+.gp-sig b{font-family:'B Titr','B Nazanin',Vazirmatn,Tahoma,sans-serif;font-size:10pt}
+.gp-sig div{font-size:9pt;margin-top:1mm}.gp-sigln{margin-top:5mm;color:#444}
+.gp-kpis{display:flex;flex-wrap:wrap;gap:3mm;margin:2mm 0}
+.gp-kpi{flex:1;min-width:32mm;border:.35mm solid #9aa3ad;border-radius:2.5mm;padding:2.5mm 3mm;text-align:center}
+.gp-kpi small{display:block;color:#555;font-size:8.5pt}.gp-kpi b{font-size:14pt}.gp-kpi .u{font-size:8.5pt;color:#555}
+</style>`}
+/* چاپ جریانی فرم رسمی: سربرگ صفحه‌ی ۱، سرستون تکراری، پاصفحه، مهر پایانی */
+function gpFlowPrint(title,sub,blocks,opts){const ifr=document.createElement('iframe');ifr.style.cssText='position:absolute;visibility:hidden;width:0;height:0;border:0';document.body.appendChild(ifr);
+  const md=ifr.contentDocument;md.open();md.write(`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">${gpFlowCss()}</head><body></body></html>`);md.close();
+  const go=()=>{try{gpFlowBuild(title,sub,blocks,opts,md)}finally{ifr.remove()}};
+  if(md.fonts&&md.fonts.ready){Promise.race([md.fonts.ready,new Promise(r=>setTimeout(r,1800))]).then(go)}else go()}
+function gpFlowBuild(title,sub,blocks,opts,mdoc){opts=opts||{};const S=gpSet(),P=GP_PAPERS[S.paper],land=S.orient==='landscape';
+  const pageW=land?P[0]:P[1],pageH=land?P[1]:P[0],marg=9,innerW=pageW-2*marg,innerH=pageH-2*marg;
+  const headHtml=gpHeadHtml(title,sub);
+  const footH=10,sigH=opts.sig?27:0;
+  const measure=(html,w)=>{const d=mdoc.createElement('div');d.className='gp-page';d.style.cssText=`position:absolute;visibility:hidden;width:${w}mm;font-family:'B Nazanin',Vazirmatn,Tahoma,sans-serif;font-size:9.5pt`;d.innerHTML=html;mdoc.body.appendChild(d);const px=d.offsetHeight;mdoc.body.removeChild(d);return px*25.4/96};
+  const measureTable=(thead,rows,w)=>{const d=mdoc.createElement('div');d.className='gp-page';d.style.cssText=`position:absolute;visibility:hidden;width:${w}mm`;mdoc.body.appendChild(d);
+    d.innerHTML=`<table style="table-layout:auto"><thead>${thead}</thead><tbody>${rows.join('')}</tbody></table>`;
+    let th=d.querySelector('thead');const ths=th?[...th.querySelectorAll('th')]:[];const colWs=ths.map(c=>Math.round(c.offsetWidth*25.4/96*10)/10);
+    const colg=colWs.length?`<colgroup>${colWs.map(x=>`<col style="width:${x}mm">`).join('')}</colgroup>`:'';
+    d.innerHTML=`<table>${colg}<thead>${thead}</thead><tbody>${rows.join('')}</tbody></table>`;
+    th=d.querySelector('thead');const trs=d.querySelectorAll('tbody tr');const r={theadH:th?th.offsetHeight*25.4/96:0,rowHs:[...trs].map(tr=>tr.offsetHeight*25.4/96),colWs};mdoc.body.removeChild(d);return r};
+  const headH=measure(headHtml,innerW);
+  const pages=[];let cur=[],used=headH,theadHtml='',tblOpen=false,curPost='';
+  const budget=pi=>innerH-footH-2;
+  const newPage=()=>{if(tblOpen){cur.push('</tbody></table>'+curPost);tblOpen=false}pages.push({items:cur,used});cur=[];used=0};
+  const pushItem=(html,h)=>{cur.push(html);used+=h};
+  const fixSvg=h=>h.replace(/<svg viewBox="0 0 (\d+) (\d+)" style="width:100%;[^"]*"/g,(m,vw,vh)=>`<svg viewBox="0 0 ${vw} ${vh}" width="${innerW}mm" height="${(innerW*vh/vw).toFixed(1)}mm" style="direction:ltr"`).replace(/<input[^>]*>/g,'').replace(/<button[\s\S]*?<\/button>/g,'').replace(/<select[\s\S]*?<\/select>/g,'').replace(/<textarea[\s\S]*?<\/textarea>/g,'');
+  const nb=[];let pendPre='';blocks.forEach(b=>{if(typeof b==='string'){b=fixSvg(b);if(b.includes('<table')){const tb=gpTableBlocks(b);const pre=pendPre+b.slice(0,b.indexOf('<table'));const post=b.slice(b.indexOf('</table>')+8);pendPre='';tb.forEach((x,i)=>{if(i===0){if(pre.trim())x.pre=pre;if(post.trim())x.post=post}nb.push(x)})}else if(/^\s*<h4[\s>]/.test(b)&&!b.includes('<table')){pendPre+=b}else{nb.push({html:pendPre+b});pendPre=''}}else{if(b.html)b.html=fixSvg(b.html);nb.push(b)}});
+  if(pendPre)nb.push({html:pendPre});
+  nb.forEach(bk=>{
+    if(bk.thead){theadHtml=bk.thead}
+    if(bk.rows){const MT=measureTable(theadHtml,bk.rows,innerW);const theadH=MT.theadH;const colg=MT.colWs&&MT.colWs.length?`<colgroup>${MT.colWs.map(w=>`<col style="width:${w}mm">`).join('')}</colgroup>`:'';
+      const preH=bk.pre?measure(bk.pre+'</div>',innerW):0;let started=false;
+      bk.rows.forEach((rh,ri)=>{const rhH=MT.rowHs[ri]||6;
+        const extra=started?0:theadH+preH;
+        if(used+extra+rhH>budget(pages.length)&&cur.length){newPage();started=false}
+        if(!started){if(bk.pre)pushItem(bk.pre,preH);pushItem(`<table>${colg}<thead>${theadHtml}</thead><tbody>`,theadH);started=true;tblOpen=true;curPost=bk.post||''}
+        pushItem(rh,rhH)});
+      if(started){pushItem('</tbody></table>'+(bk.post||''),0);tblOpen=false;curPost=''}return}
+    if(bk.keepNext){const h=measure(bk.html,innerW);if(used+h>budget(pages.length)&&cur.length)newPage();pushItem(bk.html,h);return}
+    const h=measure(bk.html,innerW);
+    if(h>budget(pages.length)){ /* بلوک بلند: تقسیم خط‌به‌خط در صورت امکان */
+      const lines=bk.html.split(/(?=<div)/);let acc='';
+      lines.forEach(L=>{const lh=measure(acc+L,innerW);if(used+lh>budget(pages.length)&&acc){pushItem(acc,measure(acc,innerW));newPage();acc=L}else acc+=L});
+      if(acc)pushItem(acc,measure(acc,innerW));return}
+    if(used+h>budget(pages.length)&&cur.length)newPage();
+    pushItem(bk.html,h)});
+  if(cur.length||!pages.length)pages.push({items:cur,used});
+  /* کروم با SVG در آخرین صفحه شکست‌های قبلی را از دست می‌دهد؛ نمودار و مهر به صفحه پایانی جدا می‌روند */
+  if(opts.sig){const lp=pages[pages.length-1];const svgIdx=lp.items.map((it,i)=>it.includes('<svg')?i:-1).filter(i=>i>=0);
+    if(svgIdx.length){const moved=[];const first=svgIdx[0];const from=(first>0&&/<h4/.test(lp.items[first-1]))?first-1:first;
+      for(let i=lp.items.length-1;i>=from;i--)moved.unshift(lp.items.splice(i,1)[0]);
+      pages.push({items:moved,used:0})}}
+  if(pages.length>1){const vis=pg=>{const h=pg.items.join('');return h.replace(/<[^>]*>/g,'').trim().length>0||h.includes('<svg')};for(let i=pages.length-1;i>0;i--){if(!vis(pages[i]))pages.splice(i,1)}}
+  if(opts.sig){const last=pages[pages.length-1];if(last.used+sigH>budget(pages.length-1))pages.push({items:[],used:0})}
+  const N=pages.length,proj=(current()||{}).name||'';
+  const pagesHtml=pages.map((pg,i)=>{const foot=`<div class="gp-foot"><span>${esc(title)} — ${esc(proj)}</span><span>صفحه ${fa(i+1)} از ${fa(N)}</span><span>تاریخ وضعیت: ${dayStr(stDateN())} | چاپ: ${dayStr(todayN())}</span></div>`;
+    const sig=(opts.sig&&i===N-1)?gpSigHtml():'';
+    const cont=`<div class="gp-content">${i===0?headHtml:''}${pg.items.join('')}${sig}</div>`;
+    return `<div class="gp-page" style="width:${innerW}mm;height:${innerH-1}mm">${cont}${foot}</div>`}).join('');
+  const doc=`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>${esc(title)}</title><link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet"><style>@page{size:${S.paper} ${S.orient};margin:${marg}mm}body{margin:0}</style>${gpFlowCss()}</head><body>${pagesHtml}</body></html>`;
+  return gpOpenPrint(doc,title)}
+/* تبدیل جدول ptab به بلوک‌های جریانی با سرستون تکراری */
+function gpTableBlocks(tableHtml){const m=tableHtml.match(/<thead>([\s\S]*?)<\/thead>/),b=tableHtml.match(/<tbody>([\s\S]*?)<\/tbody>/);
+  if(!m||!b)return[{html:tableHtml}];
+  const rows=b[1].match(/<tr[\s\S]*?<\/tr>/g)||[];
+  return[{thead:m[1],rows}]}
+/* تحلیل تأخیر — فرم رسمی */
+function delayPrint(){const C=PCX(),b=baseOf(activeId),t=todayN();
+  const rows=C.acts.filter(a=>C.res[a.code]&&!C.res[a.code].summary).map(a=>{const r=C.res[a.code],pf=r.d>0?r.ef-1:r.ef,af=dayNum(a.aFinish),bf=b&&b.data[a.code]?b.data[a.code].ef:null;let late=0,st='طبق برنامه';
+    if(af!=null){late=Math.max(0,af-pf);st=late?'پایان با تأخیر':'پایان در موعد'}else if(pn(a.pct)<100&&t>pf){late=t-pf;st='در حال تأخیر'}
+    const vb=bf!=null?r.ef-bf:null;return{a,r,pf,late,st,vb}});
+  const late=rows.filter(x=>x.late>0);
+  const stats=`<div class="stats"><div class="stat"><small>فعالیت دارای تأخیر</small><b>${faR(late.length)}</b></div><div class="stat"><small>بحرانی با تأخیر</small><b>${faR(late.filter(x=>x.r.crit).length)}</b></div><div class="stat"><small>بیشترین تأخیر (روز)</small><b>${fa(Math.max(0,...late.map(x=>x.late)))}</b></div><div class="stat"><small>انحراف پایان پروژه از مبنا (روز)</small><b>${b?gpVar(C.end-b.end):'—'}</b></div></div>`;
+  const tbl=gpPtab(rows,[['c','کد',x=>esc(x.a.code)],['n','فعالیت',x=>esc(x.a.name)],['f','پایان برنامه‌ای',x=>dayStr(x.pf)],['af','پایان واقعی',x=>esc(x.a.aFinish||'')],['p','پیشرفت٪',x=>gpFaN(pn(x.a.pct))],['l','تأخیر (روز)',x=>x.late?`<span style="color:#c81e1e;font-weight:700">${fa(x.late)}</span>`:fa(0)],['s','وضعیت',x=>x.st],['v','انحراف از مبنا (روز)',x=>gpVar(x.vb)],['k','بحرانی',x=>x.r.crit?'بله':'']]);
+  gpFlowPrint('تحلیل تأخیر فعالیت‌ها','',[{html:stats}].concat(gpTableBlocks(tbl)),{sig:true})}
+/* گزارش مبنا و انحراف — فرم رسمی */
+function baselinePrint(){const C=PCX(),b=baseOf(activeId);if(!b)return toast('ابتدا برنامه مبنا را ثبت کنید');
+  const rows=C.acts.filter(a=>C.res[a.code]&&!C.res[a.code].summary&&b.data[a.code]).map(a=>{const r=C.res[a.code],bd=b.data[a.code];const vs=r.es-bd.es,vf=r.ef-bd.ef;const st=vf>0?'عقب از برنامه':vf<0?'جلو از برنامه':'طبق برنامه';return{a,r,bd,vs,vf,st}});
+  const behind=rows.filter(x=>x.vf>0).length,ahead=rows.filter(x=>x.vf<0).length;
+  const stats=`<div class="stats"><div class="stat"><small>برنامه مبنا</small><b>${esc(b.name)}</b></div><div class="stat"><small>عقب از برنامه</small><b>${faR(behind)}</b></div><div class="stat"><small>جلو از برنامه</small><b>${faR(ahead)}</b></div><div class="stat"><small>انحراف پایان پروژه (روز)</small><b>${gpVar(C.end-b.end)}</b></div></div>`;
+  const tbl=gpPtab(rows,[['c','کد',x=>esc(x.a.code)],['n','فعالیت',x=>esc(x.a.name)],['bs','شروع مبنا',x=>dayStr(x.bd.es)],['bf','پایان مبنا',x=>dayStr(x.bd.ef)],['cs','شروع جاری',x=>dayStr(x.r.es)],['cf','پایان جاری',x=>dayStr(x.r.ef)],['vs','انحراف شروع (روز)',x=>gpVar(x.vs)],['vf','انحراف پایان (روز)',x=>gpVar(x.vf)],['p','پیشرفت٪',x=>gpFaN(pn(x.a.pct))],['s','وضعیت',x=>x.st],['k','بحرانی',x=>x.r.crit?'بله':'']]);
+  gpFlowPrint('گزارش مبنا و انحراف','مبنا: '+b.name,[{html:stats}].concat(gpTableBlocks(tbl)),{sig:true})}
+function repPrint(){if(!can('planning','print',{projectId:activeId}))return secDeny();const host=$('rptHost');if(!host)return;const a=current()||{};const blocks=[...host.children].map(el=>el.outerHTML);gpFlowPrint('گزارش مدیریتی کنترل پروژه','',blocks,{sig:true})}
+function gpStatsCss(){return '<style>.stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.stat{border:1px solid #555;border-radius:6px;padding:6px 10px;min-width:110px}.stat small{display:block;color:#333;font-size:11px}.stat b{font-size:15px}.stat.strong{background:#dfe6f3}h4{break-after:avoid}.tablewrap{overflow:visible}</style>'}
+window.__gp={layout:gpLayout,data:gpData,wrap:gpWrap,measure:gpMeasure,pageSvg:gpPageSvg,doc:gpDocHtml,set:gpSet,saveSet:gpSaveSet};
 /* فرم فعالیت: انتخاب پیش‌نیاز از فهرست فعالیت‌ها و نام روشن نوع رابطه */
 const RT={FS:'FS — پایان به شروع',SS:'SS — شروع به شروع',FF:'FF — پایان به پایان',SF:'SF — شروع به پایان'};
 (()=>{const m=MODS.act,base=m.spec,val=m.validate;
