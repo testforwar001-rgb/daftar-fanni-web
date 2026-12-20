@@ -18708,7 +18708,8 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
     else if (e.key === 'Escape') hide();
   }, true);
   document.addEventListener('focusout', function () { setTimeout(hide, 150); });
-  window.addEventListener('scroll', hide, true);
+  /* ADDITION 117 (SV106): اسکرول داخلی خود خانه کد (جابه‌جایی متن هنگام تایپ) لیست را نبندد؛ اسکرول صفحه همچنان می‌بندد چون لیست با موقعیت ثابت است. */
+  window.addEventListener('scroll', function (e) { if (e.target !== tgt) hide(); }, true);
 })();
 </script>
 
@@ -19100,7 +19101,10 @@ var ac=null,acIdx=-1,acIn=null,acItems=[];
 function recents(){return jg('df_rc',[])}
 function addRecent(code){if(!code||!window.SV12||!SV12.codeInfo(code))return;var r=recents().filter(function(x){return x!==code});r.unshift(code);lss('df_rc',JSON.stringify(r.slice(0,12)))}
 function acClose(){if(ac){ac.remove();ac=null}acIdx=-1;acItems=[]}
+/* ADDITION 117 (SV106 — مریم ۱۴۰۵/۰۹/۲۹: «2 لیست کرکره‌ای باز می‌شه»): خانه‌های کد جدول ریز متره صورت وضعیت (onchange با SV12.rCode) پیشنهادشان را از df-fix58 می‌گیرند؛ این لایه روی همان خانه‌ها لیست دوم باز می‌کرد و دو لیست هم‌زمان دیده می‌شد. روی آن خانه‌ها این لایه بسته می‌ماند تا فقط یک لیست باز شود؛ جدول‌های متره و آنالیز مثل قبل از همین لایه پیشنهاد می‌گیرند. */
+function sv58Own(t){return !!(t&&t.getAttribute&&t.getAttribute('onchange')&&t.getAttribute('onchange').indexOf('SV12.rCode')>=0)}
 function acShow(inp){
+  if(sv58Own(inp)){acClose();return}
   var q=inp.value.trim(),res=[],hd='';
   if(!window.SV12||!SV12.codeSearch)return;
   if(q){res=SV12.codeSearch(q,8)}else{hd='اخیراً استفاده‌شده';res=recents().map(function(c){return SV12.codeInfo(c)}).filter(Boolean).slice(0,8)}
@@ -19111,8 +19115,8 @@ function acShow(inp){
   $$('div[data-i]',ac).forEach(function(d){d.onmousedown=function(ev){ev.preventDefault();acPick(+d.dataset.i)}});
 }
 function acPick(i){var r=acItems[i];if(!r||!acIn)return;var inp=acIn;inp.value=r.code;addRecent(r.code);acClose();inp.dispatchEvent(new Event('change',{bubbles:true}))}
-document.addEventListener('input',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('code-in')&&t.closest('table.mb-grid'))acShow(t)});
-document.addEventListener('focusin',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('code-in')&&t.closest('table.mb-grid')&&!t.value&&!window.__dfRange)acShow(t)});
+document.addEventListener('input',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('code-in')&&t.closest('table.mb-grid')){if(sv58Own(t))acClose();else acShow(t)}});
+document.addEventListener('focusin',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('code-in')&&t.closest('table.mb-grid')&&!t.value&&!window.__dfRange){if(sv58Own(t))acClose();else acShow(t)}});
 document.addEventListener('focusout',function(e){if(e.target&&e.target.classList&&e.target.classList.contains('code-in'))setTimeout(acClose,120)});
 document.addEventListener('change',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('code-in')&&t.value)addRecent(t.value.trim())},true);
 document.addEventListener('keydown',function(e){if(!ac||!acItems.length)return;var k=e.key;
