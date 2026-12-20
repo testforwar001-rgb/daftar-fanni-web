@@ -2051,7 +2051,7 @@ function earnedPct(C){const L=C.leaves||[],hasW=L.some(a=>wOf(a)>0);let W=0,E=0;
 const wLocked=pid=>{const p=projOf(pid),b=(db.mod.base||[]).some(x=>x.projectId===pid&&x.status==='تصویب‌شده');return !!(b&&p&&!p.wUnlock)};
 const baseOf=pid=>{const L=(db.mod.base||[]).filter(b=>b.projectId===pid&&b.status!=='رد شد').sort((a,b)=>a.at<b.at?1:-1);return L.find(b=>!b.status||b.status==='تصویب‌شده')||L[0]};
 /* ─── فعالیت‌ها ─── */
-defMod('act',{title:'فعالیت‌ها و ساختار شکست کار (WBS)',addLabel:'فعالیت جدید',scope:'p',perm:'planning',uniq:['code'],note:'کد WBS سلسله‌مراتبی است (۱، ۱٫۱، ۱٫۱٫۲). سرفصل‌ها از روی فعالیت‌های زیرمجموعه محاسبه می‌شوند. مدت‌ها به روز تقویمی هستند.',
+defMod('act',{title:'فعالیت‌ها و ساختار شکست کار (WBS)',addLabel:'فعالیت جدید',scope:'p',perm:'planning',uniq:['code'],note:'کد WBS سلسله‌مراتبی است (۱، ۱٫۱، ۱٫۱٫۲). سرفصل‌ها از روی فعالیت‌های زیرمجموعه محاسبه می‌شوند. مدت‌ها به روز کاری بر اساس تقویم پروژه هستند.',
  beforeSave(o,r0){if(r0&&wLocked(activeId)){['weight','hrs','rsi','wman'].forEach(k=>{o[k]=r0[k]})}if(r0&&r0.wbsRef){o.name=r0.name;o.weight=r0.weight;o.wbsRef=r0.wbsRef}const pj=current();if(pj&&pj.progFlow){if(r0){o.pct=r0.pct;o.aStart=r0.aStart;o.aFinish=r0.aFinish}else{o.pct=0;o.aStart='';o.aFinish=''}}},
  tree:r=>r.code,order:(a,b)=>codeKey(a.code).localeCompare(codeKey(b.code)),
  cols:[['code','کد WBS',r=>'  '.repeat(r.code.split('.').length-1)+r.code],['name','شرح فعالیت',r=>esc(r.name)+(r.smode==='manual'?' <span class="badge" title="زمان‌بندی دستی: شروع ثابت">✋ دستی</span>':'')+(r.wbsRef?' <span class="badge" title="متصل به ساختار شکست پیمان">⛓ پیمان</span>':''),0,'h'],['dur','مدت (روز)',r=>{const x=PCX().res[r.code];return x?fa(x.d):fa(r.dur)},1],['s','شروع',r=>{const x=PCX().res[r.code];return x?dayStr(x.es):''}],['f','پایان',r=>{const x=PCX().res[r.code];return x?dayStr(x.d>0?x.ef-1:x.ef):''}],['fl','شناوری',r=>{const x=PCX().res[r.code];return x&&x.float!=null?fa(x.float):''},1],['ls','شروع دیرترین',r=>{const x=PCX().res[r.code];return x&&x.ls!=null?dayStr(x.ls):''}],['lf','پایان دیرترین',r=>{const x=PCX().res[r.code];return x&&x.lf!=null?dayStr(x.d>0?x.lf-1:x.lf):''}],['ct','قید',r=>{const t=r.ctype&&r.ctype!=='ASAP'?r.ctype+(r.cdate?' '+r.cdate:''):'';return t}],['cr','بحرانی',r=>{const x=PCX().res[r.code];return x&&x.warn?'⚠ تعارض':(x&&x.crit?'بله':'')}],['pr','پیش‌نیازها',r=>(r.preds||[]).map(p=>p.ref+(p.type&&p.type!=='FS'?p.type:'')+(pn(p.lag)?(pn(p.lag)>0?'+':'')+pn(p.lag):'')).join('، ')],['pct','پیشرفت٪',r=>fa(pn(r.pct)),1],['weight','وزن/بودجه (ریال)',r=>pn(r.weight)>0?faR(r.weight):'',1],['wp','وزن نسبی ٪',r=>{const C=PCX();if(!C.leaves||!C.leaves.some(a=>a.code===r.code))return'';const L=C.leaves,T=L.reduce((t,a)=>t+wOf(a),0);return T>0&&wOf(r)>0?fa((wOf(r)/T*100).toFixed(2)):''},1]],
@@ -2064,7 +2064,7 @@ defMod('act',{title:'فعالیت‌ها و ساختار شکست کار (WBS)',
   if(o.pct>100)return'درصد پیشرفت حداکثر ۱۰۰ است.';const as=dayNum(o.aStart),af=dayNum(o.aFinish);if(as!=null&&af!=null&&af<as)return'پایان واقعی قبل از شروع واقعی است.';
   o.preds=(o.preds||[]).filter(p=>String(p.ref||'').trim()).map(p=>({ref:toEn(p.ref).trim(),type:p.type||'FS',lag:Number(p.lag)||0}));
   const cand=[...others,{...o,id:'__new'}];const C=cpm(cand,projStartN(current()),mkCal((current()||{}).cal));if(C.err.length)return C.err[0]},
- summary:()=>{const C=PCX(),L=C.acts;if(!L.length)return'';const lk=wLocked(activeId)?'<div class="notice">🔒 وزن‌ها و روش وزن‌دهی پس از تصویب برنامهٔ مبنا قفل است (تغییر فقط با «قفل/بازگشایی وزن‌ها»).</div>':((current()||{}).wUnlock?'<div class="notice warning">🔓 قفل وزن‌ها موقتاً باز است ('+esc((current().wUnlock||{}).why||'')+'). پس از تصویب نسخهٔ مبنای جدید دوباره قفل می‌شود.</div>':'');const E=earnedPct(C);return lk+`<div class="stats"><div class="stat"><small>تعداد فعالیت</small><b>${faR(L.length)}</b></div><div class="stat"><small>شروع پروژه</small><b>${dayStr(C.start)}</b></div><div class="stat"><small>پایان برنامه‌ای</small><b>${dayStr(Math.max(C.start,C.end-1))}</b></div><div class="stat"><small>مدت کل (روز)</small><b>${fa(C.end-C.start)}</b></div><div class="stat strong"><small>پیشرفت فیزیکی وزنی</small><b>${fa(Math.round(E*100)/100)}٪</b></div></div>${C.err.length?`<div class="notice warning">${C.err.map(esc).join('<br>')}</div>`:''}`},
+ summary:()=>{const C=PCX(),L=C.acts;if(!L.length)return'';const lk=wLocked(activeId)?'<div class="notice">🔒 وزن‌ها و روش وزن‌دهی پس از تصویب برنامهٔ مبنا قفل است (تغییر فقط با «قفل/بازگشایی وزن‌ها»).</div>':((current()||{}).wUnlock?'<div class="notice warning">🔓 قفل وزن‌ها موقتاً باز است ('+esc((current().wUnlock||{}).why||'')+'). پس از تصویب نسخهٔ مبنای جدید دوباره قفل می‌شود.</div>':'');const E=earnedPct(C);return lk+`<div class="stats"><div class="stat"><small>تعداد فعالیت</small><b>${faR(L.length)}</b></div><div class="stat"><small>شروع پروژه</small><b>${dayStr(C.start)}</b></div><div class="stat"><small>پایان برنامه‌ای</small><b>${dayStr(Math.max(C.start,C.end-1))}</b></div><div class="stat"><small>مدت کل (روز)</small><b>${fa(C.end-C.start)}</b></div><div class="stat strong"><small>پیشرفت فیزیکی وزنی</small><b>${fa(Math.round(E*10000)/100)}٪</b></div></div>${C.err.length?`<div class="notice warning">${C.err.map(esc).join('<br>')}</div>`:''}`},
  tools:[{l:'⚖ وزن‌دهی ترکیبی',on:'pcWeightDlg()'},{l:'🔒 قفل/بازگشایی وزن‌ها',on:'pcWLock()'},{l:'⚙ تقویم و تنظیمات زمان‌بندی',on:'pcCalDlg()'},{l:'اتصال به ساختار شکست پیمان',on:'wbsLinkDlg()'},{l:'ذخیره‌ی برنامه‌ی مبنا',on:'pcSaveBase()'},{l:'نمونه‌ی خودکار WBS',on:'pcSample()'}]});
 let _pcx=null;function PCX(){return _pcx&&_pcx.k===db.mod.act&&_pcx.v===pcVer()?_pcx.c:(_pcx={k:db.mod.act,v:pcVer(),c:pcCalc(activeId)},_pcx.c)}
 function pcVer(){return activeId+'|'+(db.mod.act||[]).length+'|'+(db.mod.act||[]).reduce((s,a)=>s+(a.version||1),0)+'|'+(current()||{}).start+'|'+JSON.stringify((current()||{}).cal||'')+JSON.stringify((current()||{}).wcfg||'')}
@@ -2089,21 +2089,31 @@ function pcWeightDlg(){const p=current();if(!p)return;if(wLocked(activeId))retur
 function pcSample(){if(actsOf(activeId).length&&!confirm('فعالیت‌های موجود حفظ می‌شوند و نمونه افزوده می‌شود. ادامه؟'))return;const S=[['1','آماده‌سازی کارگاه',10,[]],['2','عملیات خاکی',20,[['1','FS',0]]],['3','فونداسیون',30,[['2','FS',0]]],['4','اسکلت',45,[['3','FS',0]]],['5','نازک‌کاری',40,[['4','SS',20]]],['6','تأسیسات',35,[['4','FS',5]]],['7','تحویل',5,[['5','FS',0],['6','FS',0]]]];
  const ex=new Set(actsOf(activeId).map(a=>a.code));S.forEach(s=>{if(ex.has(s[0]))return;(db.mod.act??=[]).push({id:uid('m'),projectId:activeId,contractId:'',version:1,createdAt:new Date().toISOString(),createdBy:userName(),code:s[0],name:s[1],dur:s[2],pct:0,weight:s[2]*1e6,preds:s[3].map(p=>({ref:p[0],type:p[1],lag:p[2]}))})});save();render()}
 /* ─── منحنی S، گانت و گزارش‌ها ─── */
-function sCurve(){const C=PCX();if(!C.leaves||!C.leaves.length)return null;const b=baseOf(activeId),s=C.start,e=Math.max(C.end,s+1),step=Math.max(1,Math.ceil((e-s)/40)),pts=[];
+function sCurve(){const C=PCX();if(!C.leaves||!C.leaves.length)return null;const b=baseOf(activeId),s=C.start,step=Math.max(1,Math.ceil((Math.max(C.end,s+1)-s)/40)),pts=[];let e=Math.max(C.end,s+1);
  for(let t=s;t<e+step;t+=step){const tt=Math.min(t,e);pts.push({t:tt,p:plannedPct(C,tt),b:b?plannedPct(C,tt,b.data):null});if(tt>=e)break}
  const prog=(db.mod.prog||[]).filter(r=>r.projectId===activeId&&dayNum(r.date)!=null).sort((a,c)=>dayNum(a.date)-dayNum(c.date)).map(r=>({t:dayNum(r.date),ph:pn(r.phys),fi:pn(r.fin)}));
- if(typeof aprCurve==='function'){aprCurve(C).forEach(p=>{if(!prog.some(x=>x.t===p.t))prog.push(p)});prog.sort((a,c)=>a.t-c.t)}return{C,pts,prog,s,e,b}}
+ if(typeof aprCurve==='function'){aprCurve(C).forEach(p=>{if(!prog.some(x=>x.t===p.t))prog.push(p)});prog.sort((a,c)=>a.t-c.t)}
+ /* ADDITION 118 (SV107): نقطهٔ پیشرفت واقعیِ فعلی از درصد فعالیت‌ها — تا منحنی واقعی بدون گزارش دوره‌ای هم دیده شود */
+ const tn=todayN();if(tn>=s&&!prog.some(p=>p.t===tn)){prog.push({t:tn,ph:Math.round(earnedPct(C)*10000)/100,fi:0,cur:1});prog.sort((a,c)=>a.t-c.t);if(tn>e)e=tn}
+ return{C,pts,prog,s,e,b}}
+/* ADDITION 118 (SV107): پیش‌بینی تکمیل از کار باقی‌ماندهٔ مسیر بحرانی — مدت باقی‌ماندهٔ هر فعالیت (با پیشرفت فعلی) از امروز با همان شبکهٔ روابط دوباره حساب می‌شود؛ فرمول قدیمی «شروع + مدت/SPI» برای SPI کم تاریخ‌های غیرواقعی می‌داد */
+function fcFinish(C,t){const L=C.leaves||[];if(!L.length)return null;const rem=L.filter(a=>pn(a.pct)<100);
+ if(!rem.length){let f=C.start;L.forEach(a=>{const r=C.res[a.code];const af=dayNum(a.aFinish);f=Math.max(f,af!=null?af:(r?Math.max(r.es,r.ef-1):C.start))});return f}
+ if(t<=C.start)return C.end;
+ const codes=new Set(rem.map(a=>a.code));
+ const acts=rem.map(a=>{const r=C.res[a.code],d=r?r.d:Math.max(0,Number(a.dur)||0),pc=Math.min(100,Math.max(0,pn(a.pct)));const rd=pc>0?Math.max(d>0?1:0,Math.ceil(d*(100-pc)/100)):d;return{code:a.code,name:a.name,dur:rd,dunit:'روز',pct:0,preds:(a.preds||[]).filter(p=>codes.has(String(p.ref||'').trim()))}});
+ const R=cpm(acts,t,C.cal);return R&&R.end?R.end:null}
 function evm(){const C=PCX();if(!C.leaves||!C.leaves.length)return null;const t=todayN(),BAC=sumBy(C.leaves,wOf),PV=BAC*plannedPct(C,t)/100,EV=sumBy(C.leaves,a=>wOf(a)*Math.min(100,pn(a.pct))/100),AC=sumBy(C.leaves,a=>pn(a.actualCost));
- const SPI=PV?EV/PV:null,CPI=AC?EV/AC:null;let fc=null;if(SPI&&SPI>0.05){fc=C.start+Math.round((C.end-C.start)/SPI)}
+ const SPI=PV?EV/PV:null,CPI=AC?EV/AC:null;let fc=fcFinish(C,t);
  return{BAC,PV,EV,AC,SPI,CPI,SV:EV-PV,CV:EV-AC,EAC:CPI?BAC/CPI:null,fc,t,planPct:plannedPct(C,t),earnPct:earnedPct(C)}}
 TABS.pc_scurve=function(){const B=$('moduleBody');if(!can('planning','view',{projectId:activeId}))return B.innerHTML='<div class="notice">دسترسی ندارید.</div>';const S=sCurve();if(!S)return B.innerHTML='<div class="notice">ابتدا در تب «فعالیت‌ها» برنامه‌ی زمان‌بندی را تعریف کنید.</div>';
  const W=760,H=300,L=44,Bm=30,x=t=>L+(t-S.s)/(S.e-S.s||1)*(W-L-10),y=p=>H-Bm-(p/100)*(H-Bm-10),line=(pts,k,col,dash)=>`<polyline fill="none" stroke="${col}" stroke-width="2" ${dash?'stroke-dasharray="6 4"':''} points="${pts.filter(p=>p[k]!=null).map(p=>x(p.t)+','+y(p[k])).join(' ')}"/>`;
- const E=evm(),grid=[0,25,50,75,100].map(v=>`<line x1="${L}" x2="${W-10}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)"/><text x="${L-6}" y="${y(v)+4}" font-size="10" text-anchor="end" fill="var(--text2)">${v}</text>`).join('');
- const xt=[0,.25,.5,.75,1].map(f=>{const t=Math.round(S.s+(S.e-S.s)*f);return`<text x="${x(t)}" y="${H-10}" font-size="10" text-anchor="middle" fill="var(--text2)">${dayStr(t).slice(2)}</text>`}).join('');
+ const faD118=v=>String(v).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);const E=evm(),grid=[0,25,50,75,100].map(v=>`<line x1="${L}" x2="${W-10}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)"/><text x="${L-6}" y="${y(v)+4}" font-size="10" text-anchor="end" fill="var(--text2)">${faD118(v)}</text>`).join('');
+ const xt=[0,.25,.5,.75,1].map((f,i)=>{const t=Math.round(S.s+(S.e-S.s)*f);return`<text x="${x(t)}" y="${H-10}" font-size="9" text-anchor="${i===0?'start':i===4?'end':'middle'}" fill="var(--text2)">${faD118(dayStr(t))}</text>`}).join('');
  const today=todayN(),tl=today>=S.s&&today<=S.e?`<line x1="${x(today)}" x2="${x(today)}" y1="10" y2="${H-Bm}" stroke="var(--warning)" stroke-dasharray="3 3"/>`:'';
- B.innerHTML=`<div class="panel"><h3>منحنی S — برنامه‌ای در برابر مبنا و واقعی</h3><svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;direction:ltr;background:var(--surface)">${grid}${xt}${tl}${S.b?line(S.pts,'b','var(--text3)',1):''}${line(S.pts,'p','var(--primary)')}${S.prog.map(p=>`<circle cx="${x(p.t)}" cy="${y(p.ph)}" r="4" fill="var(--success)"/>${p.fi?`<rect x="${x(p.t)-3}" y="${y(p.fi)-3}" width="6" height="6" fill="var(--danger)"/>`:''}`).join('')}${S.prog.length>1?line(S.prog.map(p=>({t:p.t,a:p.ph})),'a','var(--success)'):''}</svg>
- <div class="muted">آبی: برنامه‌ی جاری · خط‌چین خاکستری: برنامه‌ی مبنا${S.b?' ('+esc(S.b.name)+')':' (ذخیره نشده)'} · سبز: پیشرفت فیزیکی ثبت‌شده · چهارگوش قرمز: پیشرفت ریالی · خط‌چین زرد: امروز</div></div>
- ${E?`<div class="panel"><h3>شاخص‌های ارزش کسب‌شده (EVM) تا امروز (${dayStr(E.t)})</h3><div class="stats"><div class="stat"><small>پیشرفت برنامه‌ای</small><b>${fa(Math.round(E.planPct*100)/100)}٪</b></div><div class="stat"><small>پیشرفت واقعی (وزنی)</small><b>${fa(Math.round(E.earnPct*100)/100)}٪</b></div><div class="stat"><small>SPI</small><b>${E.SPI==null?'—':fa(Math.round(E.SPI*1000)/1000)}</b></div><div class="stat"><small>CPI</small><b>${E.CPI==null?'—':fa(Math.round(E.CPI*1000)/1000)}</b></div><div class="stat"><small>پیش‌بینی تاریخ تکمیل</small><b>${E.fc?dayStr(E.fc):'—'}</b></div></div>${tbl([['BAC — بودجه‌ی کل',E.BAC],['PV — ارزش برنامه‌ای',Math.round(E.PV)],['EV — ارزش کسب‌شده',Math.round(E.EV)],['AC — هزینه‌ی واقعی',E.AC],['SV — انحراف زمانی (EV−PV)',Math.round(E.SV)],['CV — انحراف هزینه‌ای (EV−AC)',Math.round(E.CV)],['EAC — برآورد هزینه‌ی نهایی',E.EAC==null?'—':Math.round(E.EAC)]],[[0,'شاخص',r=>esc(r[0])],[1,'مقدار (ریال)',r=>typeof r[1]==='number'?faR(r[1]):r[1]]])}</div>`:''}`}
+ B.innerHTML=`<div class="panel"><h3>منحنی S — برنامه‌ای در برابر مبنا و واقعی</h3><svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;direction:ltr;background:var(--surface)">${grid}${xt}${tl}${S.b?line(S.pts,'b','var(--text3)',1):''}${line(S.pts,'p','var(--primary)')}${S.prog.map(p=>`<circle cx="${x(p.t)}" cy="${y(p.ph)}" r="${p.cur?6:4}" fill="var(--success)"${p.cur?' stroke="#fff" stroke-width="1.5"':''}/>${p.cur?`<text x="${x(p.t)}" y="${y(p.ph)-10}" font-size="9" text-anchor="middle" fill="var(--success)">فعلی ${fa(Math.round(p.ph*100)/100)}٪</text>`:''}${p.fi?`<rect x="${x(p.t)-3}" y="${y(p.fi)-3}" width="6" height="6" fill="var(--danger)"/>`:''}`).join('')}${S.prog.length>1?line(S.prog.map(p=>({t:p.t,a:p.ph})),'a','var(--success)'):''}</svg>
+ <div class="muted">آبی: برنامه‌ی جاری · خط‌چین خاکستری: برنامه‌ی مبنا${S.b?' ('+esc(S.b.name)+')':' (ذخیره نشده)'} · سبز: پیشرفت فیزیکی ثبت‌شده · نقطهٔ درشت سبز: پیشرفت فعلی فعالیت‌ها (امروز) · چهارگوش قرمز: پیشرفت ریالی · خط‌چین زرد: امروز</div></div>
+ ${E?`<div class="panel"><h3>شاخص‌های ارزش کسب‌شده (EVM) تا امروز (${dayStr(E.t)})</h3><div class="stats"><div class="stat"><small>پیشرفت برنامه‌ای</small><b>${fa(Math.round(E.planPct*100)/100)}٪</b></div><div class="stat"><small>پیشرفت واقعی (وزنی)</small><b>${fa(Math.round(E.earnPct*10000)/100)}٪</b></div><div class="stat"><small>SPI</small><b>${E.SPI==null?'—':fa(Math.round(E.SPI*1000)/1000)}</b></div><div class="stat"><small>CPI</small><b>${E.CPI==null?'—':fa(Math.round(E.CPI*1000)/1000)}</b></div><div class="stat"><small>پیش‌بینی تاریخ تکمیل</small><b>${E.fc?dayStr(E.fc):'—'}</b></div></div>${tbl([['BAC — بودجه‌ی کل',E.BAC],['PV — ارزش برنامه‌ای',Math.round(E.PV)],['EV — ارزش کسب‌شده',Math.round(E.EV)],['AC — هزینه‌ی واقعی',E.AC],['SV — انحراف زمانی (EV−PV)',Math.round(E.SV)],['CV — انحراف هزینه‌ای (EV−AC)',Math.round(E.CV)],['EAC — برآورد هزینه‌ی نهایی',E.EAC==null?'—':Math.round(E.EAC)]],[[0,'شاخص',r=>esc(r[0])],[1,'مقدار (ریال)',r=>typeof r[1]==='number'?faR(r[1]):r[1]]])}</div>`:''}`}
 TABS.pc_gantt=function(){const B=$('moduleBody'),C=PCX();if(!C.acts.length)return B.innerHTML='<div class="notice">فعالیتی ثبت نشده است.</div>';const b=baseOf(activeId),s=C.start,e=Math.max(C.end,s+1),W=900,L=230,rh=26,x=t=>L+(t-s)/(e-s)*(W-L-10),H=C.acts.length*rh+36;
  const ticks=[];const st=Math.max(1,Math.ceil((e-s)/12));for(let t=s;t<=e;t+=st)ticks.push(t);const td=todayN();
  B.innerHTML=`<div class="panel"><h3>نمودار گانت</h3><div style="overflow:auto"><svg viewBox="0 0 ${W} ${H}" style="min-width:${W}px;direction:ltr;width:100%">${ticks.map(t=>`<line x1="${x(t)}" x2="${x(t)}" y1="22" y2="${H}" stroke="var(--border)"/><text x="${x(t)}" y="14" font-size="9" text-anchor="middle" fill="var(--text2)">${dayStr(t).slice(2)}</text>`).join('')}${td>=s&&td<=e?`<line x1="${x(td)}" x2="${x(td)}" y1="22" y2="${H}" stroke="var(--warning)" stroke-dasharray="3 3"/>`:''}
@@ -2248,8 +2258,14 @@ function aprCurve(C){const R=(db.mod.apr||[]).filter(r=>r.projectId===activeId&&
 /* ═══ اتصال ساختار شکست پیمان (صورت‌وضعیت سرجمع) ⇄ فعالیت‌های کنترل پروژه ═══ */
 const v14Open=cid=>new Promise(res=>{try{const q=indexedDB.open('surat-yar-'+cid,2);q.onupgradeneeded=()=>{const idb=q.result;const mk=(n,ix)=>{let st;if(idb.objectStoreNames.contains(n)){st=q.transaction.objectStore(n)}else{st=idb.createObjectStore(n,{keyPath:'id'})}ix.forEach(([a,k])=>{try{if(!st.indexNames.contains(a))st.createIndex(a,k,{unique:false})}catch(e){}})};mk('projects',[['by_updated','updated']]);mk('docs',[['by_type','type'],['by_status','status']])};q.onsuccess=()=>res(q.result);q.onerror=e=>{try{e.preventDefault()}catch(_){}res(null)};q.onblocked=()=>res(null)}catch(e){res(null)}});
 const rqP=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
-async function v14Get(cid){const d=await v14Open(cid);if(!d)return null;try{if(!d.objectStoreNames.contains('projects'))return null;const t=d.transaction(['projects','docs'],'readonly'),ps=await rqP(t.objectStore('projects').getAll()),docs=d.objectStoreNames.contains('docs')?await rqP(t.objectStore('docs').getAll()):[];const p=ps.find(x=>String(x.id)===String(cid))||ps[0];return p?{p,docs}:null}finally{d.close()}}
-async function v14Put(cid,p){const d=await v14Open(cid);if(!d)throw new Error('پایگاه پیمان باز نشد.');try{await new Promise((res,rej)=>{const t=d.transaction(['projects'],'readwrite');t.objectStore('projects').put({...p,updated:Date.now()});t.oncomplete=res;t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}finally{d.close()}}
+/* ADDITION 118 (SV107): پل دادهٔ بومی — ساختار شکست و اسناد سرجمع در db.sv[cid] زندگی می‌کنند (df-fix12)؛ v14Get/v14Put اول سطل بومی را می‌خوانند و می‌نویسند و IndexedDB صورت‌یار فقط برای دادهٔ قدیمی می‌ماند */
+const svBucket=cid=>{try{return (typeof db!=='undefined'&&db&&db.sv&&db.sv[cid])||null}catch(e){return null}};
+async function v14Get(cid){const b=svBucket(cid);if(b&&(((b.wbs||[]).length)||((b.docs||[]).length)))return{p:{id:cid,lump:{wbs:b.wbs||[],mul:b.coefMul||[],add:b.coefAdd||[],seq:b.wbsSeq||0}},docs:b.docs||[],native:true};
+ const d=await v14Open(cid);if(!d)return null;try{if(!d.objectStoreNames.contains('projects'))return null;const t=d.transaction(['projects','docs'],'readonly'),ps=await rqP(t.objectStore('projects').getAll()),docs=d.objectStoreNames.contains('docs')?await rqP(t.objectStore('docs').getAll()):[];const p=ps.find(x=>String(x.id)===String(cid))||ps[0];return p?{p,docs}:null}finally{d.close()}}
+async function v14Put(cid,p){const b=svBucket(cid);if(b){const L=p.lump||{};b.wbs=L.wbs||b.wbs||[];b.wbsSeq=L.seq||0;if(L.mul)b.coefMul=L.mul;if(L.add)b.coefAdd=L.add;save();return}
+ const d=await v14Open(cid);if(!d)throw new Error('پایگاه پیمان باز نشد.');try{await new Promise((res,rej)=>{const t=d.transaction(['projects'],'readwrite');t.objectStore('projects').put({...p,updated:Date.now()});t.oncomplete=res;t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}finally{d.close()}}
+async function v14PutDoc(cid,doc,native){if(native){const b=svBucket(cid);if(!b)throw new Error('پایگاه پیمان باز نشد.');const docs=b.docs||(b.docs=[]);let i=docs.indexOf(doc);if(i<0)i=docs.findIndex(x=>String(x.id)===String(doc.id));if(i>=0)docs[i]={...doc,updated:Date.now()};else docs.push({...doc,updated:Date.now()});save();return}
+ const dbh=await v14Open(cid);if(!dbh)throw new Error('پایگاه پیمان باز نشد.');try{await new Promise((res,rej)=>{const t=dbh.transaction(['docs'],'readwrite');t.objectStore('docs').put({...doc,updated:Date.now()});t.oncomplete=res;t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}finally{dbh.close()}}
 function wbsFlat(p){const L=p.lump||{},W0=L.wbs||[],kids=id=>W0.filter(n=>(n.parent||'')===id),out=[];
  const walk=(pid,path,dep)=>kids(pid).forEach((n,i)=>{const no=(path?path+'.':'')+(i+1),leaf=!kids(n.id).length;out.push({n,no,leaf,depth:dep,pid:n.parent||''});if(!leaf)walk(n.id,no,dep+1)});walk('','',0);
  const W={},wt=o=>{const ch=out.filter(x=>x.pid===o.n.id);return W[o.n.id]=ch.length?ch.reduce((s,c)=>s+wt(c),0):(Number(o.n.w)||0)};
@@ -2268,7 +2284,7 @@ async function wbsPull(cid){if(!can('planning','edit',{projectId:activeId}))retu
  L.prefix=pre;let add=0,upd=0;const seen=new Set();
  T.forEach(o=>{seen.add(o.n.id);const code=pre+o.no,w=o.leaf?Math.round(amt*o.w/100):'',a=ex[o.n.id];if(a){let ch=false;if(a.name!==o.n.title){a.name=o.n.title;ch=true}if(a.code!==code){a.code=code;ch=true}if(o.leaf&&pn(a.weight)!==w&&!wLocked(activeId)){a.weight=w;ch=true}if(ch){a.version=(a.version||1)+1;upd++}}
   else{(db.mod.act??=[]).push({id:uid('m'),projectId:activeId,contractId:'',version:1,createdAt:new Date().toISOString(),createdBy:userName(),code,name:o.n.title,dur:1,pct:0,weight:w,preds:[],wbsRef:cid+':'+o.n.id});add++}});
- const orphan=Object.keys(ex).filter(k=>!seen.has(k)).length;secLog('sync','wbs-pull',activeId,add+'/'+upd);save();wbsDlgClose();toast(`از ساختار شکست پیمان: ${faR(add)} فعالیت جدید، ${faR(upd)} به‌روزرسانی${orphan?`، ${faR(orphan)} فعالیت دیگر در پیمان وجود ندارد (دستی بررسی کنید)`:''}. مدت (روز) و روابط را در کنترل پروژه تکمیل کنید.`);render()}
+ const orphan=Object.keys(ex).filter(k=>!seen.has(k)).length;const zw=T.some(o=>o.leaf)&&(amt<=0||T.filter(o=>o.leaf).every(o=>!(o.w>0)));secLog('sync','wbs-pull',activeId,add+'/'+upd);save();wbsDlgClose();toast(`از ساختار شکست پیمان: ${faR(add)} فعالیت جدید، ${faR(upd)} به‌روزرسانی${orphan?`، ${faR(orphan)} فعالیت دیگر در پیمان وجود ندارد (دستی بررسی کنید)`:''}. مدت (روز) و روابط را در کنترل پروژه تکمیل کنید.${zw?' ⚠ وزن فعالیت‌ها صفر شد (وزن برگ‌ها یا مبلغ پیمان کامل نیست)؛ تا کامل‌شدن وزن‌ها، منحنی S و EVM بر مبنای مدت حساب می‌شوند.':''}`);render()}
 /* پیشرفت از آخرین صورت‌وضعیت */
 async function wbsProgress(cid){if(!can('planning','edit',{projectId:activeId}))return secDeny();const g=await v14Get(cid);if(!g)return toast('اطلاعات پیمان پیدا نشد.',1);const D=g.docs.filter(d=>d.lump&&d.type==='emp'&&Array.isArray(d.rows)&&d.rows.length).sort((a,b)=>(Number(a.seq)||0)-(Number(b.seq)||0)||String(a.date).localeCompare(String(b.date)));
  if(!D.length)return toast('صورت‌وضعیت سرجمعی با پیشرفت ثبت‌شده پیدا نشد.',1);const d=D[D.length-1],ex=actByRef(cid),pj=current();let n=0;
@@ -2310,10 +2326,10 @@ async function wbsToStatement(cid){if(!can('contracts','edit',{projectId:activeI
  rows.forEach(r=>{const a=ex[r.code];if(!a)return;const v=Math.min(1,Math.max(0,pn(a.pct)/100));const cur=Number(r.cum)||0;if(Math.abs(v-cur)<1e-9)return;if(v<cur){skip++;return}r.cum=Math.round(v*1e6)/1e6;r.count=Math.round((r.cum-(Number(r.prevc)||0))*100*1e6)/1e6;n++});
  if(!n)return toast(skip?'پیشرفت فعالیت‌ها از مقدار ثبت‌شده در پیش‌نویس کمتر است؛ چیزی تغییر نکرد ('+faR(skip)+' مورد).':'پیشرفت فعالیت‌ها با پیش‌نویس صورت‌وضعیت یکی است؛ تغییری لازم نیست.');
  if(!confirm('پیشرفت '+faR(n)+' ردیف «صورت‌وضعیت '+(d.no||d.seq||'')+'» (پیش‌نویس) از پیشرفت '+(pj&&pj.progFlow?'تأییدشدهٔ':'فعلی')+' فعالیت‌ها به‌روز شود؟'+(skip?'\n('+faR(skip)+' ردیف که پیشرفت کمتری دارند دست‌نخورده می‌ماند.)':'')))return;
- const dbh=await v14Open(cid);if(!dbh)return toast('پایگاه پیمان باز نشد.',1);try{await new Promise((res,rej)=>{const t=dbh.transaction(['docs'],'readwrite');t.objectStore('docs').put({...d,rows,updated:Date.now()});t.oncomplete=res;t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}finally{dbh.close()}
+ try{await v14PutDoc(cid,{...d,rows},g.native)}catch(e){return toast('پایگاه پیمان باز نشد.',1)}
  secLog('sync','wbs-to-statement',activeId,String(n));wbsDlgClose();toast('پیشرفت '+faR(n)+' ردیف در پیش‌نویس صورت‌وضعیت '+(d.no||d.seq||'')+' ثبت شد. صفحهٔ صورت‌وضعیت را در دفتر فنی دوباره باز کنید تا مبالغ بازمحاسبه شود.')}
 /* پل از داخل فریم دفتر فنی */
-window.wbsBridge=function(act,cid){activeProject=cid;if(act==='plan'){page='planning';techTab.planning='act';render()}else if(act==='push')wbsPush(cid);else if(act==='pull'){page='planning';techTab.planning='act';render();wbsLinkDlg()}};
+window.wbsBridge=function(act,cid){activeProject=cid;const back=()=>{try{if(window.SV12&&page==='engineering')SV12.go('sv:wbs')}catch(e){}};if(act==='plan'){page='planning';techTab.planning='act';render()}else if(act==='push'){Promise.resolve(wbsPush(cid)).then(back,back)}else if(act==='pullDirect'){Promise.resolve(wbsPull(cid)).then(back,back)}else if(act==='prog'){Promise.resolve(wbsProgress(cid)).then(back,back)}else if(act==='pull'){page='planning';techTab.planning='act';render();wbsLinkDlg()}};
 
 /* گانت پیشرفته: نرده‌بانی، مقیاس زمانی، پیکان روابط (FS/SS/FF/SF)، خط امروز، مبنا */
 const GS={scale:'auto',base:1,links:1,lbl:1};
@@ -2324,25 +2340,33 @@ function ganttSet(k,v){GS[k]=v;TABS.pc_gantt()}
 function ganttBuild(){const C=PCX();if(!C.acts.length)return null;const b=baseOf(activeId),S=_gS();
  const vis=C.acts.filter(a=>{if(!C.res[a.code])return false;const p=a.code.split('.');for(let i=1;i<p.length;i++)if(S.col.includes(p.slice(0,i).join('.')))return false;return true});
  let s=C.start,e=Math.max(C.end,s+1);if(b){Object.values(b.data||{}).forEach(r=>{if(r.es<s)s=r.es;if(r.ef>e)e=r.ef})}
- const days=e-s,L=270,rh=24,T=44,ppd=GS.scale==='day'?14:GS.scale==='week'?5:GS.scale==='month'?1.6:Math.max(1.3,Math.min(14,880/days));
+ const days=e-s,NAMEW=216,COLW={dur:36,start:66,finish:66,float:40,pct:40},L=NAMEW+COLW.dur+COLW.start+COLW.finish+COLW.float+COLW.pct+16,rh=24,T=44,ppd=GS.scale==='day'?14:GS.scale==='week'?5:GS.scale==='month'?1.6:Math.max(1.3,Math.min(40,900/days));
+ const faD=v=>String(v).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+ const pctOf=a=>{const r=C.res[a.code];if(!r||!r.summary)return Math.min(100,Math.max(0,pn(a.pct)));const lv=(C.leaves||[]).filter(x=>x.code.startsWith(a.code+'.'));const hasW=lv.some(x=>wOf(x)>0);let W2=0,E2=0;lv.forEach(x=>{const w=hasW?wOf(x):Math.max(1,Number(x.dur)||1);W2+=w;E2+=w*Math.min(100,Math.max(0,pn(x.pct)))});return W2?E2/W2:0};
+ const colX={dur:NAMEW+COLW.dur/2,start:NAMEW+COLW.dur+COLW.start/2,finish:NAMEW+COLW.dur+COLW.start+COLW.finish/2,float:NAMEW+COLW.dur+COLW.start+COLW.finish+COLW.float/2,pct:NAMEW+COLW.dur+COLW.start+COLW.finish+COLW.float+COLW.pct/2};
  const W=L+days*ppd+30,H=T+vis.length*rh+12,x=t=>L+(t-s)*ppd,td=todayN(),idx={};vis.forEach((a,i)=>idx[a.code]=i);
  let o='';
  /* سربرگ ماه‌ها */
  let ms=s,cur=null;const mon=[];for(let t=s;t<=e;t++){const j=d2j(t),k=j.jy*100+j.jm;if(k!==cur){if(cur!==null)mon[mon.length-1].e=t;mon.push({s:t,e:e,jm:j.jm,jy:j.jy});cur=k}}
- mon.forEach((m,i)=>{const w=(m.e-m.s)*ppd;o+=`<rect x="${x(m.s)}" y="0" width="${w}" height="20" fill="${i%2?'var(--bg2,#f1f4f9)':'var(--bg3,#e8edf5)'}" opacity=".7"/><line x1="${x(m.s)}" x2="${x(m.s)}" y1="0" y2="${H}" stroke="var(--border)"/>`;if(w>34)o+=`<text x="${x(m.s)+w/2}" y="14" font-size="10" text-anchor="middle" fill="var(--text)">${JM[m.jm-1]}${w>90?' '+m.jy:''}</text>`});
- if(ppd>=4.5){for(let t=s;t<=e;t++){const j=d2j(t),fri=(t%7)===4;if(ppd>=12){if(fri)o+=`<rect x="${x(t)}" y="${T-2}" width="${ppd}" height="${H-T}" fill="var(--text3,#999)" opacity=".10"/>`;o+=`<text x="${x(t)+ppd/2}" y="35" font-size="8.5" text-anchor="middle" fill="var(--text2)">${j.jd}</text>`}else if(j.jd%7===1||j.jd===15||j.jd===22)o+=`<text x="${x(t)}" y="35" font-size="8.5" text-anchor="middle" fill="var(--text2)">${j.jd}</text>`}}
+ mon.forEach((m,i)=>{const w=(m.e-m.s)*ppd;o+=`<rect x="${x(m.s)}" y="0" width="${w}" height="20" fill="${i%2?'var(--bg2,#f1f4f9)':'var(--bg3,#e8edf5)'}" opacity=".7"/><line x1="${x(m.s)}" x2="${x(m.s)}" y1="0" y2="${H}" stroke="var(--border)"/>`;if(w>34)o+=`<text x="${x(m.s)+w/2}" y="14" font-size="10" text-anchor="middle" fill="var(--text)">${JM[m.jm-1]}${w>90?' '+faD(m.jy):''}</text>`});
+ if(ppd>=4.5){for(let t=s;t<=e;t++){const j=d2j(t),fri=(t%7)===4;if(ppd>=12){if(fri)o+=`<rect x="${x(t)}" y="${T-2}" width="${ppd}" height="${H-T}" fill="var(--text3,#999)" opacity=".10"/>`;o+=`<text x="${x(t)+ppd/2}" y="35" font-size="8.5" text-anchor="middle" fill="var(--text2)">${faD(j.jd)}</text>`}else if(j.jd%7===1||j.jd===15||j.jd===22)o+=`<text x="${x(t)}" y="35" font-size="8.5" text-anchor="middle" fill="var(--text2)">${faD(j.jd)}</text>`}}
  o+=`<line x1="0" x2="${W}" y1="${T-4}" y2="${T-4}" stroke="var(--border)"/>`;
+ /* ADDITION 118 (SV107): ستون‌های اطلاعاتی کنار گانت */
+ o+=`<line x1="${L-6}" x2="${L-6}" y1="0" y2="${H}" stroke="var(--border)"/><text x="${NAMEW-8}" y="35" font-size="10" text-anchor="end" fill="var(--text2)">فعالیت</text><text x="${colX.dur}" y="35" font-size="9" text-anchor="middle" fill="var(--text2)">مدت</text><text x="${colX.start}" y="35" font-size="9" text-anchor="middle" fill="var(--text2)">شروع</text><text x="${colX.finish}" y="35" font-size="9" text-anchor="middle" fill="var(--text2)">پایان</text><text x="${colX.float}" y="35" font-size="9" text-anchor="middle" fill="var(--text2)">شناوری</text><text x="${colX.pct}" y="35" font-size="9" text-anchor="middle" fill="var(--text2)">پیشرفت</text>`;
  vis.forEach((a,i)=>{if(i%2)o+=`<rect x="0" y="${T+i*rh}" width="${W}" height="${rh}" fill="var(--bg2,#f1f4f9)" opacity=".5"/>`});
  if(td>=s&&td<=e)o+=`<line x1="${x(td)}" x2="${x(td)}" y1="0" y2="${H}" stroke="var(--warning,#d98e04)" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${x(td)+3}" y="${H-2}" font-size="9" fill="var(--warning,#d98e04)">امروز</text>`;
  /* ردیف‌ها */
  vis.forEach((a,i)=>{const r=C.res[a.code],y=T+i*rh,col=r.summary?'var(--text2)':r.crit?'var(--danger)':'var(--primary)',dep=a.code.split('.').length-1,hasK=!!(C.kids&&C.kids[a.code]),collapsed=S.col.includes(a.code);
-  const lx=L-8-dep*12,tg=hasK?`<text x="${lx-2}" y="${y+16}" font-size="11" text-anchor="end" fill="var(--primary)" style="cursor:pointer" onclick="ganttTog('${a.code}')">${collapsed?'◂':'▾'}</text>`:'';
-  o+=`${tg}<text x="${hasK?lx-14:lx}" y="${y+16}" font-size="11" text-anchor="end" fill="var(--text)" ${r.summary?'font-weight="700"':''}>${(a.smode==='manual'?'✋ ':'')+esc((a.code+' '+a.name).slice(0,Math.max(14,34-dep*2)))}</text>`;
-  const x0=x(r.es),x1=Math.max(x0+3,x(r.ef)),pc=Math.min(100,Math.max(0,pn(a.pct))),bb=GS.base&&b&&b.data&&b.data[a.code];
+  const lx=NAMEW-8-dep*12,tg=hasK?`<text x="${lx-2}" y="${y+16}" font-size="11" text-anchor="end" fill="var(--primary)" style="cursor:pointer" onclick="ganttTog('${a.code}')">${collapsed?'◂':'▾'}</text>`:'';
+  const fullLbl=(a.smode==='manual'?'✋ ':'')+a.code+' '+a.name,maxCh=Math.max(8,Math.floor((NAMEW-24-dep*12-(hasK?14:0))/6.2)),shownLbl=fullLbl.length>maxCh?fullLbl.slice(0,maxCh-1)+'…':fullLbl;
+  o+=`${tg}<text x="${hasK?lx-14:lx}" y="${y+16}" font-size="11" text-anchor="end" fill="var(--text)" ${r.summary?'font-weight="700"':''}><title>${esc(fullLbl)}</title>${esc(shownLbl)}</text>`;
+  o+=`<text x="${colX.dur}" y="${y+16}" font-size="9.5" text-anchor="middle" fill="var(--text2)">${faD(r.d)}</text><text x="${colX.start}" y="${y+16}" font-size="9" text-anchor="middle" fill="var(--text2)">${faD(dayStr(r.es))}</text><text x="${colX.finish}" y="${y+16}" font-size="9" text-anchor="middle" fill="var(--text2)">${faD(dayStr(r.d>0?r.ef-1:r.ef))}</text><text x="${colX.float}" y="${y+16}" font-size="9.5" text-anchor="middle" fill="var(--text2)">${r.float!=null?faD(r.float):'—'}</text><text x="${colX.pct}" y="${y+16}" font-size="9.5" text-anchor="middle" fill="var(--text2)">${fa(Math.round(pctOf(a)*10)/10)}٪</text>`;
+  const x0=x(r.es),x1=Math.max(x0+3,x(r.ef)),pc=pctOf(a),bb=GS.base&&b&&b.data&&b.data[a.code];
   if(r.summary)o+=`<g style="cursor:pointer"><title>${esc(a.name)}: ${dayStr(r.es)} تا ${dayStr(r.ef-1)}</title><rect x="${x0}" y="${y+6}" width="${x1-x0}" height="6" fill="${col}" opacity=".35"/><rect x="${x0}" y="${y+6}" width="${(x1-x0)*pc/100}" height="6" fill="${col}"/><path d="M${x0} ${y+12} v5 l5 -5 z M${x1} ${y+12} v5 l-5 -5 z" fill="${col}"/></g>`;
+  else if(r.d===0){const cx=Math.max(x0,L+8);o+=`<g style="cursor:pointer" onclick="modEdit('act','${a.id}')"><title>${esc(a.code+' '+a.name)}${a.smode==='manual'?' (زمان‌بندی دستی)':''}\nنقطهٔ عطف: ${dayStr(r.es)} · شناوری: ${r.float}\nپیشرفت: ${pc}٪</title><path d="M${cx} ${y+5} L${cx+7} ${y+12} L${cx} ${y+19} L${cx-7} ${y+12} Z" fill="${col}"/></g>`}
   else o+=`<g style="cursor:pointer" onclick="modEdit('act','${a.id}')"><title>${esc(a.code+' '+a.name)}${a.smode==='manual'?' (زمان‌بندی دستی)':''}\nشروع: ${dayStr(r.es)} · پایان: ${dayStr(r.d>0?r.ef-1:r.ef)} · مدت: ${r.d} روز · شناوری: ${r.float}\nپیشرفت: ${pc}٪</title><rect x="${x0}" y="${y+4}" width="${x1-x0}" height="12" rx="2" fill="${col}" opacity=".35"/><rect x="${x0}" y="${y+4}" width="${(x1-x0)*pc/100}" height="12" rx="2" fill="${col}"/></g>`;
   if(bb)o+=`<rect x="${x(bb.es)}" y="${y+18}" width="${Math.max(2,x(bb.ef)-x(bb.es))}" height="3" fill="var(--text3,#888)"/>`;
-  if(GS.lbl&&!r.summary&&(pc>0||x1-x0>40))o+=`<text x="${x1+4}" y="${y+14}" font-size="9" fill="var(--text2)">${fa(r.d)} روز${pc?' · '+fa(pc)+'٪':''}</text>`});
+  if(GS.lbl&&!r.summary&&(pc>0||x1-x0>40)){const flip=x1+84>W,lx2=r.d===0?Math.max(x0,L+8)+10:(flip?x0-4:x1+4);o+=`<text x="${lx2}" y="${y+14}" font-size="9" text-anchor="${flip&&r.d>0?'end':'start'}" fill="var(--text2)">${fa(r.d)} روز${pc?' · '+fa(Math.round(pc*10)/10)+'٪':''}</text>`}});
  /* روابط */
  if(GS.links)vis.forEach(a=>{if(C.kids&&C.kids[a.code])return;(a.preds||[]).forEach(p=>{const P=C.res[p.ref],Sx=C.res[a.code];if(!P||!Sx||idx[p.ref]==null||idx[a.code]==null)return;const ty=LTYPES.includes(p.type)?p.type:'FS',lag=pn(p.lag)||Number(p.lag)||0;
   const px=(ty==='FS'||ty==='FF')?x(P.ef):x(P.es),sx=(ty==='FS'||ty==='SS')?x(Sx.es):x(Sx.ef),y1=T+idx[p.ref]*rh+10,y2=T+idx[a.code]*rh+10,crit=P.crit&&Sx.crit,c=crit?'var(--danger)':'var(--text3,#888)';
@@ -2352,7 +2376,7 @@ function ganttBuild(){const C=PCX();if(!C.acts.length)return null;const b=baseOf
  const defs=`<defs><marker id="arn" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--text3,#888)"/></marker><marker id="arc" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--danger)"/></marker></defs>`;
  return{svg:`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="direction:ltr;font-family:inherit">${defs}${o}</svg>`,W,H,rows:vis.length,total:C.acts.length}}
 TABS.pc_gantt=function(){const B=$('moduleBody'),G=ganttBuild();if(!can('planning','view',{projectId:activeId}))return B.innerHTML='<div class="notice">دسترسی ندارید.</div>';if(!G)return B.innerHTML='<div class="notice">فعالیتی ثبت نشده است.</div>';const sel=(k,v,l)=>`<option value="${v}" ${GS[k]===v?'selected':''}>${l}</option>`;
- B.innerHTML=`<div class="panel"><h3>نمودار گانت</h3><div class="row" style="gap:.5rem;flex-wrap:wrap;margin-bottom:.6rem;align-items:center"><label style="margin:0">مقیاس:</label><select style="max-width:130px" onchange="ganttSet('scale',this.value)">${sel('scale','auto','متناسب با صفحه')}${sel('scale','day','روزانه')}${sel('scale','week','هفتگی')}${sel('scale','month','ماهانه')}</select><button class="btn" onclick="ganttAll(1)">▸ جمع کردن همه</button><button class="btn" onclick="ganttAll(0)">▾ باز کردن همه</button><label style="margin:0"><input type="checkbox" ${GS.links?'checked':''} onchange="ganttSet('links',this.checked?1:0)"> روابط</label><label style="margin:0"><input type="checkbox" ${GS.base?'checked':''} onchange="ganttSet('base',this.checked?1:0)"> مبنا</label><label style="margin:0"><input type="checkbox" ${GS.lbl?'checked':''} onchange="ganttSet('lbl',this.checked?1:0)"> برچسب</label><span style="flex:1"></span><button class="btn" onclick="ganttPrint()">چاپ / PDF</button></div><div style="overflow:auto;max-height:70vh;border:1px solid var(--border);border-radius:8px">${G.svg}</div><div class="muted" style="margin-top:.4rem">قرمز: مسیر بحرانی · آبی: غیربحرانی · پیکان: رابطه‌ی پیش‌نیازی (برچسب SS/FF/SF و تأخیر روی پیکان) · نوار خاکستری زیر هر فعالیت: برنامه‌ی مبنا · پرشدگی: درصد پیشرفت · ستون‌های سایه‌دار: جمعه (در مقیاس روزانه) · روی نوار کلیک کنید تا فعالیت ویرایش شود.</div></div>`}
+ B.innerHTML=`<div class="panel"><h3>نمودار گانت</h3><div class="row" style="gap:.5rem;flex-wrap:wrap;margin-bottom:.6rem;align-items:center"><label style="margin:0">مقیاس:</label><select style="max-width:130px" onchange="ganttSet('scale',this.value)">${sel('scale','auto','متناسب با صفحه')}${sel('scale','day','روزانه')}${sel('scale','week','هفتگی')}${sel('scale','month','ماهانه')}</select><button class="btn" onclick="ganttAll(1)">▸ جمع کردن همه</button><button class="btn" onclick="ganttAll(0)">▾ باز کردن همه</button><label style="margin:0"><input type="checkbox" ${GS.links?'checked':''} onchange="ganttSet('links',this.checked?1:0)"> روابط</label><label style="margin:0"><input type="checkbox" ${GS.base?'checked':''} onchange="ganttSet('base',this.checked?1:0)"> مبنا</label><label style="margin:0"><input type="checkbox" ${GS.lbl?'checked':''} onchange="ganttSet('lbl',this.checked?1:0)"> برچسب</label><span style="flex:1"></span><button class="btn" onclick="ganttPrint()">چاپ / PDF</button></div><div style="overflow:auto;max-height:70vh;border:1px solid var(--border);border-radius:8px;direction:ltr">${G.svg}</div><div class="muted" style="margin-top:.4rem">قرمز: مسیر بحرانی · آبی: غیربحرانی · پیکان: رابطه‌ی پیش‌نیازی (برچسب SS/FF/SF و تأخیر روی پیکان) · نوار خاکستری زیر هر فعالیت: برنامه‌ی مبنا · پرشدگی: درصد پیشرفت · لوزی: نقطهٔ عطف · ستون‌های سایه‌دار: جمعه (در مقیاس روزانه) · روی نوار کلیک کنید تا فعالیت ویرایش شود.</div></div>`}
 function ganttPrint(){if(!can('planning','print',{projectId:activeId}))return secDeny();const G=ganttBuild();if(!G)return;printView('نمودار گانت','<div style="direction:ltr;overflow:hidden">'+G.svg.replace(/width="\d+" height="\d+"/,'width="100%"')+'</div>')}
 /* فرم فعالیت: انتخاب پیش‌نیاز از فهرست فعالیت‌ها و نام روشن نوع رابطه */
 const RT={FS:'FS — پایان به شروع',SS:'SS — شروع به شروع',FF:'FF — پایان به پایان',SF:'SF — شروع به پایان'};
@@ -7763,7 +7787,9 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       '<div class="mb-kpi"><div class="k">مبلغ پایه پیمان<b>' + fmtM(lumpBase(p)) + ' ریال</b></div><div class="k">ضریب ضربی کل<b>' + fmtQ(lumpMul(p)) + '</b></div><div class="k">مبلغ نهایی پیمان<b>' + fmtM(lumpTotal(p)) + ' ریال</b></div><div class="k">جمع وزن‌های ریشه<b>' + fmtQ(wsum) + '٪</b>' + (Math.abs(wsum - 100) > 0.001 ? ' <span style="color:#c8463c">⚠ باید ۱۰۰ شود</span>' : ' ✅') + '</div></div></div>' +
       '<div class="mb-card" style="margin-top:.7rem"><h4>🌳 ساختار شکست (WBS)</h4>' +
       '<div class="mb-tools"><button class="btn primary" onclick="SV12.wAdd(\'\')">＋ ریشهٔ جدید</button>' +
-      ((p.blocks && p.blocks.length) ? '<button class="btn" onclick="SV12.wFromBlocks()">ساخت بخش‌ها از تعریف پیمان</button>' : '') + '</div>' +
+      ((p.blocks && p.blocks.length) ? '<button class="btn" onclick="SV12.wFromBlocks()">ساخت بخش‌ها از تعریف پیمان</button>' : '') +
+      '<button class="btn" onclick="SV12.wToPlan()">⬇ انتقال به کنترل پروژه</button><button class="btn" onclick="SV12.wProgToPlan()">⬇ ثبت پیشرفت در کنترل پروژه</button><button class="btn" onclick="SV12.wFromPlan()">⬆ به‌روزرسانی از کنترل پروژه</button></div>' +
+      (tree.length && !tree.some(function (o) { return o.leaf && o.w > 0; }) ? '<div class="sv-warn">⚠ وزن برگ‌های ساختار شکست صفر است؛ پیش از انتقال، وزن بخش‌ها و برگ‌ها را کامل کنید وگرنه وزن فعالیت‌ها در کنترل پروژه صفر می‌شود و منحنی S بر مبنای مدت حساب می‌شود.</div>' : '') +
       '<div class="sv-gridwrap"><table class="mb-grid"><thead><tr><th>شماره</th><th>عنوان فعالیت / بخش</th><th>بخش؟</th><th>وزن ٪</th><th>مبلغ (ریال)</th><th></th></tr></thead><tbody>' + (treeRows || '<tr><td colspan="6" class="muted" style="text-align:center;padding:.7rem">هنوز فعالیتی تعریف نشده است.</td></tr>') + '</tbody></table></div>' +
       '<p class="muted" style="font-size:.82rem">وزن برگ‌ها درصدی از پروژه است؛ اگر ریشه‌ای «بخش» باشد، وزن زیرمجموعه‌هایش درصدی از خود بخش حساب می‌شود و وزن بخش، درصدی از پروژه است. وزن گره‌های پدر از جمع برگ‌ها محاسبه می‌شود.</p></div>' +
       '<div class="mb-two" style="margin-top:.7rem"><div class="mb-card"><h4>ضرایب ضربی روی قیمت سرجمع</h4>' +
@@ -7791,6 +7817,10 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   G.cfgF = function (f, el) { var b = B(); if (!b) return; if (f === 'area' || f === 'unitRate') b.lumpCfg[f] = num(el.value); else b.lumpCfg[f] = el.value; SV(); wbsPage(); };
   G.wF = function (id, f, el) { var n = wNode(id); if (!n) return; if (f === 'w') n.w = num(el.value); else n[f] = el.value; SV(); if (f === 'w') wbsPage(); };
   G.wBlk = function (id, on) { var n = wNode(id); if (!n) return; if (on) n.blk = true; else delete n.blk; SV(); wbsPage(); };
+  /* ADDITION 118 (SV107): پل انتقال ساختار شکست ⇄ کنترل پروژه از سمت صورت وضعیت */
+  G.wToPlan = function () { var cid = CID(); if (!cid) return; if (window.wbsBridge) wbsBridge('pullDirect', cid); };
+  G.wProgToPlan = function () { var cid = CID(); if (!cid) return; if (window.wbsBridge) wbsBridge('prog', cid); };
+  G.wFromPlan = function () { var cid = CID(); if (!cid) return; if (window.wbsBridge) wbsBridge('push', cid); };
   G.wAdd = function (parentId) { var b = B(); if (!b) return; var p = P(), L = lumpOf(p); var id = 'W' + (++L.seq); b.wbs.push({ id: id, parent: parentId || '', title: 'فعالیت جدید', w: 0 }); syncP(p); SV(); wbsPage(); };
   G.wAddSib = function (id) { var n = wNode(id); if (!n) return; G.wAdd(n.parent || ''); };
   G.wMove = function (id, dir) { var b = B(); if (!b) return; var n = wNode(id); if (!n) return;
@@ -15120,461 +15150,7 @@ input,select,textarea{max-width:100%}
   setTimeout(function () { clearInterval(iv); }, 30000);
 })();
 </script>
-<script id="df-fix32">
-/* df-fix32 (final37): کنترل پروژه (the separate «کنترل پروژه ستاره صبا»
-   app, B.html) integrated natively into the main app — his request
-   2026-11-25 «می خوام تلفیق بشه بیاد تو نرم افزار اصلی». Lives in the
-   «برنامه‌ریزی و کنترل پروژه» section, per PROJECT in db.pc[projectId]
-   (synced + backed up with everything else). B's own engine
-   (parseAct/model/parseFin/parseRes) is ported; data arrives via
-   import of B's «پشتیبان JSON» or of the B.html file itself, and can be
-   exported back in B's backup format. */
-(function () {
-  'use strict';
-  var W = { tab: 'dash' };
-  window.AN32 = W;
-  /* ---------- B engine (ported) ---------- */
-  function norm(s) { return String(s == null ? '' : s).replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[\u200c\s]+/g, ' ').trim(); }
-  function N(v) { return typeof v == 'number' ? v : (v != null && v !== '' && !isNaN(+v) ? +v : null); }
-  function jd(s) { var m = String(s == null ? '' : s).match(/(\d{3,4})[\/\-](\d{1,2})[\/\-](\d{1,2})/); return m ? [+m[1], +m[2], +m[3]] : null; }
-  function j2g(jy, jm, jd2) {
-    jy += 1595;
-    var days = -355668 + 365 * jy + ~~(jy / 33) * 8 + ~~(((jy % 33) + 3) / 4) + jd2 + (jm < 7 ? (jm - 1) * 31 : (jm - 7) * 30 + 186);
-    var gy = 400 * ~~(days / 146097); days %= 146097;
-    if (days > 36524) { gy += 100 * ~~(--days / 36524); days %= 36524; if (days >= 365) days++; }
-    gy += 4 * ~~(days / 1461); days %= 1461;
-    if (days > 365) { gy += ~~((days - 1) / 365); days = (days - 1) % 365; }
-    var gd = days + 1;
-    var sal = [0, 31, ((gy % 4 === 0 && gy % 100 !== 0) || gy % 400 === 0) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-    var gm = 0; for (gm = 0; gm < 13; gm++) { var v = sal[gm]; if (gd <= v) break; gd -= v; }
-    return [gy, gm, gd];
-  }
-  function dn(a) { if (!a) return null; var g = j2g(a[0], a[1], a[2]); return Date.UTC(g[0], g[1] - 1, g[2]) / 864e5; }
-  function fl(f) { if (f == null || f === '') return 'نامشخص'; if (typeof f == 'number') return f > 0 ? 'طبقه ' + f : f < 0 ? 'منفی ' + (-f) : 'همکف'; var m = String(f).match(/^(\d+)-$/); return m ? 'منفی ' + m[1] : norm(f); }
-  function uk(u) { return norm(u).replace(/ /g, ''); }
-  function isoDn(s) { var m = String(s == null ? '' : s).match(/^(\d{4})-(\d\d)-(\d\d)/); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5 : null; }
-  function parseAct(a) {
-    var rows = [], bad = [];
-    for (var i = 1; i < (a || []).length; i++) {
-      var r = a[i] || []; if (!r[14] && !r[8]) continue;
-      var j = jd(r[1]);
-      var o = { i: i + 1, j: r[1], g: r[6], con: r[5], front: r[8], item: r[9], id: r[10], wbs: r[11], floor: r[12], desc: r[14], total: N(r[15]), unit: r[16], done: N(r[17]) || 0, cum: N(r[18]), pct: N(r[19]), note: r[20] };
-      if (o.cum == null && o.pct != null && o.total) o.cum = o.pct * o.total;
-      if (o.pct == null && o.cum != null && o.total) o.pct = o.cum / o.total;
-      if (!j || !r[5]) { bad.push(o); continue; }
-      o.d = dn(j); rows.push(o);
-    }
-    return { rows: rows, bad: bad };
-  }
-  function model(rows, SET) {
-    rows = rows.slice().sort(function (a, b) { return a.d - b.d; });
-    var A = new Map();
-    rows.forEach(function (r) {
-      var k = norm(r.desc); var a = A.get(k);
-      if (!a) { a = { k: k, desc: k, front: norm(r.front) || 'نامشخص', item: norm(r.item), floor: fl(r.floor), con: norm(r.con), unit: uk(r.unit), id: r.id, total: r.total, pct: 0, cum: 0, first: r.d, last: r.d, hist: [] }; A.set(k, a); }
-      a.total = r.total || a.total; a.pct = r.pct == null ? a.pct : r.pct; a.cum = r.cum == null ? a.cum : r.cum; a.last = r.d; if (r.id) a.id = r.id; a.hist.push(r);
-    });
-    var fr = {};
-    A.forEach(function (a) { (fr[a.front] = fr[a.front] || { n: 0, s: 0 }).n++; });
-    var w = function (f) { return SET.w && SET.w[f] != null && SET.w[f] !== '' ? +SET.w[f] : fr[f].n; };
-    var fs = Object.keys(fr), Wsum = fs.reduce(function (s, f) { return s + w(f); }, 0) || 1;
-    var val = function () { return fs.reduce(function (s, f) { return s + w(f) * fr[f].s / fr[f].n; }, 0) / Wsum; };
-    var lt = new Map(), curve = [];
-    rows.forEach(function (r) {
-      var a = A.get(norm(r.desc)); if (!a) return;
-      var nw = Math.min(1, Math.max(0, r.pct || 0));
-      fr[a.front].s += nw - (lt.get(a.k) || 0); lt.set(a.k, nw);
-      var mk = r.j ? String(r.j).split('/').slice(0, 2).join('/') : '';
-      if (curve.length && curve[curve.length - 1][0] === r.d) { curve[curve.length - 1][1] = val(); curve[curve.length - 1][2] = mk; }
-      else curve.push([r.d, val(), mk]);
-    });
-    var asOf = rows.length ? rows[rows.length - 1].d : 0;
-    var acts = Array.from(A.values());
-    acts.forEach(function (a) { a.p = Math.min(1, Math.max(0, a.pct || 0)); a.st = a.p >= .99 ? 'done' : a.p > 0 ? (asOf - a.last > 14 ? 'stale' : 'act') : 'new'; });
-    fs.forEach(function (f) { fr[f].avg = fr[f].s / fr[f].n; });
-    return { rows: rows, acts: acts, fr: fr, curve: curve, asOf: asOf, overall: val() };
-  }
-  function parseFin(s) {
-    var c = s['COST-INCOME'] || [], iv = s.invoice || [];
-    var g = function (a, r, k) { return (a[r] || [])[k]; };
-    var cost = [], inc = [], r, n, v;
-    for (r = 19; r < 34; r++) { n = g(c, r, 2); v = N(g(c, r, 3)); if (n && v != null) cost.push([n, v]); }
-    for (r = 38; r < 48; r++) { n = g(c, r, 2); v = N(g(c, r, 3)); if (n && v != null) inc.push([n, v]); }
-    function sec(t, r0, r1) {
-      var o = [];
-      for (var r2 = r0; r2 < r1; r2++) {
-        var x = iv[r2] || []; if (!x[2]) continue;
-        var e = x[12], p = t == 'ad' ? N(x[14]) : t == 'tz' ? N(x[16]) : N(x[17]);
-        o.push({ t: t, no: x[2], from: x[3], to: x[4], claim: N(x[5]), per: N(x[6]), cons: N(x[9]), emp: N(e), pay: t == 'pr' ? x[16] : x[13], paid: p });
-      }
-      return o;
-    }
-    return { contract: N(g(c, 0, 2)) || N(g(iv, 0, 2)), cost: cost, inc: inc, costT: N(g(c, 34, 3)), incT: N(g(c, 48, 3)), st: sec('pr', 9, 19).concat(sec('tz', 22, 32)).concat(sec('ad', 37, 40)) };
-  }
-  function parseRes(s) {
-    var mat = (s.Material || []).slice(2).filter(function (r) { return r[1]; }).map(function (r) { return { n: norm(r[1]), u: r[2], est: N(r[3]), p: N(r[4]), tot: N(r[6]) }; });
-    var m = s.man || [], dr = m[3] || [], cols = [];
-    dr.forEach(function (v, i) { if (i > 1 && isoDn(v) != null) cols.push(i); });
-    var roles = [], tot = null, r, x, n2;
-    for (r = 5; r < m.length; r++) {
-      x = m[r] || []; n2 = norm(x[1]); if (!n2) continue;
-      if (n2.indexOf('جمع(') === 0) { tot = cols.map(function (c) { return N(x[c]) || 0; }); continue; }
-      if (n2.indexOf('جمع') === 0 || n2.indexOf('متوسط') === 0) continue;
-      roles.push({ n: n2, s: cols.reduce(function (a2, c) { return a2 + (N(x[c]) || 0); }, 0) });
-    }
-    var ma = s.mach || [], md = ma[3] || [], mc = [];
-    md.forEach(function (v, i) { if (i > 1 && isoDn(v) != null) mc.push(i); });
-    var mach = [];
-    for (r = 5; r < 60; r++) {
-      x = ma[r] || []; if (!x[1]) continue;
-      var cnt = [0, 1, 2].map(function (k) { return mc.filter(function (i) { return N(x[i + k]); }).length; });
-      mach.push({ n: norm(x[1]), a: cnt[0], r: cnt[1], f: cnt[2] });
-    }
-    var w = (s.Weather || []).slice(1).map(function (r2) { return { j: r2[1], max: N(r2[5]), min: N(r2[6]), st: r2[7] }; }).filter(function (x2) { return jd(x2.j); });
-    return { mat: mat, roles: roles, mach: mach, w: w };
-  }
-  /* ---------- store & compute ---------- */
-  function P() { try { return (typeof db !== 'undefined' && db && activeId) ? ((db.pc || {})[activeId] || null) : null; } catch (e) { return null; } }
-  function compute() {
-    var p = P(); if (!p || !p.S) return null;
-    var SET = p.SET || { start: '1404/12/06', dur: 550, w: {} };
-    var parsed = parseAct(p.S.Activiti || []);
-    var rows = parsed.rows.concat((p.ADDED || []).map(function (r) { var c = Object.assign({}, r); if (c.d == null && c.j) c.d = dn(jd(c.j)); return c; }));
-    var M = model(rows, SET);
-    return { M: M, FIN: parseFin(p.S), RES: parseRes(p.S), SET: SET, bad: parsed.bad.length };
-  }
-  W.compute = compute;
-  /* ---------- formatting ---------- */
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function faD(s) { return String(s).replace(/[0-9]/g, function (c) { return '۰۱۲۳۴۵۶۷۸۹'[+c]; }); }
-  function money(x) { return faD(String(Math.round(x || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '٬')); }
-  function pct1(x) { return faD((Math.round(x * 1000) / 10).toFixed(1)) + '٪'; }
-  function num1(x) { return faD(String(Math.round((x || 0) * 10) / 10)); }
-  var ST = { done: ['تمام‌شده', '#1a7f37'], act: ['در حال انجام', '#2563eb'], stale: ['بدون فعالیت ۱۴ روز اخیر', '#b45309'], new: ['شروع‌نشده', '#6b7280'] };
-  function bar(p, color) {
-    return '<div style="background:var(--border,#e5e7eb);border-radius:99px;height:10px;min-width:90px;overflow:hidden"><div style="height:100%;width:' + Math.round(p * 100) + '%;background:' + (color || '#2563eb') + '"></div></div>';
-  }
-  function barsList(pairs) {
-    return pairs.map(function (pr) {
-      return '<div style="display:flex;gap:.6rem;align-items:center;padding:.3rem 0"><span style="min-width:9rem">' + esc(pr[0]) + '</span>' + bar(pr[1]) + '<b>' + pct1(pr[1]) + '</b><span style="opacity:.7">' + esc(pr[2] || '') + '</span></div>';
-    }).join('');
-  }
-  /* ---------- tabs ---------- */
-  function kpi(label, val, sub) {
-    return '<div class="panel" style="flex:1;min-width:150px;text-align:center"><div style="font-size:1.5rem;font-weight:800">' + val + '</div><div style="opacity:.8">' + label + '</div>' + (sub ? '<div style="opacity:.65;font-size:.82rem">' + sub + '</div>' : '') + '</div>';
-  }
-  function dashHtml(C) {
-    var M = C.M, SET = C.SET;
-    var startD = dn(jd(SET.start));
-    var elapsed = startD != null && M.asOf ? Math.max(0, M.asOf - startD) : 0;
-    var timePct = SET.dur ? Math.min(1, elapsed / (+SET.dur || 550)) : 0;
-    var counts = { done: 0, act: 0, stale: 0, new: 0 };
-    M.acts.forEach(function (a) { counts[a.st]++; });
-    var months = [], seen = {};
-    M.curve.forEach(function (pt) { if (pt[2]) { seen[pt[2]] = pt[1]; } });
-    Object.keys(seen).sort().forEach(function (mk, i, arr) {
-      var prev = i ? seen[arr[i - 1]] : 0;
-      months.push([mk.replace('/', '/'), seen[mk], '+' + pct1(seen[mk] - prev)]);
-    });
-    var fronts = Object.keys(M.fr).sort().map(function (f) { return [f, M.fr[f].avg, faD(M.fr[f].n) + ' فعالیت']; });
-    var byFloor = {}, byCon = {};
-    M.acts.forEach(function (a) {
-      (byFloor[a.floor] = byFloor[a.floor] || []).push(a.p);
-      (byCon[a.con] = byCon[a.con] || []).push(a.p);
-    });
-    var avg = function (arr) { return arr.reduce(function (s, x) { return s + x; }, 0) / (arr.length || 1); };
-    var floors = Object.keys(byFloor).sort().map(function (f) { return [f, avg(byFloor[f]), faD(byFloor[f].length) + ' فعالیت']; });
-    var cons = Object.keys(byCon).sort().map(function (c) { return [c, avg(byCon[c]), faD(byCon[c].length) + ' فعالیت']; });
-    var pts = M.curve.map(function (pt, i) { return (i * 100 / Math.max(1, M.curve.length - 1)).toFixed(1) + ',' + (46 - pt[1] * 42).toFixed(1); }).join(' ');
-    return '<div style="display:flex;gap:.7rem;flex-wrap:wrap">' +
-      kpi('پیشرفت کلی پروژه', pct1(M.overall), 'وزنی بر اساس جبهه‌ها') +
-      kpi('زمان سپری‌شده از پیمان', pct1(timePct), faD(elapsed) + ' روز از ' + faD(SET.dur || 550)) +
-      kpi('انحراف از برنامه', pct1(Math.abs(M.overall - timePct)), M.overall >= timePct ? 'جلوتر از زمان' : 'عقب‌تر از زمان') +
-      kpi('فعالیت‌ها', faD(M.acts.length), 'تمام‌شده: ' + faD(counts.done) + ' ـ در حال انجام: ' + faD(counts.act) + ' ـ شروع‌نشده: ' + faD(counts.new)) +
-      '</div>' +
-      '<div class="panel" style="margin-top:.7rem"><h3 style="margin:.2rem 0 .5rem">روند پیشرفت در زمان</h3>' +
-      '<svg viewBox="0 0 100 50" style="width:100%;height:110px;background:var(--bg2,#fafafa);border:1px solid var(--border,#e5e7eb);border-radius:8px"><polyline points="' + pts + '" fill="none" stroke="#2563eb" stroke-width="1.2"/></svg></div>' +
-      '<div style="display:flex;gap:.7rem;flex-wrap:wrap;margin-top:.7rem">' +
-      '<div class="panel" style="flex:1;min-width:280px"><h3 style="margin:.2rem 0 .5rem">پیشرفت ماهانه</h3>' + barsList(months.map(function (m) { return [m[0], m[1], m[2]]; })) + '</div>' +
-      '<div class="panel" style="flex:1;min-width:280px"><h3 style="margin:.2rem 0 .5rem">پیشرفت هر جبهه کاری</h3>' + barsList(fronts) + '</div></div>' +
-      '<div style="display:flex;gap:.7rem;flex-wrap:wrap;margin-top:.7rem">' +
-      '<div class="panel" style="flex:1;min-width:280px"><h3 style="margin:.2rem 0 .5rem">پیشرفت هر طبقه / بخش</h3>' + barsList(floors) + '</div>' +
-      '<div class="panel" style="flex:1;min-width:280px"><h3 style="margin:.2rem 0 .5rem">پیشرفت به تفکیک پیمانکار</h3>' + barsList(cons) + '</div></div>' +
-      (C.bad ? '<div class="notice" style="margin-top:.7rem">' + faD(C.bad) + ' ردیف بدون تاریخ یا پیمانکار در محاسبات لحاظ نشده است.</div>' : '');
-  }
-  function actHtml(C) {
-    var M = C.M;
-    var opts = M.acts.map(function (a, i) { return '<option value="' + i + '">' + esc(a.desc) + ' (' + esc(a.front) + ' ـ ' + esc(a.floor) + ')</option>'; }).join('');
-    var rows = M.acts.map(function (a) {
-      var st = ST[a.st];
-      return '<tr><td style="text-align:right">' + esc(a.desc) + '</td><td>' + esc(a.front) + '</td><td>' + esc(a.floor) + '</td><td>' + esc(a.con) + '</td><td>' + num1(a.total) + '</td><td>' + esc(a.unit) + '</td><td>' + num1(a.cum) + '</td><td>' + bar(a.p) + '</td><td><b>' + pct1(a.p) + '</b></td><td><span style="color:' + st[1] + ';font-weight:700">' + st[0] + '</span></td></tr>';
-    }).join('');
-    return '<div class="panel"><h3 style="margin:.2rem 0 .5rem">۱) ثبت پیشرفت روزانه</h3>' +
-      '<div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:end">' +
-      '<label style="flex:2;min-width:220px">فعالیت<select id="an32act" style="width:100%">' + opts + '</select></label>' +
-      '<label>تاریخ (شمسی)<input id="an32date" style="width:8.5rem" placeholder="1405/2/1"></label>' +
-      '<label>حجم انجام‌شده امروز<input id="an32done" type="number" step="any" style="width:8rem"></label>' +
-      '<button class="btn primary" onclick="AN32.addEntry()">ثبت پیشرفت</button></div>' +
-      '<h3 style="margin:1rem 0 .5rem">۲) افزودن فعالیت / جبهه کاری جدید</h3>' +
-      '<div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:end">' +
-      '<label style="flex:2;min-width:200px">شرح فعالیت<input id="an32ndesc" style="width:100%"></label>' +
-      '<label>جبهه<input id="an32nfront" style="width:8rem"></label>' +
-      '<label>طبقه<input id="an32nfloor" style="width:6rem"></label>' +
-      '<label>پیمانکار<input id="an32ncon" style="width:9rem"></label>' +
-      '<label>حجم کل<input id="an32ntotal" type="number" step="any" style="width:7rem"></label>' +
-      '<label>واحد<input id="an32nunit" style="width:6rem"></label>' +
-      '<button class="btn" onclick="AN32.addActivity()">افزودن فعالیت</button></div></div>' +
-      '<div class="panel" style="margin-top:.7rem"><h3 style="margin:.2rem 0 .5rem">فعالیت‌ها (' + faD(M.acts.length) + ')</h3>' +
-      '<input id="an32q" placeholder="جستجو در فعالیت‌ها…" style="width:100%;margin-bottom:.5rem" oninput="AN32.filterActs(this.value)">' +
-      '<div style="overflow:auto"><table class="mb-grid" id="an32tbl"><thead><tr><th>شرح فعالیت</th><th>جبهه</th><th>طبقه</th><th>پیمانکار</th><th>حجم کل</th><th>واحد</th><th>انجام‌شده (تجمعی)</th><th></th><th>پیشرفت</th><th>وضعیت</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
-  }
-  W.filterActs = function (q) {
-    q = norm(q);
-    document.querySelectorAll('#an32tbl tbody tr').forEach(function (tr) { tr.style.display = !q || norm(tr.textContent).indexOf(q) >= 0 ? '' : 'none'; });
-  };
-  function todayJ() {
-    try { return new Date().toLocaleDateString('fa-IR-u-nu-latn'); } catch (e) { return ''; }
-  }
-  W.addEntry = function () {
-    var p = P(); if (!p) return;
-    var C = compute(); if (!C) return;
-    var sel = document.getElementById('an32act');
-    var a = C.M.acts[+sel.value]; if (!a) return;
-    var date = (document.getElementById('an32date').value || '').trim() || todayJ();
-    var done = parseFloat(document.getElementById('an32done').value);
-    if (!jd(date)) { toast('تاریخ شمسی درست نیست (مثل 1405/2/1).', 1); return; }
-    if (isNaN(done) || done <= 0) { toast('حجم انجام‌شده را وارد کنید.', 1); return; }
-    var cum = (a.cum || 0) + done;
-    p.ADDED = p.ADDED || [];
-    p.ADDED.push({ j: date, desc: a.desc, done: done, con: a.con, front: a.front, item: a.item, floor: a.floor, total: a.total, unit: a.unit, cum: cum, pct: a.total ? cum / a.total : 0, d: dn(jd(date)) });
-    save(); toast('پیشرفت روزانه ثبت شد.');
-    W.renderTab();
-  };
-  W.addActivity = function () {
-    var p = P(); if (!p) return;
-    var g = function (id) { return (document.getElementById(id).value || '').trim(); };
-    var desc = g('an32ndesc'), total = parseFloat(g('an32ntotal'));
-    if (!desc || isNaN(total) || total <= 0) { toast('شرح فعالیت و حجم کل لازم است.', 1); return; }
-    var date = todayJ();
-    p.ADDED = p.ADDED || [];
-    p.ADDED.push({ j: date, desc: desc, done: 0, con: g('an32ncon'), front: g('an32nfront') || 'نامشخص', item: '', floor: g('an32nfloor'), total: total, unit: g('an32nunit'), cum: 0, pct: 0, d: dn(jd(date)) });
-    save(); toast('فعالیت جدید اضافه شد.');
-    W.renderTab();
-  };
-  var TLAB = { pr: 'موقت', tz: 'تعدیل', ad: 'علی‌الحساب' };
-  function finHtml(C) {
-    var F = C.FIN;
-    var lastClaim = 0, paidT = 0;
-    F.st.forEach(function (s) { if (s.claim) lastClaim = Math.max(lastClaim, s.claim); if (s.paid) paidT += s.paid; });
-    var rows = F.st.map(function (s) {
-      return '<tr><td>' + esc(TLAB[s.t] || s.t) + '</td><td>' + esc(s.no) + '</td><td>' + esc(s.from || '') + '</td><td>' + esc(s.to || '') + '</td><td>' + money(s.claim) + '</td><td>' + money(s.per) + '</td><td>' + money(s.cons) + '</td><td>' + money(s.emp) + '</td><td>' + money(s.paid) + '</td></tr>';
-    }).join('');
-    var list = function (arr) { return arr.map(function (x) { return '<div style="display:flex;justify-content:space-between;padding:.28rem 0;border-bottom:1px dashed var(--border,#ddd)"><span>' + esc(x[0]) + '</span><b>' + money(x[1]) + '</b></div>'; }).join(''); };
-    return '<div style="display:flex;gap:.7rem;flex-wrap:wrap">' +
-      kpi('مبلغ اولیه قرارداد', money(F.contract), 'ریال') +
-      kpi('کارکرد ادعاشده تجمعی', money(lastClaim), 'آخرین صورت‌وضعیت') +
-      kpi('مجموع پرداخت‌شده', money(paidT), 'ریال') +
-      kpi('هزینه‌های برآوردی', money(F.costT), 'درآمدها: ' + money(F.incT)) + '</div>' +
-      '<div class="panel" style="margin-top:.7rem"><h3 style="margin:.2rem 0 .5rem">صورت‌وضعیت‌ها</h3><div style="overflow:auto"><table class="mb-grid"><thead><tr><th>نوع</th><th>شرح</th><th>شروع دوره</th><th>پایان دوره</th><th>ادعای تجمعی</th><th>کارکرد دوره</th><th>تأیید مشاور (تجمعی)</th><th>تأیید کارفرما</th><th>پرداخت‌شده</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
-      '<div style="display:flex;gap:.7rem;flex-wrap:wrap;margin-top:.7rem">' +
-      '<div class="panel" style="flex:1;min-width:280px"><h3 style="margin:.2rem 0 .5rem">هزینه‌های برآوردی</h3>' + list(F.cost) + '</div>' +
-      '<div class="panel" style="flex:1;min-width:280px"><h3 style="margin:.2rem 0 .5rem">درآمدهای دریافتی</h3>' + list(F.inc) + '</div></div>';
-  }
-  function resHtml(C) {
-    var R = C.RES;
-    var mat = R.mat.map(function (m) {
-      var p = m.est ? (m.tot || 0) / m.est : 0;
-      return '<tr><td style="text-align:right">' + esc(m.n) + '</td><td>' + esc(m.u || '') + '</td><td>' + num1(m.est) + '</td><td>' + num1(m.tot) + '</td><td>' + bar(p) + '</td><td><b>' + pct1(p) + '</b></td></tr>';
-    }).join('');
-    var roles = R.roles.map(function (r) { return '<tr><td style="text-align:right">' + esc(r.n) + '</td><td>' + faD(Math.round(r.s)) + '</td></tr>'; }).join('');
-    var mach = R.mach.map(function (m) { return '<tr><td style="text-align:right">' + esc(m.n) + '</td><td>' + faD(m.a) + '</td><td>' + faD(m.r) + '</td><td>' + faD(m.f) + '</td></tr>'; }).join('');
-    var w = R.w.slice(-14).reverse().map(function (x) { return '<tr><td>' + faD(x.j) + '</td><td>' + num1(x.max) + '</td><td>' + num1(x.min) + '</td><td>' + esc(x.st || '') + '</td></tr>'; }).join('');
-    return '<div style="display:flex;gap:.7rem;flex-wrap:wrap">' +
-      '<div class="panel" style="flex:1;min-width:300px"><h3 style="margin:.2rem 0 .5rem">مصالح — پیشرفت تأمین</h3><div style="overflow:auto"><table class="mb-grid"><thead><tr><th>مصالح</th><th>واحد</th><th>برآورد</th><th>وارد شده</th><th></th><th>تأمین</th></tr></thead><tbody>' + mat + '</tbody></table></div></div>' +
-      '<div class="panel" style="flex:1;min-width:240px"><h3 style="margin:.2rem 0 .5rem">نیروی انسانی — جمع نفر-روز هر نقش</h3><table class="mb-grid"><thead><tr><th>نقش</th><th>نفر-روز</th></tr></thead><tbody>' + roles + '</tbody></table></div></div>' +
-      '<div style="display:flex;gap:.7rem;flex-wrap:wrap;margin-top:.7rem">' +
-      '<div class="panel" style="flex:1;min-width:280px"><h3 style="margin:.2rem 0 .5rem">ماشین‌آلات — روز در هر وضعیت</h3><table class="mb-grid"><thead><tr><th>دستگاه</th><th>فعال</th><th>آماده</th><th>تعمیر</th></tr></thead><tbody>' + mach + '</tbody></table></div>' +
-      '<div class="panel" style="flex:1;min-width:280px"><h3 style="margin:.2rem 0 .5rem">آب‌وهوا — ۱۴ روز اخیر</h3><table class="mb-grid"><thead><tr><th>تاریخ</th><th>بیشینه</th><th>کمینه</th><th>وضعیت هوا</th></tr></thead><tbody>' + w + '</tbody></table></div></div>';
-  }
-  function dataHtml(C) {
-    var p = P();
-    var fronts = C ? Object.keys(C.M.fr) : [];
-    var wInputs = fronts.map(function (f) {
-      return '<label style="display:flex;gap:.4rem;align-items:center">' + esc(f) + '<input data-wf="' + esc(f) + '" type="number" step="any" style="width:6rem" value="' + (C.SET.w && C.SET.w[f] != null ? C.SET.w[f] : '') + '" placeholder="پیش‌فرض"></label>';
-    }).join('');
-    return '<div class="panel"><h3 style="margin:.2rem 0 .5rem">ورود داده از نرم‌افزار کنترل پروژه (نسخه جدا)</h3>' +
-      '<p style="opacity:.85">فایل «پشتیبان JSON» همان نرم‌افزار، یا خود فایل B.html را انتخاب کنید؛ داده‌ها برای پروژه فعال (' + esc((current() || {}).name || '') + ') ذخیره و از این به بعد همین‌جا نگهداری و همگام می‌شوند.</p>' +
-      '<input type="file" id="an32file" accept=".json,.html,.htm" style="display:none" onchange="AN32.importFile(this)">' +
-      '<button class="btn primary" onclick="document.getElementById(\'an32file\').click()">📥 ورود داده (JSON یا B.html)</button> ' +
-      (p ? '<button class="btn" onclick="AN32.exportBackup()">⬇ خروجی پشتیبان JSON (سازگار با نسخه جدا)</button>' : '') +
-      (p && p.at ? '<div style="margin-top:.5rem;opacity:.75">آخرین ورود داده: ' + esc(p.at) + '</div>' : '') + '</div>' +
-      (C ? '<div class="panel" style="margin-top:.7rem"><h3 style="margin:.2rem 0 .5rem">تنظیمات محاسبه</h3>' +
-        '<div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:end">' +
-        '<label>تاریخ شروع پیمان<input id="an32start" style="width:8.5rem" value="' + esc(C.SET.start || '') + '"></label>' +
-        '<label>مدت پیمان (روز)<input id="an32dur" type="number" style="width:7rem" value="' + (C.SET.dur || '') + '"></label>' +
-        '<button class="btn primary" onclick="AN32.saveSettings()">ذخیره و محاسبه مجدد</button></div>' +
-        '<h4 style="margin:.8rem 0 .4rem">وزن جبهه‌ها (خالی = پیش‌فرض: تعداد فعالیت‌ها)</h4>' +
-        '<div style="display:flex;gap:.6rem;flex-wrap:wrap">' + wInputs + '</div></div>' : '');
-  }
-  W.saveSettings = function () {
-    var p = P(); if (!p) return;
-    p.SET = p.SET || { start: '', dur: 550, w: {} };
-    p.SET.start = document.getElementById('an32start').value.trim();
-    p.SET.dur = parseFloat(document.getElementById('an32dur').value) || 550;
-    p.SET.w = p.SET.w || {};
-    document.querySelectorAll('[data-wf]').forEach(function (inp) {
-      var f = inp.getAttribute('data-wf');
-      if (inp.value === '') delete p.SET.w[f]; else p.SET.w[f] = parseFloat(inp.value);
-    });
-    save(); toast('تنظیمات ذخیره شد.');
-    W.renderTab();
-  };
-  W.importFile = function (inp) {
-    var f = inp.files && inp.files[0]; if (!f) return;
-    var rd = new FileReader();
-    rd.onload = function () {
-      try {
-        var txt = String(rd.result || '');
-        var S = null, SET = null, ADDED = [];
-        if (/^\s*</.test(txt)) {
-          var i = txt.indexOf('const DATA=');
-          if (i < 0) throw new Error('DATA پیدا نشد');
-          var start = txt.indexOf('{', i), depth = 0, end = -1, inStr = false, esc2 = false;
-          for (var j = start; j < txt.length; j++) {
-            var ch = txt[j];
-            if (inStr) { if (esc2) esc2 = false; else if (ch === '\\') esc2 = true; else if (ch === '"') inStr = false; }
-            else if (ch === '"') inStr = true;
-            else if (ch === '{') depth++;
-            else if (ch === '}') { depth--; if (!depth) { end = j + 1; break; } }
-          }
-          var DATA = JSON.parse(txt.slice(start, end));
-          S = DATA.S; SET = { start: '1404/12/06', dur: 550, w: {} };
-        } else {
-          var d = JSON.parse(txt);
-          S = d.S; SET = d.SET || { start: '1404/12/06', dur: 550, w: {} }; ADDED = Array.isArray(d.ADDED) ? d.ADDED : [];
-        }
-        if (!S || !S.Activiti) throw new Error('ساختار داده درست نیست');
-        if (!confirm('داده‌های کنترل پروژه برای پروژه فعال با این فایل جایگزین شود؟')) return;
-        db.pc = db.pc || {};
-        db.pc[activeId] = { S: S, SET: SET, ADDED: ADDED, at: new Date().toLocaleDateString('fa-IR') };
-        save(); toast('داده‌های کنترل پروژه وارد شد.');
-        W.tab = 'dash'; W.renderTab();
-      } catch (e) { toast('ورود داده ناموفق بود: ' + e.message, 1); }
-      inp.value = '';
-    };
-    rd.readAsText(f);
-  };
-  W.exportBackup = function () {
-    var p = P(); if (!p) return;
-    dl('saba-pc-backup.json', JSON.stringify({ S: p.S, SET: p.SET, ADDED: p.ADDED || [] }), 'application/json');
-  };
-  /* ---------- shell ---------- */
-  var TABS = [['dash', 'داشبورد'], ['act', 'فعالیت‌ها و ثبت روزانه'], ['fin', 'مالی و صورت‌وضعیت'], ['res', 'منابع و آب‌وهوا'], ['data', 'داده‌ها و تنظیمات']];
-  W.goTab = function (t) { W.tab = t; W.renderTab(); };
-  W.renderTab = function () {
-    var host = document.getElementById('an32body');
-    if (!host) return;
-    var p = P();
-    if (!p) {
-      host.innerHTML = W.tab === 'data' ? dataHtml(null) :
-        '<div class="panel"><h3 style="margin:.2rem 0 .5rem">کنترل پروژه — ' + esc((current() || {}).name || '') + '</h3>' +
-        '<p>برای این پروژه هنوز داده‌ای وارد نشده است. از تب «داده‌ها و تنظیمات» فایل پشتیبان JSON نرم‌افزار کنترل پروژه یا خود فایل B.html را وارد کنید.</p>' +
-        '<button class="btn primary" onclick="AN32.goTab(\'data\')">رفتن به ورود داده</button></div>';
-      return;
-    }
-    var C = compute();
-    if (!C) { host.innerHTML = '<div class="panel">داده‌ها ناقص است؛ از تب داده‌ها دوباره وارد کنید.</div>'; return; }
-    host.innerHTML = W.tab === 'dash' ? dashHtml(C) : W.tab === 'act' ? actHtml(C) : W.tab === 'fin' ? finHtml(C) : W.tab === 'res' ? resHtml(C) : dataHtml(C);
-    var dt = document.getElementById('an32date');
-    if (dt && !dt.value) dt.value = todayJ();
-  };
-  function inject() {
-    if (typeof page === 'undefined' || page !== 'planning') return;
-    if (document.getElementById('an32shell')) return;
-    var c = document.getElementById('content');
-    if (!c) return;
-    if (!current()) return;
-    c.innerHTML = '<div id="an32shell"><div class="head"><div><h1>کنترل پروژه</h1><p>تلفیق‌شده از نرم‌افزار کنترل پروژه — داده‌ها داخل نرم‌افزار اصلی ذخیره و همگام می‌شوند.</p></div></div>' +
-      '<div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.7rem">' +
-      TABS.map(function (t) { return '<button class="btn' + (W.tab === t[0] ? ' primary' : '') + '" data-an32tab="' + t[0] + '" onclick="AN32.goTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') +
-      '</div><div id="an32body"></div></div>';
-    W.renderTab();
-  }
-  setInterval(function () {
-    inject();
-    /* keep tab highlight in sync */
-    document.querySelectorAll('[data-an32tab]').forEach(function (b) {
-      var on = b.getAttribute('data-an32tab') === W.tab;
-      b.classList.toggle('primary', on);
-    });
-  }, 600);
-})();
-</script>
-<script id="df-fix33">
-/* df-fix33 (final38): one-topic-one-place for صورت‌وضعیت (his note
-   2026-11-25: «صورت وضعیت جای دیگه هم داریم تو نرم افزار»). The
-   project-control finance tab keeps only the imported financial
-   SUMMARY; the documents themselves live in the main صورت‌وضعیت
-   module — this patch adds the clarifying subtitle, a live count of
-   the main module's documents for the active contract, and a direct
-   jump button into it. */
-(function () {
-  'use strict';
-  var W = {};
-  window.AN33 = W;
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function faD(s) { return String(s).replace(/[0-9]/g, function (c) { return '۰۱۲۳۴۵۶۷۸۹'[+c]; }); }
-  W.goSV = function () {
-    try {
-      var ct = (db.contracts || []).find(function (c) { return c.projectId === activeId; });
-      if (ct) activeProject = ct.id;
-      page = 'engineering'; render();
-      setTimeout(function () {
-        if (window.SV12 && SV12.go) { SV12.go('sv:dash'); return; }
-        var b = document.querySelector('[data-k="sv:dash"], [onclick*="sv:dash"]');
-        if (b) b.click();
-      }, 350);
-    } catch (e) { }
-  };
-  function patch() {
-    if (!window.AN32 || !AN32.renderTab || AN32.__an33) return;
-    AN32.__an33 = true;
-    var orig = AN32.renderTab;
-    AN32.renderTab = function () {
-      var r = orig.apply(this, arguments);
-      try {
-        if (AN32.tab !== 'fin') return r;
-        var host = document.getElementById('an32body');
-        if (!host || host.querySelector('.an33-svbar')) return r;
-        var panels = host.querySelectorAll('.panel');
-        var target = null;
-        panels.forEach(function (pn) { var h = pn.querySelector('h3'); if (h && h.textContent.indexOf('صورت‌وضعیت‌ها') >= 0) target = pn; });
-        if (!target) return r;
-        var h3 = target.querySelector('h3');
-        if (h3 && !target.querySelector('.an33-sub')) {
-          var sub = document.createElement('div');
-          sub.className = 'an33-sub';
-          sub.style.cssText = 'opacity:.75;font-size:.85rem;margin:-.2rem 0 .5rem';
-          sub.textContent = 'خلاصه مالی واردشده از کنترل پروژه — اسناد و جزئیات صورت‌وضعیت در بخش اصلی «صورت‌وضعیت» نرم‌افزار است.';
-          h3.after(sub);
-        }
-        var ct = (db.contracts || []).find(function (c) { return c.projectId === activeId; });
-        var nDocs = 0;
-        if (ct && db.sv && db.sv[ct.id] && Array.isArray(db.sv[ct.id].docs)) nDocs = db.sv[ct.id].docs.length;
-        var bar2 = document.createElement('div');
-        bar2.className = 'an33-svbar';
-        bar2.style.cssText = 'display:flex;gap:.6rem;align-items:center;margin-top:.7rem;flex-wrap:wrap';
-        bar2.innerHTML = '<span>بخش اصلی صورت‌وضعیت:' + (ct ? ' برای این پروژه ' + faD(nDocs) + ' سند ثبت شده است.' : ' قراردادی برای این پروژه پیدا نشد.') + '</span>' +
-          (ct ? '<button class="btn sm primary" onclick="AN33.goSV()">باز کردن صورت‌وضعیت‌ها</button>' : '');
-        target.appendChild(bar2);
-      } catch (e) { }
-      return r;
-    };
-  }
-  var iv = setInterval(patch, 500);
-  setTimeout(function () { clearInterval(iv); }, 30000);
-})();
-</script>
+
 <style id="df-fix34">
 /* df-fix34 (final39): on the phone the section submenu must NOT float
    over the page (his pick 2026-11-25: «صفحه متره پشت منو کامل دیده
