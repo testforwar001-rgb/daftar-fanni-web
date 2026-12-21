@@ -14942,7 +14942,7 @@ input,select,textarea{max-width:100%}
       var p = (pr.p != null) ? +pr.p : b;
       var cB = pr.coefB || 1, cP = pr.coefP || 1;
       return { key: k, code: a.code, fj: a.fj, desc: it.desc, unit: it.unit, reshte: it.reshte, bank: it.bank, star: !!st, ch: chapterOf(it), qty: a.qty, b: b, p: p, cB: cB, cP: cP, rawB: a.qty * b, rawP: a.qty * p, totB: a.qty * b * cB, totP: a.qty * p * cP, year: it.year || '' };
-    }).filter(function (x) { return x.qty !== 0 || x.rawB !== 0; });
+    }).filter(function (x) { return (x.qty !== 0 || x.rawB !== 0) && !(x.code === '' && x.rawB === 0); });
   }
   function byReshte(its) {
     var m = {};
@@ -14982,6 +14982,13 @@ input,select,textarea{max-width:100%}
     '.an27.page.ls{page:ls}' +
     '.an27 td{overflow-wrap:anywhere}' +
     '.an27 tr{page-break-inside:avoid;break-inside:avoid}' +
+    '.an27.page{box-sizing:border-box;max-width:100%;overflow:hidden}' +
+    '.an27 table{table-layout:fixed;max-width:100%}' +
+    '.an27 thead{display:table-header-group}' +
+    '.an27 .tt,.an27 .hd,.an27 .rule{break-after:avoid;page-break-after:avoid}' +
+    '.an27 .hd{break-inside:avoid}' +
+    '.an27 table.w7 th:nth-child(1){width:6%}.an27 table.w7 th:nth-child(2){width:9%}.an27 table.w7 th:nth-child(3){width:17%}.an27 table.w7 th:nth-child(4){width:9%}.an27 table.w7 th:nth-child(5){width:33%}.an27 table.w7 th:nth-child(6),.an27 table.w7 th:nth-child(7){width:13%}' +
+    '.an27 table.w12 th:nth-child(1){width:4%}.an27 table.w12 th:nth-child(2){width:5%}.an27 table.w12 th:nth-child(3){width:12%}.an27 table.w12 th:nth-child(4){width:8%}.an27 table.w12 th:nth-child(5){width:25%}.an27 table.w12 th:nth-child(6){width:5%}.an27 table.w12 th:nth-child(7){width:8%}.an27 table.w12 th:nth-child(8){width:6%}.an27 table.w12 th:nth-child(9){width:8%}.an27 table.w12 th:nth-child(10){width:8%}.an27 table.w12 th:nth-child(11){width:5%}.an27 table.w12 th:nth-child(12){width:8%}' +
     '</style>';
   function headA(title, reshte, year) {
     return '<div class="hd"><div><span class="tt">' + esc(title) + '</span><br>پروژه : ' + esc(projName()) + (reshte ? '<br>رشته : ' + esc(reshte) : '') + '<br>فهرست بهای واحد پایه سال : ' + esc(year) + '</div>' +
@@ -15055,7 +15062,7 @@ input,select,textarea{max-width:100%}
       return '<tr><td>' + faD(i + 1) + '</td><td>' + esc(x.reshte) + '</td><td style="text-align:right">' + esc(chTitle(x.reshte, x.ch)) + '</td><td>' + faD(x.code) + (x.star ? '٭' : '') + '</td><td style="text-align:right">' + esc(x.desc) + '</td><td>' + money(x.totB) + '</td><td>' + money(x.totP) + '</td></tr>';
     }).join('');
     return [page(headO('جدول ۱. ردیفهای مورداستفاده در فهرست یا فهرست های مورد عمل به ترتیب نزولی بهای کل ردیفها') +
-      '<table><thead><tr><th>شماره</th><th>فهرست بهای رشته</th><th>عنوان فصل</th><th>شماره ردیف</th><th>شرح کامل ردیف</th><th>بهای کل ردیف</th><th>بهای کل پیشنهادی</th></tr></thead><tbody>' + rows + '</tbody></table>' + NOTE + SIG, true)];
+      '<table class="w7"><thead><tr><th>شماره</th><th>فهرست بهای رشته</th><th>عنوان فصل</th><th>شماره ردیف</th><th>شرح کامل ردیف</th><th>بهای کل ردیف</th><th>بهای کل پیشنهادی</th></tr></thead><tbody>' + rows + '</tbody></table>' + NOTE + SIG, true)];
   }
   /* ---------- جدول ۲: حداقل ۸۰٪ ---------- */
   function t2Pages(d) {
@@ -15072,7 +15079,7 @@ input,select,textarea{max-width:100%}
       rows += '<tr class="sum"><td colspan="8">جمع رشته بریال :</td><td>' + money(cum) + '</td><td></td><td>' + pct2(tot ? cum / tot * 100 : 0) + '</td><td>' + money(sum(picked, function (x) { return x.totP; })) + '</td></tr>';
       pages.push(page(headO('جدول ۲. ردیفهایی که در مجموع حایز حداقل ۸۰٪ درصد مبلغ برآورد هزینه کل کار هستند') +
         '<div style="font-weight:700;margin:2px 0">فهرست بهای واحد پایه رشته ' + esc(g.reshte) + '</div>' +
-        '<table><thead><tr><th>شماره</th><th>شماره فصل</th><th>عنوان فصل</th><th>شماره ردیف</th><th>شرح کامل ردیف</th><th>واحد</th><th>بهای واحد</th><th>مقدار</th><th>بهای کل ردیف</th><th>بهای واحد پیشنهادی</th><th>درصد بهای ردیف نسبت به برآورد کل</th><th>بهای کل پیشنهادی</th></tr></thead><tbody>' + rows + '</tbody></table>' + NOTE + SIG, true));
+        '<table class="w12"><thead><tr><th>شماره</th><th>شماره فصل</th><th>عنوان فصل</th><th>شماره ردیف</th><th>شرح کامل ردیف</th><th>واحد</th><th>بهای واحد</th><th>مقدار</th><th>بهای کل ردیف</th><th>بهای واحد پیشنهادی</th><th>درصد بهای ردیف نسبت به برآورد کل</th><th>بهای کل پیشنهادی</th></tr></thead><tbody>' + rows + '</tbody></table>' + NOTE + SIG, true));
     });
     return pages;
   }
