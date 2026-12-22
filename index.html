@@ -5191,7 +5191,7 @@ table.mb-grid{border-collapse:collapse;width:100%;font-size:.82rem;min-width:880
 table.mb-grid th{background:#f3efe7;color:#5b4a2f;padding:.42rem .35rem;border-bottom:2px solid #d8cfc0;white-space:nowrap;position:sticky;top:0;z-index:2}
 table.mb-grid td{border-bottom:1px solid #eee5d8;padding:.18rem .22rem;vertical-align:middle}
 /* ADDITION 39 — تفکیک چشمی و فاصلهٔ سطرها در جدول محاسبات تعدیل (مریم ۱۲:۲۲ «یکم تفکیک چشمی ضعیفه» + «خیلی بهم نزدیک هستند»): سطر فصل پررنگ‌تر با مرز بالا، و سطرها بازتر. */
-table.mb-grid.adj-det td{padding:.4rem .3rem;line-height:1.55}
+table.mb-grid.adj-det td{padding:.22rem .3rem;line-height:1.35} /* ADDITION 132: ارتفاع ردیف جزئیات تعدیل کمتر */
 table.mb-grid tr.adj-grp td{background:#e8dcbb;border-top:2px solid #b39b5e}
 table.mb-grid tr.sel td{background:#fdf3e0}
 table.mb-grid input[type=text],table.mb-grid input[type=number]{width:100%;min-width:52px;border:1px solid transparent;background:transparent;padding:.34rem .3rem;border-radius:6px;font:inherit}
@@ -9306,7 +9306,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       var qrows = g.rows.map(function (w) {
         var qLabel = w.m ? (AMON128[w.m.m - 1] + ' ' + w.m.y + ' — ' + fmtQ(w.m.days) + ' روز') : (w.q ? (w.q.y + ' — ' + AQ[w.q.q - 1]) : '—'); /* ADDITION 128 */
         if (!w.m && w.q && w.workPeriods && w.workPeriods.some(function (x) { return x.y !== w.q.y || x.q !== w.q.q; })) qLabel += ' (کارکرد ' + w.workPeriods.map(function (x) { return x.y + ' — ' + AQ[x.q - 1]; }).join(' + ') + ')';
-        return '<tr><td>' + E(qLabel) + '</td><td>' + (w.use ? E(w.basisLabel || (w.use.y + '-' + w.use.q)) + (w.monthNoIdx128 ? ' (ماه ' + E(AMON128[w.monthNoIdx128.m - 1]) + ' شاخص ماهانه ندارد)' : '') + (w.prov ? ' (موقت)' : '') + (w.via ? ' (از فصل ارشد ' + E(w.via) + ')' : (w.src === 'reshte' ? ' (شاخص رشته)' : '')) : '—') + '</td><td>' + E(w.ratio || '') + '</td><td class="res">' + (w.amt == null ? '—' : fmtM(w.amt)) + '</td><td class="res">' + (w.B == null ? '—' : fmtQ(w.B)) + '</td><td class="res">' + (w.A == null ? '—' : fmtQ(w.A)) + '</td><td class="res">' + kTxt(w.kk, A) + '</td><td class="res">' + (w.adj == null ? '—' : fmtM(w.adj)) + '</td></tr>';
+        return '<tr><td>' + E(qLabel) + '</td><td>' + (w.use ? E(w.basisLabel || (w.use.y + '-' + w.use.q)) + (w.monthNoIdx128 ? ' (ماه ' + E(AMON128[w.monthNoIdx128.m - 1]) + ' شاخص ماهانه ندارد)' : '') + (w.prov ? ' (موقت)' : '') + (w.src === 'reshte' && !w.via ? ' (شاخص رشته)' : '') /* ADDITION 132: یادداشت فصل ارشد از نمایش رفت */ : '—') + '</td><td>' + E(w.ratio || '') + '</td><td class="res">' + (w.amt == null ? '—' : fmtM(w.amt)) + '</td><td class="res">' + (w.B == null ? '—' : fmtQ(w.B)) + '</td><td class="res">' + (w.A == null ? '—' : fmtQ(w.A)) + '</td><td class="res">' + kTxt(w.kk, A) + '</td><td class="res">' + (w.adj == null ? '—' : fmtM(w.adj)) + '</td></tr>';
       }).join('');
       return head + qrows;
     }).join('');
@@ -11633,13 +11633,12 @@ function svMeasure111Legacy(form, units, meta) {
   }
 
   /* ADDITION 39 — قاب چاپ یکپارچه (مریم ۱۲:۲۴ «هربار نیاز نباشه از عرض و طول و هدر و فوتر یکی بشه»): ابعاد صفحه و شمارندهٔ صفحه عین PRINT_CSS صورت وضعیت (A4، حاشیه ۵میلی‌متر، «صفحه: N» در پایین صفحه) — یک تعریف مشترک برای تطبیق و تعدیل، نه یک قاب جدا برای هر فرم. */
-  var DF_PAGE_CSS = '@page{size:A4 portrait;margin:5mm}@page ls{size:A4 landscape;margin:5mm}@page{@bottom-left{content:"صفحه: " counter(page);font-size:10px}}@page ls{@bottom-left{content:"صفحه: " counter(page);font-size:10px}}section.page.ls{page:ls}';
+  var DF_PAGE_CSS = '@page{size:A4 portrait;margin:0}@page ls{size:A4 landscape;margin:0} /* ADDITION 132: حاشیه صفر مثل PRINT_CSS تا هدر/فوتر مرورگر (ساعت و تاریخ و about:blank) روی شیت نیاید؛ پدینگ داخلی بخش‌ها فرم را از لبه نگه می‌دارد */@page{@bottom-left{content:"صفحه: " counter(page);font-size:10px}}@page ls{@bottom-left{content:"صفحه: " counter(page);font-size:10px}}section.page.ls{page:ls}';
   var ADJR_CSS = '.adjr-frame{border:2px solid #000;outline:1px solid #000;outline-offset:3px;display:flex;flex-direction:column;padding:4mm;box-sizing:border-box;min-height:100%}' +
-    '.adjr table{font-size:11.5px;table-layout:fixed;border-collapse:collapse;border-spacing:0;border:1px solid #000}.adjr td,.adjr th{border:1px solid #000;padding:5px 5px;line-height:1.55;box-sizing:border-box}.adjr thead{display:table-header-group}.adjr tr{break-inside:avoid;page-break-inside:avoid}' +
-    '.adjr table th{font-size:11px}.adjr table td{font-size:11.5px}' +
-    '.adjr table td.arsh{white-space:normal!important}' +
+    '.adjr table{font-size:11.5px;table-layout:fixed;border-collapse:collapse;border-spacing:0;border:1px solid #000}.adjr td,.adjr th{border:1px solid #000;padding:3px 5px;line-height:1.35;box-sizing:border-box}.adjr thead{display:table-header-group}.adjr tr{break-inside:avoid;page-break-inside:avoid}' + /* ADDITION 132: ارتفاع ردیف جدول ۳ کمتر */
+    '.adjr table th{font-size:10px;line-height:1.3}.adjr table td{font-size:11.5px}' + /* ADDITION 132: فونت سرتیتر جدول ۳ یکم کمتر تا سرتیتر نهایت ۲ ردیف شود */
     /* ADDITION 131 (SV118): متن توضیحی کوچک زیر عدد، داخل همان سلول می‌شکند و روی سلول کناری نمی‌افتد */
-    '.adjr .adj-note{display:block;white-space:normal;font-size:9px;line-height:1.45;color:#333}' +
+    '.adjr .adj-note{display:block;white-space:normal;font-size:9px;line-height:1.3;color:#333}' + /* ADDITION 132 */
     '.adjr .adjr-title{text-align:center;font-weight:700;font-size:15px;margin:2mm 0;overflow-wrap:break-word}' +
     '.adjr .adjr-co{text-align:center;font-weight:700;font-size:13.5px}' +
     '.adjr .adjr-info{font-size:11.5px;margin:2mm 0}.adjr .adjr-irow{display:grid;grid-template-columns:repeat(4,1fr);gap:1mm 6mm}' +
@@ -11667,29 +11666,27 @@ function svMeasure111Legacy(form, units, meta) {
         /* ADDITION 39 — تفکیک چشمی فصل‌ها: سطر اول هر بلوک فصل مرز قوی دارد و بلوک‌های یکی‌درمیان سایهٔ روشن می‌گیرند. */
         var rowCls = function (wi) { var c = []; if (wi === 0) c.push('grp-first'); if (gi % 2 === 1) c.push('grp-alt'); return c.length ? ' class="' + c.join(' ') + '"' : ''; };
         g.rows.forEach(function (w, wi) {
-          /* ADDITION 130 (SV117 — مریم: «ردیف فصل ارشد رو فقط شماره فصل رو بنویس» + «اینطوری کلی جمع میشه»): ستون فصل ارشد فقط شمارهٔ فصل است (فصل قرض‌گرفته یا فصل خودش)؛ متن بلند قبلی ردیف‌ها را چندخطی و جدول را پخش می‌کرد. شاخص رشته‌ایِ بدون فصل «—» می‌گیرد. */
-          var arshTxt = (w.via || (g.ch !== '*' ? g.ch : null)) ? L39(E(w.via || g.ch)) : '—';
+          /* ADDITION 132 (SV119 — مریم: «فصل‌های ارشد رو کلا از فرم پاک کن»): ستون فصل ارشد از جدول ۳ حذف شد؛ منطق داخلی جایگزینی شاخص فصل ارشد سر جایش است و فقط نمایشش رفت. */
           rows += '<tr' + rowCls(wi) + '><td>' + (w.q ? L39(fmtQ(w.q.y)) : '—') + '</td><td>' + (w.m ? E(AMON128[w.m.m - 1]) + '<small class="adj-note">' + L39(fmtQ(w.m.days)) + ' روز</small>' : (w.q ? E(AQ[w.q.q - 1]) : '—')) /* ADDITION 131 */ + '</td><td>' + (g.ch === '*' ? '—' : L39(E(g.ch))) + '</td>' + /* ADDITION 128 */
             '<td>' + L39(fmtM(g.cur)) + '</td><td>' + L39(fmtM(g.prev)) + '</td><td>' + L39(fmtM(g.diff)) + '</td>' +
-            '<td>' + L39(E(String(w.ratio || '').replace(':', '/'))) + '</td>' +
+            '<td style="white-space:nowrap">' + L39(E(String(w.ratio || '').replace(':', '/'))) + '</td>' + /* ADDITION 132: نسبت مدت تک‌خطی */
             '<td>' + (w.amt == null ? '—' : L39(fmtM(w.amt))) + '</td>' +
             '<td>' + (w.B == null ? '—' : L39(fmtQ(w.B))) + '</td>' +
             '<td>' + (w.A == null ? '—' : L39(fmtQ(w.A)) + (w.prov ? '<small class="adj-note">(موقت)</small>' : '') + (w.basis === 'monthly' ? '<small class="adj-note">(ماهانه)</small>' : (w.monthNoIdx128 ? '<small class="adj-note">(سه‌ماهه؛ شاخص ماهانه ندارد)</small>' : '')) /* ADDITION 131 */) + '</td>' + /* ADDITION 128 */
             '<td>' + (w.kk == null ? '—' : L39((Number(w.kk) || 0).toLocaleString('fa-IR', { maximumFractionDigits: 4 }))) + '</td>' +
-            '<td class="arsh">' + arshTxt + '</td>' +
             '<td>' + (w.adj == null ? '—' : L39(fmtM(w.adj))) + '</td></tr>';
         });
-        rows += '<tr class="sum"><td colspan="7">جمع ' + (g.ch === '*' ? 'رشتهٔ ' + E(BN[bk]) : 'فصل ' + E(g.ch)) + '</td><td>' + L39(fmtM(g.sumAmt)) + '</td><td colspan="4"></td><td>' + L39(fmtM(g.sumAdj)) + '</td></tr>';
+        rows += '<tr class="sum"><td colspan="7">جمع ' + (g.ch === '*' ? 'رشتهٔ ' + E(BN[bk]) : 'فصل ' + E(g.ch)) + '</td><td>' + L39(fmtM(g.sumAmt)) + '</td><td colspan="3"></td><td>' + L39(fmtM(g.sumAdj)) + '</td></tr>'; /* ADDITION 132 */
       });
-      rows += '<tr class="sum"><td colspan="7">جمع تعدیل این دوره (رشته ' + E(BN[bk]) + ')</td><td></td><td colspan="4"></td><td>' + L39(fmtM(r.byBank[bk])) + '</td></tr>';
+      rows += '<tr class="sum"><td colspan="7">جمع تعدیل این دوره (رشته ' + E(BN[bk]) + ')</td><td></td><td colspan="3"></td><td>' + L39(fmtM(r.byBank[bk])) + '</td></tr>';
       if (bi === banks.length - 1) {
         var kosNet47p = (r && r.kosNet) || 0;
-        rows += '<tr class="sum"><td colspan="7">جمع تعدیل این صورت‌وضعیت (همهٔ رشته‌ها)</td><td></td><td colspan="4"></td><td>' + L39(fmtM(r.total)) + '</td></tr>';
+        rows += '<tr class="sum"><td colspan="7">جمع تعدیل این صورت‌وضعیت (همهٔ رشته‌ها)</td><td></td><td colspan="3"></td><td>' + L39(fmtM(r.total)) + '</td></tr>';
         if (kosNet47p) {
-          rows += '<tr class="sum"><td colspan="7">کسورات دفترچه مبالغ</td><td></td><td colspan="4"></td><td>' + L39((kosNet47p > 0 ? '+' : '−') + fmtM(Math.abs(kosNet47p))) + '</td></tr>' +
-            '<tr class="sum"><td colspan="7">جمع نهایی تعدیل این صورت‌وضعیت</td><td></td><td colspan="4"></td><td>' + L39(fmtM(r.total + kosNet47p)) + '</td></tr>';
+          rows += '<tr class="sum"><td colspan="7">کسورات دفترچه مبالغ</td><td></td><td colspan="3"></td><td>' + L39((kosNet47p > 0 ? '+' : '−') + fmtM(Math.abs(kosNet47p))) + '</td></tr>' +
+            '<tr class="sum"><td colspan="7">جمع نهایی تعدیل این صورت‌وضعیت</td><td></td><td colspan="3"></td><td>' + L39(fmtM(r.total + kosNet47p)) + '</td></tr>';
         }
-        rows += '<tr class="sum"><td colspan="7">جمع تعدیل تجمعی تا این سند</td><td></td><td colspan="4"></td><td>' + L39(fmtM(r.cum + kosNet47p)) + '</td></tr>';
+        rows += '<tr class="sum"><td colspan="7">جمع تعدیل تجمعی تا این سند</td><td></td><td colspan="3"></td><td>' + L39(fmtM(r.cum + kosNet47p)) + '</td></tr>';
       }
       var info = '<div class="adjr-info"><div class="adjr-irow">' +
         '<span><b>مبلغ اولیه پیمان:</b> ' + (p.amount > 0 ? L39(fmtM(p.amount)) : '') + '</span>' +
@@ -11706,15 +11703,15 @@ function svMeasure111Legacy(form, units, meta) {
       /* ADDITION 81 (SV71): عنوان در چاپ جدول ۳ هم با فاصله‌ معمولی می‌آید */
       var hdRepAdj = '<div style="display:flex;justify-content:space-between;align-items:flex-start"><span class="adjr-co">' + E(p.employer || '') + '</span><span>تاریخ گزارش: ' + L39(E(todayJ())) + '</span></div>' +
         '<div class="adjr-title">تعدیل مابه‌التفاوت پروژه: ' + E(String(p.title || '').replace(/\u00A0/g, ' ').replace(/\u202F/g, ' ')) + '</div>' + info;
-      var thead = '<thead><tr class="uni-rep-h"><td colspan="13">' + hdRepAdj + '</td></tr><tr><th colspan="2">دوره کارکرد</th><th rowspan="2">فصل</th><th rowspan="2">مبلغ صورت‌وضعیت فعلی</th><th rowspan="2">مبلغ صورت‌وضعیت قبلی شروع به کار</th><th rowspan="2">مابه‌التفاوت دو صورت‌وضعیت</th><th rowspan="2">نسبت مدت کارکرد در دوره به مدت کارکرد</th><th rowspan="2">مبلغ کارکرد در دوره</th><th rowspan="2">شاخص مبنا</th><th rowspan="2">شاخص دوره کارکرد</th><th rowspan="2">ضریب تعدیل</th><th rowspan="2">فصل ارشد (های) شاخص تعدیل</th><th rowspan="2">مبلغ تعدیل</th></tr>' +
+      var thead = '<thead><tr class="uni-rep-h"><td colspan="12">' + hdRepAdj + '</td></tr><tr><th colspan="2">دوره کارکرد</th><th rowspan="2">فصل</th><th rowspan="2">مبلغ فعلی صورت‌وضعیت</th><th rowspan="2">مبلغ قبلی / شروع به کار</th><th rowspan="2">مابه‌التفاوت</th><th rowspan="2">نسبت مدت کارکرد</th><th rowspan="2">کارکرد دوره</th><th rowspan="2">شاخص مبنا</th><th rowspan="2">شاخص دوره</th><th rowspan="2">ضریب تعدیل</th><th rowspan="2">مبلغ تعدیل</th></tr>' +
         '<tr><th>سال</th><th>سه‌ماهه / ماه</th></tr></thead>'; /* ADDITION 128 */
       /* ADDITION 39 — هشدار شاخص ناقص یک‌بار در ابتدای بدنهٔ جدول (نه در سربرگِ تکراری)؛ امضا در tfoot تا در پایین هر صفحه (از جمله صفحهٔ آخر) بنشیند. */
-      var missRow = r.miss ? '<tr><td colspan="13" style="color:#b3261e;font-weight:700;text-align:right">⚠ شاخص ' + fmtQ(r.miss) + ' فصل کامل نیست؛ مبلغ آن فصل‌ها در این چاپ ناقص است. از صفحهٔ تعدیل، پنل «شاخص‌های موردنیاز» را کامل کنید.</td></tr>' : '';
+      var missRow = r.miss ? '<tr><td colspan="12" style="color:#b3261e;font-weight:700;text-align:right">⚠ شاخص ' + fmtQ(r.miss) + ' فصل کامل نیست؛ مبلغ آن فصل‌ها در این چاپ ناقص است.</td></tr>' : '';
       /* ADDITION 77 (SV67 — مریم ۱۴۰۵/۰۹/۱۳: ستون «مبلغ تعدیل» در چاپ بریده می‌شد — عدد ۱۵رقمی ≈۲۶٫۹mm در ستون ۹٫۵٪ (≈۲۲٫۳mm در قاب چرخیدهٔ ۲۳۵mm) جا نداشت و رقم اول زیر خط قاب گم می‌شد؛ در پیش‌نمایش همان ستون ≈۳۷mm بود): سهم «مبلغ تعدیل» ۹٫۵٪ → ۱۳٪ (≈۳۰٫۵mm در ۲۳۵mm، ≈۳۴٫۵mm در افقی واقعی ۲۶۵mm — عدد ۱۵رقمی + padding جا می‌شود) و همان ۳٫۵ واحد درصد از «نسبت مدت» (۱۱٪ → ۸٫۵٪، محتوایش «۱۰/۱۶۰» کوتاه است) و «فصل ارشد» (۹٪ → ۸٪، متن می‌شکند) گرفته شد؛ جمع colgroup همچنان ۱۰۰٪. */
       return '<section class="page ls an27 adjr" dir="rtl" style="font-family:inherit;padding:7mm 7mm 2mm;page-break-after:always">' +
         (bi === 0 ? '<style>' + ADJR_CSS + '</style>' : '') +
         '<div class="adjr-frame">' +
-        '<table style="width:100%;border-collapse:collapse"><colgroup><col style="width:4.5%"><col style="width:6%"><col style="width:3.5%"><col style="width:10.5%"><col style="width:10%"><col style="width:10.5%"><col style="width:6%"><col style="width:10.5%"><col style="width:6%"><col style="width:8%"><col style="width:5%"><col style="width:4.5%"><col style="width:15%"></colgroup>' /* ADDITION 131: مبلغ‌های ۱۱رقمی در ستون خودشان جا می‌شوند و نسبت مدت با مابه‌التفاوت یکی دیده نمی‌شود */ + thead + '<tbody>' + missRow + rows + '</tbody><tfoot><tr class="uni-rep-f"><td colspan="13">' + adjSignFooter() + '</td></tr></tfoot></table>' +
+        '<table style="width:100%;border-collapse:collapse"><colgroup><col style="width:4.5%"><col style="width:6%"><col style="width:3.5%"><col style="width:10.5%"><col style="width:10%"><col style="width:10.5%"><col style="width:7%"><col style="width:11%"><col style="width:6.5%"><col style="width:9%"><col style="width:5.5%"><col style="width:16%"></colgroup>' /* ADDITION 132: ستون فصل ارشد حذف و عرضش بین مبلغ تعدیل و ستون‌های مبلغ/شاخص و نسبت مدت (۶٪ ← ۷٪) تقسیم شد؛ جمع ۱۰۰٪ */ /* ADDITION 131: مبلغ‌های ۱۱رقمی در ستون خودشان جا می‌شوند و نسبت مدت با مابه‌التفاوت یکی دیده نمی‌شود */ + thead + '<tbody>' + missRow + rows + '</tbody><tfoot><tr class="uni-rep-f"><td colspan="12">' + adjSignFooter() + '</td></tr></tfoot></table>' +
         '</div></section>';
     }).join('');
     try { showPreview('<div dir="rtl" style="font-family:inherit">' + secs + '</div>', 'تعدیل'); } catch (e) { T('پیش‌نمایش چاپ آماده نشد.', 1); }
@@ -11728,9 +11725,9 @@ function svMeasure111Legacy(form, units, meta) {
      خطوط خودکار کسورات انبار (wh) چون نرخ نیستند و مبلغ واقعی سندند، در این بازاعمال نمی‌آیند. */
   var ADJRPT = ['محاسبات تعدیل', 'خلاصه تعدیل', 'خلاصه تعدیل + کسورات', 'تعدیل هر سه ماهه', 'تطبیق مصالح پایکار', 'جدول تفکیک فصول', 'دوره های صورت وضعیت'];
   /* ADDITION 77 (SV67 — مریم ۱۲:۵۵): بخش‌های گزارش تعدیل (محاسبات ۷ستونه، خلاصه، کسورات، سه‌ماهه، دوره‌ها) B Nazanin می‌شوند؛ تیتر (.adjx-t)، زیرعنوان (.adjx-s) و بلوک امضا (.adjx-foot) B Titr. */
-  var ADJX_CSS = '.adjx table{width:100%;border-collapse:collapse;font-size:11.5px}.adjx th,.adjx td{border:1px solid #000;padding:3px 5px;line-height:1.45}.adjx th{background:#eee}.adjx tr.sum td{font-weight:700;background:#eef1f2}.adjx tr.grp td{font-weight:700;background:#f7f3ea}.adjx h4{margin:.7rem 0 .3rem;font-size:12.5px}.adjx{font-family:\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif}.adjx .adjx-t,.adjx .adjx-s,.adjx .adjx-foot{font-family:\'B Titr\',\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif}' +
+  var ADJX_CSS = '.adjx table{width:100%;border-collapse:collapse;font-size:11.5px}.adjx th,.adjx td{border:1px solid #000;padding:2px 5px;line-height:1.35} /* ADDITION 132: ارتفاع ردیف گزارش‌های تعدیل کمتر */.adjx th{background:#eee;font-size:10.5px;line-height:1.3} /* ADDITION 132: فونت سرتیتر گزارش‌ها یکم کمتر */.adjx tr.sum td{font-weight:700;background:#eef1f2}.adjx tr.grp td{font-weight:700;background:#f7f3ea}.adjx h4{margin:.7rem 0 .3rem;font-size:12.5px}.adjx{font-family:\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif}.adjx .adjx-t,.adjx .adjx-s,.adjx .adjx-foot{font-family:\'B Titr\',\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif}' +
   /* ADDITION 131 (SV118): توضیح کوچک زیر متن سلول؛ سلول محاسبات سرریز نمی‌کند */
-  '.adjx .adj-note{display:block;white-space:normal;font-size:9.5px;line-height:1.45;color:#333}.adjcalc td{overflow:hidden}';
+  '.adjx .adj-note{display:block;white-space:normal;font-size:9.5px;line-height:1.3;color:#333}.adjcalc td{overflow:hidden}';
   function adjxSec(p, b, title, sub, inner, ls, first, xcls) {
     return '<section class="page' + (ls ? ' ls' : '') + (xcls ? ' ' + xcls : '') + '" dir="rtl" style="font-family:inherit;padding:10mm 10mm 2mm;page-break-after:always">' +
       (first ? '<style>' + ADJX_CSS + '</style>' : '') +
@@ -11881,7 +11878,7 @@ function svMeasure111Legacy(form, units, meta) {
     if (n === 1) {
       var rows = '';
       r.groups.forEach(function (g) {
-        rows += '<tr class="grp"><td colspan="7">' + E(BN[g.bank] || g.bank) + ' — ' + (g.ch === '*' ? 'شاخص رشته‌ای' : 'فصل ' + E(g.ch) + faslName(g.ch, g.bank)) + (g.haul3 ? ' — شامل بخش حمل (' + fmtM(g.haul3) + ' ریال)' : '') + ((r.haul3Src || {})[g.key] ? ' — از مبلغ این فصل، ' + fmtM(r.haul3Src[g.key]) + ' ریال «بخش حمل» (مترمکعب‌کیلومتر) است و در فصل ۲۸ تعدیل شده؛ بقیه «سایر»' : '') + '</td></tr>';
+        rows += '<tr class="grp"><td colspan="6">' + E(BN[g.bank] || g.bank) + ' — ' + (g.ch === '*' ? 'شاخص رشته‌ای' : 'فصل ' + E(g.ch) + faslName(g.ch, g.bank)) + (g.haul3 ? ' — شامل بخش حمل (' + fmtM(g.haul3) + ' ریال)' : '') + ((r.haul3Src || {})[g.key] ? ' — از مبلغ این فصل، ' + fmtM(r.haul3Src[g.key]) + ' ریال «بخش حمل» (مترمکعب‌کیلومتر) است و در فصل ۲۸ تعدیل شده؛ بقیه «سایر»' : '') + '</td></tr>';
         g.rows.forEach(function (w) {
           /* ADDITION 81 (SV71): حمزه از سطر دوره در گزارش تعدیل حذف شد */
           /* ADDITION 130: ردیف ماهانه با نام ماه و روز و نسبت مدت می‌آید تا دو ردیف یک سه‌ماهه از هم شناخته شوند */
@@ -11890,12 +11887,11 @@ function svMeasure111Legacy(form, units, meta) {
             '<td>' + (w.B == null ? '—' : fmtQ(w.B)) + '</td>' +
             '<td>' + (w.A == null ? '—' : fmtQ(w.A) + (w.prov ? '<small class="adj-note">(موقت)</small>' : '')) + '</td>' + /* ADDITION 131 */
             '<td>' + (w.kk == null ? '—' : kTxt(w.kk, A)) + '</td>' +
-            '<td>' + ((w.via || (g.ch !== '*' ? g.ch : null)) ? '<span dir="ltr" style="unicode-bidi:embed">' + E(w.via || g.ch) + '</span>' : '—') + '</td>' + /* ADDITION 130: فصل ارشد فقط شماره */
             '<td>' + (w.adj == null ? '—' : fmtM(w.adj)) + '</td></tr>'; });
-        rows += '<tr class="sum"><td>جمع فصل</td><td>' + fmtM(g.sumAmt) + '</td><td colspan="4"></td><td>' + fmtM(g.sumAdj) + '</td></tr>'; });
-      rows += '<tr class="sum"><td>جمع کل</td><td>' + fmtM(r.groups.reduce(function (s, g) { return s + g.sumAmt; }, 0)) + '</td><td colspan="4"></td><td>' + fmtM(r.total) + '</td></tr>';
+        rows += '<tr class="sum"><td>جمع فصل</td><td>' + fmtM(g.sumAmt) + '</td><td colspan="3"></td><td>' + fmtM(g.sumAdj) + '</td></tr>'; }); /* ADDITION 132 */
+      rows += '<tr class="sum"><td>جمع کل</td><td>' + fmtM(r.groups.reduce(function (s, g) { return s + g.sumAmt; }, 0)) + '</td><td colspan="3"></td><td>' + fmtM(r.total) + '</td></tr>'; /* ADDITION 132 */
       /* ADDITION 77 (SV67 — مریم ۱۴۰۵/۰۹/۱۳ ۱۲:۴۹ «محاسبات گزارش با محاسبات قسمت چاپ فرمش یکی نیست» + چاپ تازه 03-02.pdf (۱۲:۴۱): جدول ۷ستونهٔ گزارش روی کاغذ عمودی با جدول چرخیده آمد): فرم محاسباتِ گزارش (۷ ستون) با فرم محاسباتِ چاپ (جدول ۳، ۱۴ ستون، adjr) یکی نیست؛ این بخش با کلاس 'adjcalc' نشانه‌گذاری می‌شود تا measure() آن را هم مثل adjr از چرخش .df47-rot معاف کند و روی کاغذ افقی واقعی چاپ شود. ستون «مبلغ تعدیل» این فرم بریده نمی‌شود (اعداد 03-02.pdf کامل‌اند) پس colgroup آن دست نمی‌خورد. */
-      return adjxSec(p, b, 'محاسبات تعدیل', sub, adjxTbl(['دورهٔ کارکرد', 'مبلغ کارکرد در دوره (ریال)', 'شاخص مبنا', 'شاخص دوره', 'ضریب تعدیل', 'فصل ارشد', 'مبلغ تعدیل (ریال)'], rows, [17, 19, 12, 13, 12, 10, 17]) /* ADDITION 131 */, true, true, 'adjcalc');
+      return adjxSec(p, b, 'محاسبات تعدیل', sub, adjxTbl(['دورهٔ کارکرد', 'کارکرد دوره (ریال)', 'شاخص مبنا', 'شاخص دوره', 'ضریب تعدیل', 'مبلغ تعدیل (ریال)'], rows, [19, 21, 13, 14, 13, 20]) /* ADDITION 132: سرتیتر کوتاه‌تر */ /* ADDITION 132: ستون فصل ارشد حذف؛ عرضش بین بقیه تقسیم شد */ /* ADDITION 131 */, true, true, 'adjcalc');
     }
     if (n === 2 || n === 3) {
       var rows2 = r.groups.map(function (g, i) { return '<tr><td>' + fmtQ(i + 1) + '</td><td>' + E(BN[g.bank] || g.bank) + '</td><td>' + (g.ch === '*' ? 'شاخص رشته‌ای' : 'فصل ' + E(g.ch) + faslName(g.ch, g.bank)) + '</td><td>' + fmtM(g.diff) + '</td><td>' + fmtM(g.sumAdj) + '</td></tr>'; }).join('') +
@@ -17316,7 +17312,7 @@ table.mb-grid input:focus{background:var(--surface)}
     try { w = window.open('', '_blank'); } catch (e) {}
     if (!w) return false;
     measure(raw, styles, function (res) {
-      var html = '<!DOCTYPE html><html dir="rtl" lang="fa"><head><meta charset="utf-8"><title>چاپ گزارش</title>' + styles +
+      var html = '<!DOCTYPE html><html dir="rtl" lang="fa"><head><meta charset="utf-8"><title> </title>' + styles +
         '<style>' + printCss92(printSet92()) + '</style></head><body>' + pgNos98(df69PrintFooter(applyMeasure(raw, res))) +
         '<scr' + 'ipt>window.onload=function(){setTimeout(function(){window.print()},400)}<\/scr' + 'ipt></body></html>';
       try { w.document.open(); w.document.write(html); w.document.close(); } catch (e) {}
@@ -17341,7 +17337,7 @@ table.mb-grid input:focus{background:var(--surface)}
     pf.style.cssText = 'position:absolute;left:-9999px;top:0;width:210mm;height:297mm;border:0';
     document.body.appendChild(pf);
     measure(raw, styles, function (res) {
-      var html = '<!DOCTYPE html><html dir="rtl" lang="fa"><head><meta charset="utf-8"><title>چاپ گزارش</title>' + styles +
+      var html = '<!DOCTYPE html><html dir="rtl" lang="fa"><head><meta charset="utf-8"><title> </title>' + styles +
         '<style>' + printCss92(printSet92()) + '</style></head><body>' + pgNos98(df69PrintFooter(applyMeasure(raw, res))) + '</body></html>';
       try {
         var pd = pf.contentDocument;
