@@ -358,6 +358,14 @@ body,.side,.top,.panel,.card,.stat,.btn,#nav button,.subnav{transition:backgroun
 @keyframes d113ring{from{stroke-dashoffset:100}to{stroke-dashoffset:calc(100 - var(--p))}}
 @media(max-width:1100px){.d113-kpis{grid-template-columns:1fr 1fr}.d113-grid2,.d113-grid2b{grid-template-columns:1fr}.d113-pulse{grid-template-columns:1fr}}
 @media(max-width:850px){.d113-search{display:none}.d113-kpis{grid-template-columns:1fr 1fr}.navgrp{display:none}#nav button{width:auto}#nav button>span{display:none}.brand small{display:none}.d113-chip2{display:none}}
+/* SV114: ریل جمع‌شده تمیز — سرگروه و برچسب هرگز وسط عبارت نمی‌شکند */
+.navgrp{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nav button>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.brand-tx{white-space:nowrap;overflow:hidden}
+.app.min .side:not(:hover) .navgrp{display:none}
+.app.min .side:not(:hover) .brand-tx{display:none}
+.app.min .side:not(:hover) #sidePin{display:none}
+.app.min .side:not(:hover) #nav button{justify-content:center}
 @media(prefers-reduced-motion:reduce){.d113-kpi,.d113-pu,.d113-bb,.d113-rv,.d113-sc-p,.d113-sc-a,#nav button.on .ic3d,#nav button.on::after{animation:none!important}body,.side,.top,.panel,.card,.stat,.btn,#nav button,.d113-kpi,.d113-pu,.d113-fl{transition:none!important}}
 }
 .mb-scroll{background:var(--surface)!important;border-color:var(--border)!important}
@@ -419,7 +427,7 @@ table.mb-grid td{border-bottom-color:var(--border)}
 <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l4 4v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20V4.5A1.5 1.5 0 0 1 5 3z" fill="url(#gBlue)"/><rect x="7.5" y="3" width="8" height="5.5" fill="#dbeafe"/><rect x="7" y="13.5" width="10" height="7" rx="1" fill="#dbeafe"/></symbol>
 </defs></svg>
 <div class="app"><aside class="side"><div class="brand"><span class="brand-ic"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-building"/></svg></span><span class="brand-tx">دفتر فنی<small>سامانه مدیریت پروژه‌های عمرانی</small></span></div><button type="button" id="sidePin" title="سنجاق کردن منو (جمع نشود)"><span class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-pin"/></svg></span><span> سنجاق منو</span></button><nav class="nav" id="nav"><div class="navgrp">اصلی</div><button data-p="dashboard" title="داشبورد"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-grid"/></svg></i><span>داشبورد</span></button><button data-p="projects" title="پروژه‌ها و کارگاه‌ها"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-building"/></svg></i><span>پروژه‌ها و کارگاه‌ها</span></button><div class="navgrp">دفتر فنی</div><button data-p="engineering" disabled title="دفتر فنی و مهندسی"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-ruler"/></svg></i><span>دفتر فنی و مهندسی</span></button><button data-p="planning" disabled title="برنامه‌ریزی و کنترل پروژه"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-calclock"/></svg></i><span>برنامه‌ریزی و کنترل پروژه</span></button><div class="navgrp">قرارداد و مالی</div><button data-p="contracts" disabled title="قراردادها و پیمانکاران"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-file"/></svg></i><span>قراردادها و پیمانکاران</span></button><button data-p="finance" disabled title="مالی و بازرگانی"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-wallet"/></svg></i><span>مالی و بازرگانی</span></button><button data-p="warehouse" disabled title="انبار و تدارکات"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-box"/></svg></i><span>انبار و تدارکات</span></button><div class="navgrp">اسناد و کیفیت</div><button data-p="documents" disabled title="اسناد، مکاتبات و جلسات"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-files"/></svg></i><span>اسناد، مکاتبات و جلسات</span></button><button data-p="hse" disabled title="ایمنی و بهداشت"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-shield"/></svg></i><span>ایمنی و بهداشت</span></button><button data-p="qc" disabled title="کنترل کیفیت"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-check"/></svg></i><span>کنترل کیفیت</span></button><button data-p="tenders" disabled title="مناقصات"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-scale"/></svg></i><span>مناقصات</span></button><button data-p="forms" disabled title="فرم‌ساز"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-form"/></svg></i><span>فرم‌ساز</span></button><div class="navgrp">مرجع و سامانه</div><button data-p="cbanks" title="بانک‌های مرجع و اطلاعاتی"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-db"/></svg></i><span>بانک‌های مرجع و اطلاعاتی</span></button><button data-p="security" title="کاربران و دسترسی"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-lock"/></svg></i><span>کاربران و دسترسی</span></button><button data-p="settings" title="تنظیمات"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-gear"/></svg></i><span>تنظیمات</span></button><button id="logoutBtn" style="display:none" onclick="secLogout()" title="خروج"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-out"/></svg></i><span>خروج</span></button></nav></aside>
-<main class="main"><header class="top"><div><small>دفتر فنی / <span id="crumb">داشبورد</span></small><div id="title" style="font-weight:700;margin-top:5px">نمای کلی سامانه</div></div><div class="d113-search"><span class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-search"/></svg></span><input id="gSearch" type="text" placeholder="جستجوی پروژه، پیمان، صورت وضعیت…" autocomplete="off" oninput="gSearch113(this.value)" onkeydown="gSearchKey113(event)"><div id="gRes" class="d113-gres"></div></div><div class="tr"><span id="d113Date" class="d113-chip2"></span><div id="active">پروژه‌ای انتخاب نشده</div><button class="btn" id="fsBtn" title="تمام‌صفحه" aria-label="تمام‌صفحه" onclick="toggleFs()"><span class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-full"/></svg></span></button><button class="btn d113-themebtn" id="themeBtn" title="تغییر تم" aria-label="تغییر تم">🌙</button><span id="d113User" class="d113-user"></span></div></header><section class="content" id="content"></section></main></div>
+<main class="main"><header class="top"><div><small>دفتر فنی / <span id="crumb">داشبورد</span></small><div id="title" style="font-weight:700;margin-top:5px">نمای کلی سامانه</div></div><div class="d113-search"><span class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-search"/></svg></span><input id="gSearch" type="text" placeholder="جستجوی پروژه، پیمان، صورت وضعیت…" autocomplete="off" oninput="gSearch113(this.value)" onkeydown="gSearchKey113(event)"><div id="gRes" class="d113-gres"></div></div><div class="tr"><span id="d113Date" class="d113-chip2"></span><div id="active">پروژه‌ای انتخاب نشده</div><button class="btn" id="fsBtn" title="تمام‌صفحه" aria-label="تمام‌صفحه" onclick="toggleFs()"><span class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-full"/></svg></span></button><span id="d113User" class="d113-user"></span></div></header><section class="content" id="content"></section></main></div>
 <div id="toast" class="toast" role="status"></div>
 
 <script>
@@ -632,13 +640,33 @@ function loadUI(){let u=null;try{u=JSON.parse(localStorage.getItem(UIK))}catch(e
 let UI=loadUI();const prefs=()=>UI.users[UI.current],userName=()=>(window.__sess&&window.__sess.name)||prefs().name;
 function saveUI(){try{localStorage.setItem(UIK,JSON.stringify(UI))}catch(e){}}
 function applyPrefs(){const p=prefs(),r=document.documentElement;r.setAttribute('data-skin',p.skin);r.setAttribute('data-theme',p.theme);r.setAttribute('data-density',p.density);r.style.setProperty('--zoom',String(p.zoom));
- if(typeof pushPrefsToFrames==='function')pushPrefsToFrames();try{$('themeBtn').innerHTML=themeBtn113HTML();var _t113=THEMES113.find(x=>x.k===themeKey113());$('themeBtn').title='تم: '+(_t113?_t113.n:'سفارشی')+' — برای تغییر کلیک کنید'}catch(e){$('themeBtn').textContent=p.theme==='dark'?'☀️':'🌙'}const m=document.querySelector('meta[name=theme-color]');if(m)m.content=p.theme==='dark'?'#0c1220':SKINS[p.skin].l}
+ if(typeof pushPrefsToFrames==='function')pushPrefsToFrames();/* SV114: انتخاب تم فقط در تنظیمات است */try{var _d49=(p.df49!=null?p.df49:(localStorage.getItem('df_theme49')||''));if(_d49)r.setAttribute('data-df49',_d49);else r.removeAttribute('data-df49')}catch(e){}const m=document.querySelector('meta[name=theme-color]');if(m)m.content=p.theme==='dark'?'#0c1220':SKINS[p.skin].l}
 function setPref(k,v){prefs()[k]=v;saveUI();applyPrefs()}
 /*SV113 THEME*/
 const THEMES113=[{k:'navy-dark',n:'تیره سرمه‌ای',skin:'navy',theme:'dark',ic:'moon'},{k:'light',n:'روشن',skin:'navy',theme:'light',ic:'sun'},{k:'amber',n:'سرمه‌ای و کهربایی',skin:'amber',theme:'light',ic:'palette'}];
 function themeKey113(){const p=prefs();const t=THEMES113.find(x=>x.skin===p.skin&&x.theme===p.theme);return t?t.k:'custom'}
-function setTheme113(k){const t=THEMES113.find(x=>x.k===k);if(!t)return;const p=prefs();p.skin=t.skin;p.theme=t.theme;p.ui113=1;saveUI();try{db.uiTheme=k;save()}catch(e){}applyPrefs();render()}
+function setTheme113(k){const t=THEMES113.find(x=>x.k===k);if(!t)return;const p=prefs();p.skin=t.skin;p.theme=t.theme;p.df49='';p.ui113=1;saveUI();try{localStorage.setItem('df_theme49','')}catch(e){}try{db.uiTheme=k;save()}catch(e){}applyPrefs();render()}
 function cycleTheme113(){const i=THEMES113.findIndex(x=>x.k===themeKey113());setTheme113(THEMES113[(i+1)%THEMES113.length].k)}
+/* SV114: یک کنترل تم در تنظیمات — همه ظاهرهای قبلی در یک انتخاب‌گر */
+const THEMES114=[
+{k:'navy-dark',n:'تیره سرمه‌ای',desc:'تم پیش‌فرض برنامه',dots:['#0f1420','#171e2e','#4f7cff'],skin:'navy',theme:'dark',df49:''},
+{k:'light',n:'روشن',desc:'روشن و تمیز با منوی سرمه‌ای',dots:['#f4f6fb','#ffffff','#2563eb'],skin:'navy',theme:'light',df49:''},
+{k:'amber',n:'سرمه‌ای و کهربایی',desc:'روشن با لهجه کهربایی و منوی سرمه‌ای',dots:['#f7f5f1','#1b2a4a','#e08a3c'],skin:'amber',theme:'light',df49:''},
+{k:'amber-dark',n:'کهربایی تیره',desc:'سرمه‌ای تیره با لهجه کهربایی',dots:['#131c30','#1b2a4a','#e08a3c'],skin:'amber',theme:'dark',df49:''},
+{k:'warm',n:'گرم',desc:'پوسته گرم کلاسیک برنامه',dots:['#fdf3e7','#2e1a0c','#c2410c'],skin:'warm',theme:'light',df49:''},
+{k:'green',n:'سبز سازمانی',desc:'روشن با لهجه سبز',dots:['#f1f6f2','#ffffff','#1b6b45'],skin:'green',theme:'light',df49:''},
+{k:'gray',n:'خاکستری',desc:'روشن و خنثی',dots:['#f3f4f6','#ffffff','#374151'],skin:'gray',theme:'light',df49:''},
+{k:'purple',n:'بنفش',desc:'روشن با لهجه بنفش',dots:['#f5f3fa','#ffffff','#5b21b6'],skin:'purple',theme:'light',df49:''},
+{k:'cream',n:'کرم کلاسیک',desc:'کرم گرم با لهجه قهوه‌ای',dots:['#f6f1e4','#fffdf7','#7a4b1e'],skin:'cream',theme:'light',df49:''},
+{k:'mini',n:'روشن مینیمال',desc:'سفید و تمیز، لهجه آبی',dots:['#f7f7f5','#ffffff','#2f5cff'],skin:'navy',theme:'light',df49:'mini'},
+{k:'glass',n:'تیره شیشه‌ای',desc:'شیشه‌ای تیره با لهجه نارنجی',dots:['#171310','#2e2620','#ff6a2b'],skin:'navy',theme:'dark',df49:'glass'},
+{k:'violet',n:'روشن بنفش',desc:'روشن با لهجه بنفش و هاله رنگی ملایم',dots:['#f4f4fa','#ffffff','#7c5cff'],skin:'purple',theme:'light',df49:'violet'},
+{k:'navy49',n:'سرمه‌ای کلاسیک',desc:'تیره سرمه‌ای حرفه‌ای',dots:['#141a33','#171f42','#5b8cff'],skin:'navy',theme:'dark',df49:'navy'},
+{k:'teal',n:'سبز تیره',desc:'روشن با منوی سبز تیره و لهجه نارنجی',dots:['#f6f7f4','#0c3230','#0e7a5f'],skin:'green',theme:'light',df49:'teal'}];
+function df49Cur114(){const p=prefs();if(p.df49!=null)return p.df49;try{return localStorage.getItem('df_theme49')||''}catch(e){return ''}}
+function themeKey114(){const p=prefs(),d=df49Cur114();const t=THEMES114.find(x=>x.df49===d&&x.skin===p.skin&&x.theme===p.theme);return t?t.k:'custom'}
+function setTheme114(k){const t=THEMES114.find(x=>x.k===k);if(!t)return;const p=prefs();p.skin=t.skin;p.theme=t.theme;p.df49=t.df49;p.ui113=1;saveUI();try{localStorage.setItem('df_theme49',t.df49)}catch(e){}try{db.uiTheme=k;save()}catch(e){}applyPrefs();render()}
+function setMode114(m){const p=prefs();p.theme=(m==='dark'?'dark':'light');p.ui113=1;saveUI();try{db.uiTheme=themeKey114();save()}catch(e){}applyPrefs();render()}
 function ic3d113(n){return '<svg class="ic3d-svg" aria-hidden="true"><use href="#i-'+n+'"/></svg>'}
 function themeBtn113HTML(){const t=THEMES113.find(x=>x.k===themeKey113());return '<span class="ic3d">'+ic3d113(t?t.ic:(prefs().theme==='dark'?'sun':'moon'))+'</span><span class="d113-tn">'+(t?t.n:'تم سفارشی')+'</span>'}
 function gSearch113(q){var box=$('gRes');if(!box)return;q=String(q||'').trim();if(!q){box.innerHTML='';box.classList.remove('open');return}
@@ -4738,9 +4766,8 @@ function pgSettings0(){const p=prefs(),sz=(JSON.stringify(db).length/1024).toFix
  return`<div class="head"><div><h1>تنظیمات و کاربران</h1><p>ظاهر نرم‌افزار، پروفایل کاربر و پشتیبان‌گیری از اطلاعات</p></div></div>
  <div class="panel"><h3>ظاهر نرم‌افزار — کاربر: ${esc(p.name)}</h3><p style="font-size:.75rem">تنظیمات هر کاربر جداگانه روی همین مرورگر ذخیره می‌شود. این بخش ورود با رمز نیست؛ فقط پروفایل ظاهر و ثبت «چه کسی» تغییر داده است.</p>
  <label>کاربر</label><div class="row"><select id="stUser" style="max-width:240px" onchange="UI.current=this.value;saveUI();applyPrefs();render()">${Object.entries(UI.users).map(([id,u])=>`<option value="${id}" ${id===UI.current?'selected':''}>${esc(u.name)}</option>`).join('')}</select><button class="btn" onclick="userAdd()">کاربر جدید</button><button class="btn" onclick="userRen()">تغییر نام</button><button class="btn danger" onclick="userDel()" ${Object.keys(UI.users).length<2?'disabled':''}>حذف</button></div>
- <label>پوسته‌ی رنگی</label><div class="row">${Object.entries(SKINS).map(([k,s])=>`<button class="sw ${k===p.skin?'on':''}" style="--c:${p.theme==='dark'?s.d:s.l}" onclick="setPref('skin','${k}');render()" aria-pressed="${k===p.skin}"><i></i>${s.n}</button>`).join('')}</div>
- <label>حالت نمایش</label><div class="seg"><button class="${p.theme==='light'?'on':''}" onclick="setPref('theme','light');render()">روشن</button><button class="${p.theme==='dark'?'on':''}" onclick="setPref('theme','dark');render()">تیره</button></div>
- <label>تم برنامه</label><div class="seg">${THEMES113.map(t=>`<button class="${themeKey113()===t.k?'on':''}" onclick="setTheme113('${t.k}')">${t.n}</button>`).join('')}</div>
+ <label>تم</label><div class="df49-grid">${THEMES114.map(t=>`<button type="button" class="df49-sw ${themeKey114()===t.k?'on':''}" data-t="${t.k}" onclick="setTheme114('${t.k}')"><span class="dots">${t.dots.map(d=>`<i style="background:${d}"></i>`).join('')}</span><b>${t.n}</b><span>${t.desc}</span></button>`).join('')}</div>
+ <label>حالت نمایش</label><div class="seg"><button class="${p.theme==='light'?'on':''}" onclick="setMode114('light')">روشن</button><button class="${p.theme==='dark'?'on':''}" onclick="setMode114('dark')">تیره</button></div>
  <label>اندازه‌ی فونت سراسری: <b id="stZv">${Math.round(p.zoom*100)}٪</b></label><div class="row" style="max-width:420px"><input type="range" id="stZoom" min="80" max="150" step="5" value="${Math.round(p.zoom*100)}" oninput="$('stZv').textContent=this.value+'٪'" onchange="setPref('zoom',this.value/100)" style="flex:1"><button class="btn" onclick="setPref('zoom',1);render()">۱۰۰٪</button></div>
  <label>تراکم صفحه</label><div class="seg"><button class="${p.density==='standard'?'on':''}" onclick="setPref('density','standard');render()">استاندارد</button><button class="${p.density==='compact'?'on':''}" onclick="setPref('density','compact');render()">فشرده</button></div>
  <div style="margin-top:1rem"><button class="btn" onclick="Object.assign(prefs(),DEFP);saveUI();applyPrefs();render()">بازگشت به پیش‌فرض</button></div></div>
@@ -4780,7 +4807,6 @@ function restoreFile(inp){const f=inp.files[0];inp.value='';if(!f)return;const r
   d.showModal()};r.readAsText(f)}
 /* ═══ راه‌اندازی ═══ */
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.p));
-$('themeBtn').onclick=()=>{cycleTheme113()};
 applyPrefs();try{partyMigrate()}catch(e){console.error(e)}if(!projOf(activeId))activeId='';save();secGate();render();
 
 </script>
@@ -17339,16 +17365,17 @@ input,select,textarea{max-width:100%}
 })();
 </script>
 <style id="df-fix49">
+@media screen{
 /* df-fix49 — پوسته‌های قابل انتخاب در تنظیمات (فقط ظاهر؛ منطق و داده دست‌نخورده) */
-html[data-df49="mini"]{--bg:#f7f7f5;--surface:#ffffff;--surface2:#f4f4f1;--surface3:#ececf0;--border:#e8e8e4;--border2:#c9c9c2;--text:#17181c;--text2:#55565e;--text3:#a7abb6;--primary:#2f5cff;--primary-h:#1e46d8;--primary-fg:#fff;--soft:#eef2ff;--side:#ffffff;--side-text:#3c3f47;--side-on:#eef2ff;--ok:#12915f;--okbg:#e7f7ef;--warn:#a86a00;--warnbg:#fdf3e0;--warnbr:#ecd9a8;--bad:#d92d20;--badbg:#fdecec;--shadow:0 1px 2px rgba(16,18,20,.05),0 8px 22px rgba(16,18,20,.06)}
-html[data-df49="glass"]{--bg:#171310;--surface:rgba(46,38,31,.78);--surface2:rgba(58,48,40,.8);--surface3:rgba(74,62,52,.85);--border:rgba(255,235,210,.16);--border2:rgba(255,235,210,.32);--text:#f3efe9;--text2:#cfc2b2;--text3:#9a8b7a;--primary:#ff6a2b;--primary-h:#e85d1d;--primary-fg:#fff;--soft:rgba(255,106,43,.16);--side:rgba(30,24,20,.85);--side-text:#e8dccb;--side-on:#ff6a2b;--ok:#4ade80;--okbg:rgba(74,222,128,.13);--warn:#ffb03a;--warnbg:rgba(255,176,58,.13);--warnbr:rgba(255,176,58,.35);--bad:#ff7a6b;--badbg:rgba(255,110,90,.13);--shadow:0 18px 40px rgba(0,0,0,.42)}
-html[data-df49="glass"] body{background:radial-gradient(900px 520px at 108% -10%,rgba(255,106,43,.30),transparent 55%),radial-gradient(760px 560px at -12% 108%,rgba(255,150,60,.14),transparent 55%),linear-gradient(155deg,#171310,#1d1712 48%,#14100e)}
-html[data-df49="glass"] .side,html[data-df49="glass"] .top,html[data-df49="glass"] .card,html[data-df49="glass"] .panel,html[data-df49="glass"] .stat,html[data-df49="glass"] dialog{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-html[data-df49="violet"]{--bg:#f4f4fa;--surface:#ffffff;--surface2:#f1f0fa;--surface3:#e6e3f7;--border:#e4e2f2;--border2:#c6c0e8;--text:#232038;--text2:#5d5878;--text3:#a09abb;--primary:#7c5cff;--primary-h:#6747e8;--primary-fg:#fff;--soft:#efeaff;--side:#ffffff;--side-text:#454166;--side-on:#efeaff;--ok:#12a594;--okbg:#e6f7f3;--warn:#b97d0a;--warnbg:#fdf3e0;--warnbr:#ecd9a8;--bad:#e5484d;--badbg:#fdecec;--shadow:0 1px 2px rgba(50,40,120,.05),0 10px 26px rgba(80,60,180,.09)}
-html[data-df49="violet"] body{background:radial-gradient(700px 420px at 105% -8%,rgba(124,92,255,.14),transparent 55%),radial-gradient(640px 460px at -10% 105%,rgba(56,189,248,.12),transparent 55%),#f4f4fa}
-html[data-df49="navy"]{--bg:#141a33;--surface:#1d2547;--surface2:#232c55;--surface3:#2c3768;--border:#2e3968;--border2:#46539c;--text:#eef0ff;--text2:#b9c0e8;--text3:#7e88bd;--primary:#5b8cff;--primary-h:#3f6fe8;--primary-fg:#fff;--soft:#263367;--side:#171f42;--side-text:#c6cdf2;--side-on:#2b3a75;--ok:#3ddc97;--okbg:rgba(61,220,151,.12);--warn:#ffb03a;--warnbg:rgba(255,176,58,.12);--warnbr:rgba(255,176,58,.35);--bad:#ff7a6b;--badbg:rgba(255,110,90,.12);--shadow:0 14px 34px rgba(2,6,24,.5)}
-html[data-df49="navy"] body{background:radial-gradient(760px 480px at 105% -10%,rgba(124,92,255,.20),transparent 55%),linear-gradient(150deg,#1b2450,#10162e)}
-html[data-df49="teal"]{--bg:#f6f7f4;--surface:#ffffff;--surface2:#eef2ee;--surface3:#e0e9e1;--border:#e2e8e1;--border2:#b9cabd;--text:#1d2420;--text2:#55645a;--text3:#97a69b;--primary:#0e7a5f;--primary-h:#0a5f4a;--primary-fg:#fff;--soft:#e2f2ec;--side:#0c3230;--side-text:#d7e8e2;--side-on:#14524c;--ok:#0e7a5f;--okbg:#e6f5ef;--warn:#b97d0a;--warnbg:#fdf3e0;--warnbr:#ecd9a8;--bad:#d92d20;--badbg:#fdecec;--shadow:0 1px 2px rgba(10,40,35,.05),0 8px 22px rgba(10,40,35,.07)}
+html[data-df49][data-skin][data-theme][data-df49="mini"]{--bg:#f7f7f5;--surface:#ffffff;--surface2:#f4f4f1;--surface3:#ececf0;--border:#e8e8e4;--border2:#c9c9c2;--text:#17181c;--text2:#55565e;--text3:#a7abb6;--primary:#2f5cff;--primary-h:#1e46d8;--primary-fg:#fff;--soft:#eef2ff;--side:#ffffff;--side-text:#3c3f47;--side-on:#eef2ff;--ok:#12915f;--okbg:#e7f7ef;--warn:#a86a00;--warnbg:#fdf3e0;--warnbr:#ecd9a8;--bad:#d92d20;--badbg:#fdecec;--shadow:0 1px 2px rgba(16,18,20,.05),0 8px 22px rgba(16,18,20,.06)}
+html[data-df49][data-skin][data-theme][data-df49="glass"]{--bg:#171310;--surface:rgba(46,38,31,.78);--surface2:rgba(58,48,40,.8);--surface3:rgba(74,62,52,.85);--border:rgba(255,235,210,.16);--border2:rgba(255,235,210,.32);--text:#f3efe9;--text2:#cfc2b2;--text3:#9a8b7a;--primary:#ff6a2b;--primary-h:#e85d1d;--primary-fg:#fff;--soft:rgba(255,106,43,.16);--side:rgba(30,24,20,.85);--side-text:#e8dccb;--side-on:#ff6a2b;--ok:#4ade80;--okbg:rgba(74,222,128,.13);--warn:#ffb03a;--warnbg:rgba(255,176,58,.13);--warnbr:rgba(255,176,58,.35);--bad:#ff7a6b;--badbg:rgba(255,110,90,.13);--shadow:0 18px 40px rgba(0,0,0,.42)}
+html[data-df49][data-skin][data-theme][data-df49="glass"] body{background:radial-gradient(900px 520px at 108% -10%,rgba(255,106,43,.30),transparent 55%),radial-gradient(760px 560px at -12% 108%,rgba(255,150,60,.14),transparent 55%),linear-gradient(155deg,#171310,#1d1712 48%,#14100e)}
+html[data-df49][data-skin][data-theme][data-df49="glass"] .side,html[data-df49][data-skin][data-theme][data-df49="glass"] .top,html[data-df49][data-skin][data-theme][data-df49="glass"] .card,html[data-df49][data-skin][data-theme][data-df49="glass"] .panel,html[data-df49][data-skin][data-theme][data-df49="glass"] .stat,html[data-df49][data-skin][data-theme][data-df49="glass"] dialog{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+html[data-df49][data-skin][data-theme][data-df49="violet"]{--bg:#f4f4fa;--surface:#ffffff;--surface2:#f1f0fa;--surface3:#e6e3f7;--border:#e4e2f2;--border2:#c6c0e8;--text:#232038;--text2:#5d5878;--text3:#a09abb;--primary:#7c5cff;--primary-h:#6747e8;--primary-fg:#fff;--soft:#efeaff;--side:#ffffff;--side-text:#454166;--side-on:#efeaff;--ok:#12a594;--okbg:#e6f7f3;--warn:#b97d0a;--warnbg:#fdf3e0;--warnbr:#ecd9a8;--bad:#e5484d;--badbg:#fdecec;--shadow:0 1px 2px rgba(50,40,120,.05),0 10px 26px rgba(80,60,180,.09)}
+html[data-df49][data-skin][data-theme][data-df49="violet"] body{background:radial-gradient(700px 420px at 105% -8%,rgba(124,92,255,.14),transparent 55%),radial-gradient(640px 460px at -10% 105%,rgba(56,189,248,.12),transparent 55%),#f4f4fa}
+html[data-df49][data-skin][data-theme][data-df49="navy"]{--bg:#141a33;--surface:#1d2547;--surface2:#232c55;--surface3:#2c3768;--border:#2e3968;--border2:#46539c;--text:#eef0ff;--text2:#b9c0e8;--text3:#7e88bd;--primary:#5b8cff;--primary-h:#3f6fe8;--primary-fg:#fff;--soft:#263367;--side:#171f42;--side-text:#c6cdf2;--side-on:#2b3a75;--ok:#3ddc97;--okbg:rgba(61,220,151,.12);--warn:#ffb03a;--warnbg:rgba(255,176,58,.12);--warnbr:rgba(255,176,58,.35);--bad:#ff7a6b;--badbg:rgba(255,110,90,.12);--shadow:0 14px 34px rgba(2,6,24,.5)}
+html[data-df49][data-skin][data-theme][data-df49="navy"] body{background:radial-gradient(760px 480px at 105% -10%,rgba(124,92,255,.20),transparent 55%),linear-gradient(150deg,#1b2450,#10162e)}
+html[data-df49][data-skin][data-theme][data-df49="teal"]{--bg:#f6f7f4;--surface:#ffffff;--surface2:#eef2ee;--surface3:#e0e9e1;--border:#e2e8e1;--border2:#b9cabd;--text:#1d2420;--text2:#55645a;--text3:#97a69b;--primary:#0e7a5f;--primary-h:#0a5f4a;--primary-fg:#fff;--soft:#e2f2ec;--side:#0c3230;--side-text:#d7e8e2;--side-on:#14524c;--ok:#0e7a5f;--okbg:#e6f5ef;--warn:#b97d0a;--warnbg:#fdf3e0;--warnbr:#ecd9a8;--bad:#d92d20;--badbg:#fdecec;--shadow:0 1px 2px rgba(10,40,35,.05),0 8px 22px rgba(10,40,35,.07)}
 /* موشن و نرمی مشترک همه پوسته‌های جدید */
 html[data-df49] .nav button,html[data-df49] .subnav .gi button{transition:transform .28s cubic-bezier(.34,1.45,.64,1),background .22s,box-shadow .25s,color .22s}
 html[data-df49] .nav button:hover,html[data-df49] .subnav .gi button:hover{transform:scale(1.045)}
@@ -17362,23 +17389,23 @@ html[data-df49] .btn:hover{transform:scale(1.03)}
 html[data-df49] input,html[data-df49] select,html[data-df49] textarea{border-radius:10px}
 html[data-df49] dialog{border-radius:18px}
 html[data-df49] .side{border-radius:0}
-html[data-df49="mini"] .nav button.on{color:#2f5cff;font-weight:700}
-html[data-df49="violet"] .nav button.on{color:#7c5cff;font-weight:700}
-html[data-df49="teal"] .nav button.on{color:#ffd9a0}
-html[data-df49="glass"] .nav button.on{color:#fff;font-weight:700}
+html[data-df49][data-skin][data-theme][data-df49="mini"] .nav button.on{color:#2f5cff;font-weight:700}
+html[data-df49][data-skin][data-theme][data-df49="violet"] .nav button.on{color:#7c5cff;font-weight:700}
+html[data-df49][data-skin][data-theme][data-df49="teal"] .nav button.on{color:#ffd9a0}
+html[data-df49][data-skin][data-theme][data-df49="glass"] .nav button.on{color:#fff;font-weight:700}
 /* خوانایی در پوسته‌های روشن: چند رنگِ پوسته تیره (کرم/سفیدِ منوی مهندسی و برند)
    هاردکد شده‌اند و روی سایدبار سفید گم می‌شدند — این‌جا برای mini/violet اصلاح می‌شوند */
-html[data-df49="mini"] .brand,html[data-df49="violet"] .brand{color:var(--text)}
-html[data-df49="mini"] .brand small,html[data-df49="violet"] .brand small{color:var(--text3)}
-html[data-df49="mini"] .subnav .gh,html[data-df49="violet"] .subnav .gh{color:var(--text)!important}
-html[data-df49="mini"] #engSub,html[data-df49="violet"] #engSub{color:var(--text2)!important}
-html[data-df49="mini"] #engSub .gh,html[data-df49="violet"] #engSub .gh{color:var(--text)!important}
-html[data-df49="mini"] #engSub .gi button,html[data-df49="violet"] #engSub .gi button{color:var(--text2)!important}
-html[data-df49="mini"] #engSub .gi button.lk,html[data-df49="violet"] #engSub .gi button.lk{color:var(--text3)!important}
-html[data-df49="mini"] #engSub .gi .sh,html[data-df49="mini"] #engSub .sh,html[data-df49="violet"] #engSub .gi .sh,html[data-df49="violet"] #engSub .sh{color:var(--text3)!important;opacity:.9!important}
-html[data-df49="mini"] #engSub .gi button:hover,html[data-df49="mini"] #engSub .gi button.on,html[data-df49="violet"] #engSub .gi button:hover,html[data-df49="violet"] #engSub .gi button.on{background:var(--side-on)!important;color:var(--primary)!important;font-weight:700}
-html[data-df49="mini"] .nav .subnav .gi button.on,html[data-df49="mini"] .nav .subnav .gi button:hover,html[data-df49="violet"] .nav .subnav .gi button.on,html[data-df49="violet"] .nav .subnav .gi button:hover{color:var(--primary)}
-html[data-df49="mini"] .muted,html[data-df49="violet"] .muted{color:var(--text2)}
+html[data-df49][data-skin][data-theme][data-df49="mini"] .brand,html[data-df49][data-skin][data-theme][data-df49="violet"] .brand{color:var(--text)}
+html[data-df49][data-skin][data-theme][data-df49="mini"] .brand small,html[data-df49][data-skin][data-theme][data-df49="violet"] .brand small{color:var(--text3)}
+html[data-df49][data-skin][data-theme][data-df49="mini"] .subnav .gh,html[data-df49][data-skin][data-theme][data-df49="violet"] .subnav .gh{color:var(--text)!important}
+html[data-df49][data-skin][data-theme][data-df49="mini"] #engSub,html[data-df49][data-skin][data-theme][data-df49="violet"] #engSub{color:var(--text2)!important}
+html[data-df49][data-skin][data-theme][data-df49="mini"] #engSub .gh,html[data-df49][data-skin][data-theme][data-df49="violet"] #engSub .gh{color:var(--text)!important}
+html[data-df49][data-skin][data-theme][data-df49="mini"] #engSub .gi button,html[data-df49][data-skin][data-theme][data-df49="violet"] #engSub .gi button{color:var(--text2)!important}
+html[data-df49][data-skin][data-theme][data-df49="mini"] #engSub .gi button.lk,html[data-df49][data-skin][data-theme][data-df49="violet"] #engSub .gi button.lk{color:var(--text3)!important}
+html[data-df49][data-skin][data-theme][data-df49="mini"] #engSub .gi .sh,html[data-df49][data-skin][data-theme][data-df49="mini"] #engSub .sh,html[data-df49][data-skin][data-theme][data-df49="violet"] #engSub .gi .sh,html[data-df49][data-skin][data-theme][data-df49="violet"] #engSub .sh{color:var(--text3)!important;opacity:.9!important}
+html[data-df49][data-skin][data-theme][data-df49="mini"] #engSub .gi button:hover,html[data-df49][data-skin][data-theme][data-df49="mini"] #engSub .gi button.on,html[data-df49][data-skin][data-theme][data-df49="violet"] #engSub .gi button:hover,html[data-df49][data-skin][data-theme][data-df49="violet"] #engSub .gi button.on{background:var(--side-on)!important;color:var(--primary)!important;font-weight:700}
+html[data-df49][data-skin][data-theme][data-df49="mini"] .nav .subnav .gi button.on,html[data-df49][data-skin][data-theme][data-df49="mini"] .nav .subnav .gi button:hover,html[data-df49][data-skin][data-theme][data-df49="violet"] .nav .subnav .gi button.on,html[data-df49][data-skin][data-theme][data-df49="violet"] .nav .subnav .gi button:hover{color:var(--primary)}
+html[data-df49][data-skin][data-theme][data-df49="mini"] .muted,html[data-df49][data-skin][data-theme][data-df49="violet"] .muted{color:var(--text2)}
 /* کارت انتخاب پوسته در تنظیمات */
 .df49-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
 .df49-sw{display:flex;flex-direction:column;gap:8px;align-items:flex-start;border:2px solid var(--border);background:var(--surface);border-radius:14px;padding:12px;cursor:pointer;font-family:inherit;text-align:right;transition:transform .25s cubic-bezier(.34,1.45,.64,1),border-color .2s;width:100%}
@@ -17388,6 +17415,7 @@ html[data-df49="mini"] .muted,html[data-df49="violet"] .muted{color:var(--text2)
 .df49-sw .dots i{width:18px;height:18px;border-radius:50%;border:1px solid rgba(0,0,0,.12);display:block}
 .df49-sw b{font-size:.9rem;color:var(--text)}
 .df49-sw span{font-size:.75rem;color:var(--text3)}
+}
 </style>
 <script id="df-fix49">
 /* df-fix49 — انتخاب پوسته از تنظیمات؛ انتخاب روی همین دستگاه ذخیره می‌شود */
@@ -17420,20 +17448,10 @@ html[data-df49="mini"] .muted,html[data-df49="violet"] .muted{color:var(--text2)
        («همگام‌سازی») also matched pages that merely mention sync in prose
        (e.g. the صورت‌وضعیت dashboard) and leaked the card there (his
        2026-11-26 «این تم‌ها همه‌جا هست») */
-    var onSettings = false;
-    try { onSettings = (typeof page !== 'undefined' && page === 'settings'); } catch (e) {}
-    var card = document.getElementById('df49card');
-    if (!onSettings) { if (card) card.remove(); return; }
-    if (card) return;
-    if (!c.textContent || c.textContent.indexOf('همگام‌سازی') < 0) return;
-    var card = document.createElement('div');
-    card.className = 'panel'; card.id = 'df49card';
-    var h = '<h3 style="margin-bottom:4px">🎨 پوسته و ظاهر</h3><div style="color:var(--text2);font-size:.85rem">یکی از نمونه‌ها رو انتخاب کن؛ همون لحظه روی کل برنامه اعمال می‌شه و روی همین دستگاه می‌مونه.</div><div class="df49-grid">';
-    THEMES.forEach(function (t) {
-      h += '<button type="button" class="df49-sw' + (cur() === t.id ? ' on' : '') + '" data-t="' + t.id + '" onclick="DF49.set(this.getAttribute(\'data-t\'))"><span class="dots">' + t.dots.map(function (d) { return '<i style="background:' + d + '"></i>'; }).join('') + '</span><b>' + t.name + '</b><span>' + t.desc + '</span></button>';
-    });
-    card.innerHTML = h + '</div>';
-    c.insertBefore(card, c.firstChild);
+    /* SV114: کارت جدا حذف شد — انتخاب تم در پنل تنظیمات است */
+    if (card) card.remove();
+    return;
+
   }
   setInterval(function () { try { inject(); } catch (e) {} }, 900);
 })();
