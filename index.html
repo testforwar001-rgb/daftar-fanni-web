@@ -234,10 +234,10 @@ input,select,textarea{max-width:100%}
 
 <style id="sv113">
 /* SV113: پوسته و داشبورد تازه — سه تم، آیکون سه‌بعدی، انیمیشن ملایم؛ فقط نمایش، چاپ دست نمی‌خورد */
-:root[data-skin="navy"][data-theme="dark"]{--bg:#0f1420;--bg3:#1c2438;--surface:#171e2e;--surface2:#1c2438;--surface3:#232f4a;--border:#242f47;--border2:#2e3c5e;--text:#e8edf7;--text2:#aebad2;--text3:#93a1bb;--muted:#93a1bb;--primary:#4f7cff;--primary-h:#3d68e8;--primary-fg:#fff;--accent:#4f7cff;--accent2:#38bdf8;--accent-soft:#1d2947;--soft:#1d2947;--side:#121a2c;--side-text:#aebad2;--side-on:#fff;--shadow:0 10px 28px rgba(0,0,0,.35)}
-:root[data-skin="navy"][data-theme="light"]{--bg:#f4f6fb;--bg3:#eef2f9;--surface:#fff;--surface2:#eef2f9;--surface3:#e3eaf6;--border:#dde4f0;--border2:#c8d3e6;--text:#1c2740;--text2:#47536e;--text3:#6b7a99;--muted:#6b7a99;--primary:#2563eb;--primary-h:#1d4fd0;--primary-fg:#fff;--accent:#2563eb;--accent2:#0ea5e9;--accent-soft:#e8eefc;--soft:#e8eefc;--side:#16233f;--side-text:#b9c6de;--side-on:#fff;--shadow:0 8px 22px rgba(28,39,64,.10)}
-:root[data-skin="amber"][data-theme="light"]{--bg:#f7f5f1;--bg3:#f3eee5;--surface:#fffdfa;--surface2:#f3eee5;--surface3:#eadfc9;--border:#e6ddcb;--border2:#d8c9a8;--text:#2a2418;--text2:#5d5340;--text3:#857a61;--muted:#857a61;--primary:#c96f24;--primary-h:#b25e1b;--primary-fg:#fff;--accent:#e08a3c;--accent2:#c96f24;--accent-soft:#f8ecda;--soft:#f8ecda;--side:#1b2a4a;--side-text:#c3cede;--side-on:#fff;--shadow:0 8px 22px rgba(60,44,16,.10)}
-:root[data-skin="amber"][data-theme="dark"]{--bg:#131c30;--bg3:#22335a;--surface:#1b2a4a;--surface2:#22335a;--surface3:#2a4069;--border:#2c4066;--border2:#3a5484;--text:#f2ead9;--text2:#cdbf9f;--text3:#a99a78;--muted:#a99a78;--primary:#e08a3c;--primary-h:#c96f24;--primary-fg:#231a08;--accent:#e08a3c;--accent2:#f2b36b;--accent-soft:#2a3c66;--soft:#2a3c66;--side:#101a30;--side-text:#c3cede;--side-on:#fff;--shadow:0 10px 28px rgba(0,0,0,.4)}
+:root[data-skin="navy"][data-theme="dark"]{--bg:#0f1420;--bg3:#1c2438;--surface:#171e2e;--surface2:#1c2438;--surface3:#232f4a;--border:#242f47;--border2:#2e3c5e;--text:#e8edf7;--text2:#aebad2;--text3:#93a1bb;--muted:#93a1bb;--primary:#4f7cff;--primary-h:#3d68e8;--primary-fg:#fff;--accent:#4f7cff;--accent2:#38bdf8;--accent-soft:#1d2947;--soft:#1d2947;--side:#121a2c;--side-text:#aebad2;--side-on:#232f4a;--shadow:0 10px 28px rgba(0,0,0,.35)}
+:root[data-skin="navy"][data-theme="light"]{--bg:#f4f6fb;--bg3:#eef2f9;--surface:#fff;--surface2:#eef2f9;--surface3:#e3eaf6;--border:#dde4f0;--border2:#c8d3e6;--text:#1c2740;--text2:#47536e;--text3:#6b7a99;--muted:#6b7a99;--primary:#2563eb;--primary-h:#1d4fd0;--primary-fg:#fff;--accent:#2563eb;--accent2:#0ea5e9;--accent-soft:#e8eefc;--soft:#e8eefc;--side:#16233f;--side-text:#b9c6de;--side-on:#24365e;--shadow:0 8px 22px rgba(28,39,64,.10)}
+:root[data-skin="amber"][data-theme="light"]{--bg:#f7f5f1;--bg3:#f3eee5;--surface:#fffdfa;--surface2:#f3eee5;--surface3:#eadfc9;--border:#e6ddcb;--border2:#d8c9a8;--text:#2a2418;--text2:#5d5340;--text3:#857a61;--muted:#857a61;--primary:#c96f24;--primary-h:#b25e1b;--primary-fg:#fff;--accent:#e08a3c;--accent2:#c96f24;--accent-soft:#f8ecda;--soft:#f8ecda;--side:#1b2a4a;--side-text:#c3cede;--side-on:#2a4069;--shadow:0 8px 22px rgba(60,44,16,.10)}
+:root[data-skin="amber"][data-theme="dark"]{--bg:#131c30;--bg3:#22335a;--surface:#1b2a4a;--surface2:#22335a;--surface3:#2a4069;--border:#2c4066;--border2:#3a5484;--text:#f2ead9;--text2:#cdbf9f;--text3:#a99a78;--muted:#a99a78;--primary:#e08a3c;--primary-h:#c96f24;--primary-fg:#231a08;--accent:#e08a3c;--accent2:#f2b36b;--accent-soft:#2a3c66;--soft:#2a3c66;--side:#101a30;--side-text:#c3cede;--side-on:#22335a;--shadow:0 10px 28px rgba(0,0,0,.4)}
 @media screen{
 @media(min-width:851px){.app:not(.min){grid-template-columns:268px 1fr}}
 .side{border-inline-end:1px solid var(--border)}
@@ -3844,13 +3844,17 @@ function subMark(){document.querySelectorAll('.subnav[data-p] button').forEach(b
  try{const gs=subGroups(page),k=techTab[page],gi=gs.findIndex(g=>g.i.some(t=>t[0]===k));if(gi>=0){const it=gs[gi].i.find(t=>t[0]===k);$('crumb').textContent=names[page]+' / '+gs[gi].t+' / '+it[1];subApply(page,gi)}}catch(e){}}
 function subBuild(){Object.keys(SUBGRP).forEach(p=>{const b=document.querySelector('#nav > [data-p='+p+']');if(!b)return;let d=document.getElementById('sub-'+p);if(!d){d=document.createElement('div');d.id='sub-'+p;d.dataset.p=p;d.className='subnav';b.after(d);d.addEventListener('click',e=>{if(e.target.closest('button')){d.classList.remove('open');if(!sideMobile()){_sideXp=false;setTimeout(()=>sideApply(),0)}}})}d.innerHTML=subHtml(p)});subMark()}
 function sideInit(){document.querySelectorAll('#nav > button').forEach(b=>{if(b.querySelector('i'))return;const t=b.textContent.trim(),m=t.match(/^(\S+)\s+(.*)$/);if(m){b.innerHTML='<i>'+m[1]+'</i><span>'+m[2]+'</span>';b.title=m[2]}});
- const pin=document.getElementById('sidePin');if(pin&&!pin._i){pin._i=1;pin.onclick=()=>{try{localStorage.setItem('df_sidepin',sidePref()?'0':'1')}catch(e){}sideApply()}}
- document.querySelectorAll('#nav > button[data-p]').forEach(eb=>{const p=eb.dataset.p;if(eb._i||!hasSub(p))return;eb._i=1;eb.addEventListener('click',()=>{const was=page===p;if(!sideMobile())_sideXp=was?!_sideXp:true;setTimeout(()=>{if(!sideMobile())return;const d=document.getElementById(subId(p));if(!d)return;document.querySelectorAll('.subnav.open').forEach(x=>{if(x!==d)x.classList.remove('open')});if(page===p&&was)d.classList.toggle('open');else d.classList.add('open');posSub(d)},0)},true)})}
+ /* ADDITION 129: برچسب آیکون برای تولتیپ ریل؛ title برداشته می‌شود تا تولتیپ مرورگر روی تولتیپ خودمان نیفتد */
+ document.querySelectorAll('#nav > button').forEach(b=>{if(b.title&&!b.dataset.tip){b.dataset.tip=b.title;b.setAttribute('aria-label',b.title);b.removeAttribute('title')}});
+ const pin=document.getElementById('sidePin');if(pin&&!pin._i){pin._i=1;pin.onclick=()=>{try{localStorage.setItem('df_sidepin',sidePref()?'0':'1')}catch(e){}if(!sidePref())_sideXp=false;sideApply()}}
+ /* ADDITION 129: کلیک روی هر بخش نوار را باز می‌کند (و ناوبری مثل قبل)؛ کلیک دوباره روی همان بخش جمعش می‌کند؛ کلیک بیرون نوار هم جمعش می‌کند. هاور هیچ‌وقت باز نمی‌کند. */
+ if(!document._side129){document._side129=1;document.addEventListener('click',e=>{if(_sideXp&&!sideMobile()&&!sidePref()&&!e.target.closest('.side')){_sideXp=false;sideApply()}})}
+ document.querySelectorAll('#nav > button[data-p]').forEach(eb=>{const p=eb.dataset.p;if(eb._i)return;eb._i=1;eb.addEventListener('click',()=>{const was=page===p;if(!sideMobile())_sideXp=was?!_sideXp:true;setTimeout(()=>{if(!sideMobile()){sideApply();return}if(!hasSub(p))return;const d=document.getElementById(subId(p));if(!d)return;document.querySelectorAll('.subnav.open').forEach(x=>{if(x!==d)x.classList.remove('open')});if(page===p&&was)d.classList.toggle('open');else d.classList.add('open');posSub(d)},0)},true)})}
 function posSub(d){const s=document.querySelector('.side');d=d||document.querySelector('.subnav.open');if(d&&s)d.style.top=Math.max(0,s.getBoundingClientRect().bottom)+'px'}
 function sideApply(){sideInit();const app=document.querySelector('.app'),pin=document.getElementById('sidePin');if(!app)return;
  if(!document.getElementById('engSub'))try{engSide()}catch(e){}
  try{subBuild()}catch(e){}
- const inSec=!['dashboard','projects'].includes(page);if(!hasSub(page))_sideXp=false;app.classList.toggle('sec',inSec);app.classList.toggle('min',!sideMobile()&&inSec&&!sidePref()&&!_sideXp);if(pin)pin.classList.toggle('on',sidePref());
+ const inSec=!['dashboard','projects'].includes(page);app.classList.toggle('sec',inSec);app.classList.toggle('min',!sideMobile()&&!sidePref()&&!_sideXp); /* ADDITION 129: ریل پیش‌فرض همه‌جا (داشبورد هم)؛ بازشدن فقط با کلیک یا سنجاق */if(pin)pin.classList.toggle('on',sidePref());
  document.querySelectorAll('.subnav').forEach(d=>{if(d.id==='engSub'&&!d._c){d._c=1;d.addEventListener('click',e=>{if(e.target.closest('button')){d.classList.remove('open');if(!sideMobile()){_sideXp=false;setTimeout(()=>sideApply(),0)}}})}if(d.id!==subId(page)||!sideMobile())d.classList.remove('open')})}
 (function(){const r=render;render=function(){const v=r.apply(this,arguments);try{sideApply()}catch(e){}return v};addEventListener('resize',()=>{try{sideApply()}catch(e){}});addEventListener('scroll',()=>{if(document.querySelector('.subnav.open'))posSub()},{passive:true})})();
 
@@ -16289,6 +16293,37 @@ input,select,textarea{max-width:100%}
    the content aside and the page stays fully visible. */
 .app.min{transition:grid-template-columns .3s ease}
 .app.min:has(>.side:hover),.app.min:has(>.side:focus-within){grid-template-columns:245px 1fr!important}
+</style>
+<style id="df116">
+/* ADDITION 129 (SV116 — مریم ۱۴۰۵/۱۰/۰۱: «می خوام جمع بشه و اینکه تا کلیک نکردم روی بخشی باز نشه؛ با موس میرم روی آیکون وایمیسم مشخصات آیکون نمایش داده میشه، وقتی کلیک کردم نوار باز میشه و مابقی»): منو پیش‌فرض همه‌جا ریل آیکونی است؛ هاور فقط برچسب آیکون را تولتیپ نشان می‌دهد و نوار را باز نمی‌کند؛ بازشدن فقط با کلیک روی بخش است. */
+@media(min-width:851px){
+.app.min:has(>.side:hover),.app.min:has(>.side:focus-within){grid-template-columns:56px 1fr!important}
+.app.min .side{overflow:visible}
+.app.min .side:hover{width:56px;overflow:visible;box-shadow:none}
+.app.min .navgrp,.app.min .brand-tx,.app.min #sidePin{display:none!important}
+.app.min #nav>button>span,.app.min .subnav{display:none!important}
+.app.min .brand{font-size:0;padding:8px 0 6px}
+.app.min #nav>button{justify-content:center;position:relative;overflow:visible}
+.app.min #nav>button[data-tip]:hover::after,.app.min #nav>button[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;right:calc(100% + 12px);top:50%;transform:translateY(-50%);background:var(--side);color:var(--side-text);border:1px solid var(--border);padding:.45rem .8rem;border-radius:9px;font-size:.82rem;font-weight:600;white-space:nowrap;box-shadow:0 8px 24px #0006;z-index:90;pointer-events:none}
+}
+/* ADDITION 129: خوانایی منو در تم‌های زمینه‌سفید — متن سفید هاور/سنجاق روی سایدبار سفید گم می‌شد */
+html[data-df49="mini"] #nav button:hover:not(:disabled),html[data-df49="violet"] #nav button:hover:not(:disabled){color:var(--primary)}
+html[data-df49="mini"] #sidePin,html[data-df49="violet"] #sidePin{border-color:var(--border)}
+html[data-df49="mini"] #sidePin.on,html[data-df49="violet"] #sidePin.on{color:var(--primary);font-weight:700}
+/* ADDITION 129: سطح‌های روشن هاردکد صفحه‌ها (جدول متره/صورت وضعیت، کارت‌های شاخص، باندها) از متغیر تم می‌آیند تا در تم تیره متن روشن روی سفید و در تم روشن متن سفید روی سفید ننشیند */
+.sv-gridwrap{background:var(--surface);border-color:var(--border)}
+table.mb-grid th{background:var(--surface2);color:var(--text2);border-bottom-color:var(--border)}
+table.mb-grid tr.adj-grp td,table.mb-grid tr.sel td{background:var(--soft)}
+table.mb-grid input:focus{background:var(--surface)}
+.mb-kpi .k{background:var(--surface2);border-color:var(--border)}
+.mb-kpi .k b{color:var(--text)}
+.mb-info,.mb-status,.mb-entry{background:var(--surface2);border-color:var(--border)}
+.mb-entry input[type=text],.mb-entry select{background:var(--surface);color:var(--text);border-color:var(--border)}
+.mb-mpanel button:hover,.mb-sug-i:hover{background:var(--soft)}
+.sv-warn,.sv-pkrow{background:var(--warnbg)}
+.sv-pksep td{background:var(--soft)}
+.sv-partyrow td,tr.sv-grp-r td{background:var(--surface2)}
+#svMxTbl tr.svMxRowSel td{background:var(--soft)}
 </style>
 <style id="df-fix37">
 /* df-fix37 (final41): the «دفتر فنی و مهندسی» submenu (#engSub) must
