@@ -1745,7 +1745,7 @@ function anT5PrintHTML(it,R,h,p){
   var sigs=SIG55.filter(function(x){return riz[x[0]]==null?true:!!riz[x[0]]}).map(function(x){return{t:'مهر و امضای '+x[2],n:riz[x[1]]||x[3]||''}});
   var css='@page{size:A4 portrait;margin:0}'+
   'section.page.t5p{width:210mm;height:297mm;padding:7mm;background:#fff;color:#000;font-family:Tahoma,sans-serif;font-size:11.5px;box-sizing:border-box}'+
-  '.t5-frame{border:2.4px solid #000;outline:1px solid #000;outline-offset:3px;height:100%;display:flex;flex-direction:column;padding:4.5mm;box-sizing:border-box}'+
+  '.t5-frame{height:100%;display:flex;flex-direction:column;padding:4.5mm;box-sizing:border-box} /* ADDITION 134: کادر دور جدول ۵ برداشته شد */'+
   '.t5-hbox{border:1.6px solid #000;border-radius:9px;display:flex;justify-content:space-between;align-items:center;padding:3mm 4mm;gap:4mm}'+
   '.t5-hc{font-size:15.5px;font-weight:bold;text-align:center;flex:1}'+
   '.t5-hr,.t5-hl{font-size:11px;line-height:2;min-width:52mm}'+
@@ -6532,7 +6532,7 @@ table.mb-grid .op-in{min-width:150px}
     if (s.nameEmp && emp) headLines.push('کارفرما: ' + E(emp));
     if (s.nameCons && cons) headLines.push('مشاور: ' + E(cons));
     var css = '<style>' +
-      '.rz-frame{border:3px double #000;padding:12px 14px;color:#000}' +
+      '/* ADDITION 134: کادر دور گزارش ریز برداشته شد */.rz-frame{padding:12px 14px;color:#000}' +
       '.rz-head{border:1.6px solid #000;border-radius:12px;padding:10px 16px 12px;margin-bottom:12px}' +
       '.rz-t{width:100%;border-collapse:collapse;margin-bottom:12px;font-size:.86rem}' +
       '.rz-t th,.rz-t td{border:1px solid #000;padding:3px 6px;vertical-align:top}' +
@@ -11649,7 +11649,8 @@ function svMeasure111Legacy(form, units, meta) {
 
   /* ADDITION 39 — قاب چاپ یکپارچه (مریم ۱۲:۲۴ «هربار نیاز نباشه از عرض و طول و هدر و فوتر یکی بشه»): ابعاد صفحه و شمارندهٔ صفحه عین PRINT_CSS صورت وضعیت (A4، حاشیه ۵میلی‌متر، «صفحه: N» در پایین صفحه) — یک تعریف مشترک برای تطبیق و تعدیل، نه یک قاب جدا برای هر فرم. */
   var DF_PAGE_CSS = '@page{size:A4 portrait;margin:0}@page ls{size:A4 landscape;margin:0} /* ADDITION 132: حاشیه صفر مثل PRINT_CSS تا هدر/فوتر مرورگر (ساعت و تاریخ و about:blank) روی شیت نیاید؛ پدینگ داخلی بخش‌ها فرم را از لبه نگه می‌دارد */@page{@bottom-left{content:"صفحه: " counter(page);font-size:10px}}@page ls{@bottom-left{content:"صفحه: " counter(page);font-size:10px}}section.page.ls{page:ls}';
-  var ADJR_CSS = '.adjr-frame{border:2px solid #000;outline:1px solid #000;outline-offset:3px;display:flex;flex-direction:column;padding:4mm;box-sizing:border-box;min-height:100%}' +
+  /* ADDITION 134 (SV121 — مریم: «کادر دور رو کلا بردار»): کادر دور محاسبات تعدیل برداشته شد؛ پدینگ و چیدمان و مهر همان قبلی */
+  var ADJR_CSS = '.adjr-frame{display:flex;flex-direction:column;padding:4mm;box-sizing:border-box;min-height:100%}' +
     '.adjr table{font-size:11.5px;table-layout:fixed;border-collapse:collapse;border-spacing:0;border:1px solid #000}.adjr td,.adjr th{border:1px solid #000;padding:3px 5px;line-height:1.35;box-sizing:border-box}.adjr thead{display:table-header-group}.adjr tr{break-inside:avoid;page-break-inside:avoid}' + /* ADDITION 132: ارتفاع ردیف جدول ۳ کمتر */
     '.adjr table th{font-size:10px;line-height:1.3}.adjr table td{font-size:11.5px}' + /* ADDITION 132: فونت سرتیتر جدول ۳ یکم کمتر تا سرتیتر نهایت ۲ ردیف شود */
     /* ADDITION 131 (SV118): متن توضیحی کوچک زیر عدد، داخل همان سلول می‌شکند و روی سلول کناری نمی‌افتد */
@@ -11694,15 +11695,7 @@ function svMeasure111Legacy(form, units, meta) {
         rows += '<tr class="sum"><td colspan="7">جمع ' + (g.ch === '*' ? 'رشتهٔ ' + E(BN[bk]) : 'فصل ' + E(g.ch)) + '</td><td>' + L39(fmtM(g.sumAmt)) + '</td><td colspan="3"></td><td>' + L39(fmtM(g.sumAdj)) + '</td></tr>'; /* ADDITION 132 */
       });
       rows += '<tr class="sum"><td colspan="7">جمع تعدیل این دوره (رشته ' + E(BN[bk]) + ')</td><td></td><td colspan="3"></td><td>' + L39(fmtM(r.byBank[bk])) + '</td></tr>';
-      if (bi === banks.length - 1) {
-        var kosNet47p = (r && r.kosNet) || 0;
-        rows += '<tr class="sum"><td colspan="7">جمع تعدیل این صورت‌وضعیت (همهٔ رشته‌ها)</td><td></td><td colspan="3"></td><td>' + L39(fmtM(r.total)) + '</td></tr>';
-        if (kosNet47p) {
-          rows += '<tr class="sum"><td colspan="7">کسورات دفترچه مبالغ</td><td></td><td colspan="3"></td><td>' + L39((kosNet47p > 0 ? '+' : '−') + fmtM(Math.abs(kosNet47p))) + '</td></tr>' +
-            '<tr class="sum"><td colspan="7">جمع نهایی تعدیل این صورت‌وضعیت</td><td></td><td colspan="3"></td><td>' + L39(fmtM(r.total + kosNet47p)) + '</td></tr>';
-        }
-        rows += '<tr class="sum"><td colspan="7">جمع تعدیل تجمعی تا این سند</td><td></td><td colspan="3"></td><td>' + L39(fmtM(r.cum + kosNet47p)) + '</td></tr>';
-      }
+      /* ADDITION 134 (SV121 — مریم: «۴ جمع آخر گزارش رو هم بردار» + «در خلاصه است همونا» + «فرم خلاصه رو دست نزن»): چهار ردیف آخر محاسبات برداشته شد — جمع تعدیل این صورت‌وضعیت (همه رشته‌ها)، کسورات دفترچه مبالغ، جمع نهایی تعدیل این صورت‌وضعیت، جمع تعدیل تجمعی تا این سند — چون عین همان‌ها در خلاصه اطلاعات هست؛ فرم خلاصه دست نخورده و جمع نهایی آنجا می‌ماند و کسورات در محاسبه همچنان اعمال می‌شود. */
       var info = '<div class="adjr-info"><div class="adjr-irow">' +
         '<span><b>مبلغ اولیه پیمان:</b> ' + (p.amount > 0 ? L39(fmtM(p.amount)) : '') + '</span>' +
         '<span><b>شماره قرارداد:</b> ' + L39(E(p.contractNo || '')) + '</span>' +
@@ -15241,7 +15234,7 @@ input,select,textarea{max-width:100%}
       (sigs.length ? '<table class="t5 t5-sig"><tr>' + sigCells + '</tr></table>' : '') +
       '</div></section>';
   }
-  var T5CSS = '<style>@page{size:A4 portrait;margin:0}section.page.t5p{width:210mm;height:297mm;padding:7mm;background:#fff;color:#000;font-family:Tahoma,sans-serif;font-size:11.5px;box-sizing:border-box;page-break-after:always}.t5-frame{border:2.4px solid #000;outline:1px solid #000;outline-offset:3px;height:100%;display:flex;flex-direction:column;padding:4.5mm;box-sizing:border-box}.t5-hbox{border:1.6px solid #000;border-radius:9px;display:flex;justify-content:space-between;align-items:center;padding:3mm 4mm;gap:4mm}.t5-hc{font-size:15.5px;font-weight:bold;text-align:center;flex:1}.t5-hr,.t5-hl{font-size:11px;line-height:2;min-width:52mm}.t5-hl{text-align:left}.t5-sec{padding:2mm 1mm 1mm;font-size:11px}table.t5{width:100%;border-collapse:collapse;table-layout:fixed}table.t5 td{border:1px solid #666;padding:3.2px 5px;text-align:center;overflow:hidden}table.t5 .band{background:#d9d9d9;font-weight:bold;text-align:right}table.t5 .hd td{background:#bfbfbf;font-weight:bold}table.t5 tr.gb td{background:#d9d9d9;font-weight:bold}table.t5 tr.sm td{background:#dde7ea;font-weight:bold}table.t5 .inf{text-align:right}.t5-flex{flex:1}table.t5-sig td{height:24mm;vertical-align:bottom;padding-bottom:2.5mm}.sgn{font-size:10.5px;margin-top:1mm}@media print{section.page.t5p{margin:0!important;box-shadow:none!important}}</style>';
+  var T5CSS = '<style>@page{size:A4 portrait;margin:0}section.page.t5p{width:210mm;height:297mm;padding:7mm;background:#fff;color:#000;font-family:Tahoma,sans-serif;font-size:11.5px;box-sizing:border-box;page-break-after:always}.t5-frame{height:100%;display:flex;flex-direction:column;padding:4.5mm;box-sizing:border-box} /* ADDITION 134: کادر دور جدول ۵ برداشته شد */.t5-hbox{border:1.6px solid #000;border-radius:9px;display:flex;justify-content:space-between;align-items:center;padding:3mm 4mm;gap:4mm}.t5-hc{font-size:15.5px;font-weight:bold;text-align:center;flex:1}.t5-hr,.t5-hl{font-size:11px;line-height:2;min-width:52mm}.t5-hl{text-align:left}.t5-sec{padding:2mm 1mm 1mm;font-size:11px}table.t5{width:100%;border-collapse:collapse;table-layout:fixed}table.t5 td{border:1px solid #666;padding:3.2px 5px;text-align:center;overflow:hidden}table.t5 .band{background:#d9d9d9;font-weight:bold;text-align:right}table.t5 .hd td{background:#bfbfbf;font-weight:bold}table.t5 tr.gb td{background:#d9d9d9;font-weight:bold}table.t5 tr.sm td{background:#dde7ea;font-weight:bold}table.t5 .inf{text-align:right}.t5-flex{flex:1}table.t5-sig td{height:24mm;vertical-align:bottom;padding-bottom:2.5mm}.sgn{font-size:10.5px;margin-top:1mm}@media print{section.page.t5p{margin:0!important;box-shadow:none!important}}</style>';
   W.show = function (n) {
     var d = D(); if (!d) return;
     var title = REPORTS[n - 1];
