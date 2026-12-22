@@ -1,5 +1,5 @@
 <!doctype html><html lang="fa" dir="rtl" data-skin="blue" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#c2410c"><title>دفتر فنی</title>
-<script>try{var u=JSON.parse(localStorage.getItem("df_ui_v13")||"null"),p=u&&u.users&&u.users[u.current],r=document.documentElement;r.setAttribute("data-skin",p&&p.skin||"blue");r.setAttribute("data-theme",p&&p.theme==="dark"?"dark":"light");r.setAttribute("data-density",p&&p.density||"standard");r.style.setProperty("--zoom",String(p&&p.zoom||1))}catch(e){}</script>
+<script>try{var u=JSON.parse(localStorage.getItem("df_ui_v13")||"null"),p=u&&u.users&&u.users[u.current],r=document.documentElement;var n113=!p||!p.ui113;r.setAttribute("data-skin",n113?"navy":(p.skin||"navy"));r.setAttribute("data-theme",n113?"dark":(p.theme==="dark"?"dark":"light"));r.setAttribute("data-density",p&&p.density||"standard");r.style.setProperty("--zoom",String(p&&p.zoom||1))}catch(e){}</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
 <style>
 :root{--font:Vazirmatn,Tahoma,"Segoe UI",Arial,sans-serif;--zoom:1;--bg:#fdf3e7;--surface:#fffdf8;--surface2:#f7ead6;--surface3:#f0dfc2;--border:#e8d5b8;--border2:#c9a876;--text:#2b1d12;--text2:#6b543a;--text3:#9a8264;--primary:#c2410c;--primary-h:#9a3412;--primary-fg:#fff;--soft:#fde8d8;--side:#2e1a0c;--side-text:#f3d9b8;--side-on:#5a3418;--ok:#15803d;--okbg:#e9f7ec;--warn:#92400e;--warnbg:#fff3d6;--warnbr:#ecd9a8;--bad:#b91c1c;--badbg:#fdecec;--shadow:0 1px 2px rgba(59,32,10,.06),0 6px 18px rgba(59,32,10,.07)}
@@ -232,11 +232,194 @@ input,select,textarea{max-width:100%}
 @media print{#dfAlertWrap{display:none!important}}
 </style>
 
+<style id="sv113">
+/* SV113: پوسته و داشبورد تازه — سه تم، آیکون سه‌بعدی، انیمیشن ملایم؛ فقط نمایش، چاپ دست نمی‌خورد */
+:root[data-skin="navy"][data-theme="dark"]{--bg:#0f1420;--bg3:#1c2438;--surface:#171e2e;--surface2:#1c2438;--surface3:#232f4a;--border:#242f47;--border2:#2e3c5e;--text:#e8edf7;--text2:#aebad2;--text3:#93a1bb;--muted:#93a1bb;--primary:#4f7cff;--primary-h:#3d68e8;--primary-fg:#fff;--accent:#4f7cff;--accent2:#38bdf8;--accent-soft:#1d2947;--soft:#1d2947;--side:#121a2c;--side-text:#aebad2;--side-on:#fff;--shadow:0 10px 28px rgba(0,0,0,.35)}
+:root[data-skin="navy"][data-theme="light"]{--bg:#f4f6fb;--bg3:#eef2f9;--surface:#fff;--surface2:#eef2f9;--surface3:#e3eaf6;--border:#dde4f0;--border2:#c8d3e6;--text:#1c2740;--text2:#47536e;--text3:#6b7a99;--muted:#6b7a99;--primary:#2563eb;--primary-h:#1d4fd0;--primary-fg:#fff;--accent:#2563eb;--accent2:#0ea5e9;--accent-soft:#e8eefc;--soft:#e8eefc;--side:#16233f;--side-text:#b9c6de;--side-on:#fff;--shadow:0 8px 22px rgba(28,39,64,.10)}
+:root[data-skin="amber"][data-theme="light"]{--bg:#f7f5f1;--bg3:#f3eee5;--surface:#fffdfa;--surface2:#f3eee5;--surface3:#eadfc9;--border:#e6ddcb;--border2:#d8c9a8;--text:#2a2418;--text2:#5d5340;--text3:#857a61;--muted:#857a61;--primary:#c96f24;--primary-h:#b25e1b;--primary-fg:#fff;--accent:#e08a3c;--accent2:#c96f24;--accent-soft:#f8ecda;--soft:#f8ecda;--side:#1b2a4a;--side-text:#c3cede;--side-on:#fff;--shadow:0 8px 22px rgba(60,44,16,.10)}
+:root[data-skin="amber"][data-theme="dark"]{--bg:#131c30;--bg3:#22335a;--surface:#1b2a4a;--surface2:#22335a;--surface3:#2a4069;--border:#2c4066;--border2:#3a5484;--text:#f2ead9;--text2:#cdbf9f;--text3:#a99a78;--muted:#a99a78;--primary:#e08a3c;--primary-h:#c96f24;--primary-fg:#231a08;--accent:#e08a3c;--accent2:#f2b36b;--accent-soft:#2a3c66;--soft:#2a3c66;--side:#101a30;--side-text:#c3cede;--side-on:#fff;--shadow:0 10px 28px rgba(0,0,0,.4)}
+@media screen{
+@media(min-width:851px){.app:not(.min){grid-template-columns:268px 1fr}}
+.side{border-inline-end:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:.6rem}
+.brand-ic{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--primary),var(--accent2));display:inline-flex;align-items:center;justify-content:center;box-shadow:0 6px 14px rgba(0,0,0,.3);flex:0 0 auto}
+.brand-ic .ic3d-svg{width:25px;height:25px}
+.brand-tx{display:flex;flex-direction:column}
+.brand small{font-size:.66rem;opacity:.75;font-weight:400}
+#sidePin{display:flex;align-items:center;gap:.4rem;justify-content:center}
+.navgrp{font-size:.7rem;color:var(--side-text);opacity:.6;margin:.95rem .55rem .3rem;font-weight:700}
+#nav button{display:flex;align-items:center;gap:.55rem;width:100%;text-align:right;background:none;border:0;color:var(--side-text);padding:.5rem .6rem;border-radius:10px;cursor:pointer;font:inherit;position:relative;overflow:hidden;transition:background-color .2s,color .2s,transform .2s}
+#nav button:hover:not(:disabled){background:rgba(255,255,255,.08);color:#fff;transform:translateY(-1px)}
+#nav button:hover:not(:disabled) .ic3d{transform:rotate(-6deg) scale(1.1)}
+#nav button .ic3d{transition:transform .25s}
+#nav button.on{background:linear-gradient(90deg,var(--primary),var(--accent2));color:#fff;font-weight:700;box-shadow:0 6px 16px rgba(0,0,0,.28)}
+#nav button.on::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.28) 50%,transparent 60%);transform:translateX(130%);animation:d113shine 3.6s ease-in-out infinite;pointer-events:none}
+#nav button.on .ic3d{animation:d113float 3.2s ease-in-out infinite}
+#nav button:disabled{opacity:.45;cursor:default}
+.ic3d{display:inline-flex;flex:0 0 auto}
+.ic3d-svg{width:22px;height:22px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+#nav .ic3d-svg{width:21px;height:21px}
+.top .ic3d-svg{width:18px;height:18px}
+.top .tr{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.d113-search{position:relative;display:flex;align-items:center;gap:.4rem;background:var(--surface2);border:1px solid var(--border);border-radius:11px;padding:.35rem .6rem;flex:0 1 320px;min-width:180px}
+.d113-search input{border:0;background:none;color:var(--text);font:inherit;width:100%;outline:none;padding:0}
+.d113-gres{display:none;position:absolute;top:calc(100% + 6px);right:0;left:0;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);z-index:40;overflow:hidden}
+.d113-gres.open{display:block}
+.d113-gitem{display:block;width:100%;text-align:right;background:none;border:0;padding:.55rem .8rem;cursor:pointer;font:inherit;color:var(--text)}
+.d113-gitem:hover{background:var(--soft)}
+.d113-chip2{background:var(--soft);border:1px solid var(--border);border-radius:99px;padding:.3rem .7rem;font-size:.78rem;color:var(--text2);white-space:nowrap}
+.d113-user{display:inline-flex;align-items:center;gap:.45rem;font-size:.85rem;color:var(--text)}
+.d113-av{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent2));color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700}
+.d113-themebtn{display:inline-flex;align-items:center;gap:.4rem}
+.d113-tn{font-size:.8rem}
+.panel,.card{border-radius:16px}
+.btn{border-radius:10px}
+.btn.primary{background:linear-gradient(90deg,var(--primary),var(--accent2));border-color:transparent;color:#fff}
+.btn.primary:hover{background:linear-gradient(90deg,var(--primary-h),var(--accent2))}
+table:not(.mb-grid):not(.sv-grid) tbody tr:nth-child(even){background:color-mix(in srgb,var(--surface2) 55%,transparent)}
+input,select,textarea{border-radius:9px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+dialog{border-radius:16px}
+body,.side,.top,.panel,.card,.stat,.btn,#nav button,.subnav{transition:background-color .25s,color .25s,border-color .25s}
+.fc113{display:inline-block;width:11px;height:11px;border-radius:3px;background:var(--fc,#888);margin-inline-end:7px;vertical-align:-1px;box-shadow:inset 0 1px 2px rgba(255,255,255,.45),0 1px 2px rgba(0,0,0,.25)}
+.d113-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem;margin:.8rem 0}
+.d113-kpi{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:.9rem;display:flex;gap:.7rem;align-items:center;box-shadow:var(--shadow);animation:d113fade .5s both;transition:transform .25s,background-color .25s,color .25s,border-color .25s}
+.d113-kpi:hover{transform:translateY(-3px)}
+.d113-kpi:hover .d113-ki .ic3d{transform:rotate(-6deg) scale(1.1)}
+.d113-ki{width:52px;height:52px;border-radius:14px;background:var(--soft);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.d113-ki .ic3d{transition:transform .3s}
+.d113-ki .ic3d-svg{width:30px;height:30px}
+.d113-kb{flex:1;min-width:0}
+.d113-kb small{color:var(--text3);display:block;font-size:.78rem}
+.d113-kb b{font-size:1.3rem;display:block;line-height:1.35}
+.d113-ks{color:var(--text3);font-size:.75rem;display:block}
+.d113-chip{display:inline-block;border-radius:99px;padding:.08rem .5rem;font-size:.72rem;margin-top:.25rem}
+.d113-chip.up{background:rgba(47,143,91,.15);color:#2f8f5b}
+.d113-chip.dn{background:rgba(200,70,60,.14);color:#c8463c}
+.d113-ring{width:44px;height:44px;flex:0 0 auto;transform:rotate(-90deg)}
+.top #title{white-space:nowrap}
+.d113-kb b{font-size:1.18rem}
+.d113-ring circle{fill:none;stroke-width:5}
+.d113-rt{stroke:var(--surface3)}
+.d113-rv{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:calc(100 - var(--p));animation:d113ring 1.1s ease both}
+.d113-grid2{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.d113-grid2b{display:grid;grid-template-columns:1.7fr 1fr;gap:.8rem;align-items:start}
+.d113-donut{display:flex;gap:1rem;align-items:center}
+.d113-leg{flex:1;min-width:0}
+.d113-leg div{display:flex;gap:.45rem;align-items:center;padding:.25rem 0;font-size:.85rem}
+.d113-leg .amt{margin-inline-start:auto;color:var(--text2);white-space:nowrap}
+.d113-dot{width:11px;height:11px;border-radius:3px;flex:0 0 auto}
+.d113-bars{display:flex;gap:.6rem;align-items:flex-end;height:175px;padding-top:.4rem}
+.d113-bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:.35rem;min-width:0;height:100%;justify-content:flex-end}
+.d113-bv{font-size:.72rem;color:var(--text2);white-space:nowrap}
+.d113-bb{width:70%;max-width:44px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,var(--accent2),var(--primary));transform-origin:bottom;animation:d113grow .8s ease both;box-shadow:0 4px 10px rgba(0,0,0,.18)}
+.d113-bl{font-size:.7rem;color:var(--text3);text-align:center;line-height:1.5;word-break:break-word}
+.d113-sc{width:100%;height:auto}
+.d113-sc-p{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-dasharray:100;animation:d113draw 1.4s ease both}
+.d113-sc-a{fill:none;stroke:#2f8f5b;stroke-width:2.5;stroke-dasharray:100;animation:d113draw 1.4s .25s ease both}
+.d113-sc-dot{fill:#2f8f5b}
+.d113-stepper{display:flex;margin:.7rem 0 .3rem}
+.d113-step{flex:1;text-align:center;position:relative;padding-top:2.1rem}
+.d113-step::before{content:'';position:absolute;top:14px;left:50%;width:100%;height:3px;background:var(--surface3);border-radius:2px}
+.d113-step:first-child::before{display:none}
+.d113-step.done::before{background:#2f8f5b}
+.d113-sdot{position:absolute;top:2px;right:50%;transform:translateX(50%);width:26px;height:26px;border-radius:50%;background:var(--surface3);color:var(--text2);display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700;z-index:1}
+.d113-step.done .d113-sdot{background:#2f8f5b;color:#fff}
+.d113-step.now .d113-sdot{background:var(--primary);color:#fff;box-shadow:0 0 0 5px var(--accent-soft)}
+.d113-step.warn .d113-sdot{background:#d49a1d;color:#fff}
+.d113-step b{display:block;font-size:.85rem}
+.d113-step small{color:var(--text3);font-size:.72rem}
+.d113-pulse{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin:.8rem 0}
+.d113-pu{display:flex;gap:.6rem;align-items:center;text-align:right;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:.8rem;cursor:pointer;font:inherit;color:var(--text);box-shadow:var(--shadow);animation:d113fade .5s both;transition:transform .25s,background-color .25s,color .25s,border-color .25s}
+.d113-pu:hover{transform:translateY(-2px)}
+.d113-pu:hover .ic3d{transform:rotate(-6deg) scale(1.1)}
+.d113-pu .ic3d{transition:transform .3s}
+.d113-pu .ic3d-svg{width:28px;height:28px}
+.d113-pub b{display:block;font-size:.9rem}
+.d113-pub small{color:var(--text3);font-size:.78rem}
+.d113-floors{display:flex;flex-direction:column;gap:.35rem}
+.d113-fl{position:relative;display:flex;justify-content:space-between;align-items:center;border:1px solid var(--border);background:var(--surface2);border-radius:9px;padding:.45rem .7rem;cursor:pointer;font:inherit;color:var(--text);overflow:hidden;text-align:right;transition:transform .2s}
+.d113-fl:hover{transform:translateY(-1px)}
+.d113-fl-fill{position:absolute;top:0;bottom:0;right:0;background:linear-gradient(90deg,var(--primary),var(--accent2));opacity:.85}
+.d113-fl.full .d113-fl-fill{background:linear-gradient(90deg,#2f8f5b,#57b87e)}
+.d113-fl-tx,.d113-fl-pc{position:relative;z-index:1;font-size:.85rem}
+.d113-fl-pc{font-weight:700}
+.d113-fl.has .d113-fl-tx,.d113-fl.has .d113-fl-pc{color:#fff}
+.d113-act{display:flex;gap:.6rem;align-items:center;padding:.45rem 0;border-bottom:1px solid var(--border);font-size:.88rem}
+.d113-act:last-child{border-bottom:0}
+.d113-act .ic3d-svg{width:22px;height:22px}
+.d113-arel{margin-inline-start:auto;color:var(--text3);font-size:.75rem;white-space:nowrap}
+.d113-tbl tbody tr{cursor:pointer}
+@keyframes d113fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes d113float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes d113shine{0%,55%{transform:translateX(130%)}85%,100%{transform:translateX(-130%)}}
+@keyframes d113grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes d113draw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes d113ring{from{stroke-dashoffset:100}to{stroke-dashoffset:calc(100 - var(--p))}}
+@media(max-width:1100px){.d113-kpis{grid-template-columns:1fr 1fr}.d113-grid2,.d113-grid2b{grid-template-columns:1fr}.d113-pulse{grid-template-columns:1fr}}
+@media(max-width:850px){.d113-search{display:none}.d113-kpis{grid-template-columns:1fr 1fr}.navgrp{display:none}#nav button{width:auto}#nav button>span{display:none}.brand small{display:none}.d113-chip2{display:none}}
+@media(prefers-reduced-motion:reduce){.d113-kpi,.d113-pu,.d113-bb,.d113-rv,.d113-sc-p,.d113-sc-a,#nav button.on .ic3d,#nav button.on::after{animation:none!important}body,.side,.top,.panel,.card,.stat,.btn,#nav button,.d113-kpi,.d113-pu,.d113-fl{transition:none!important}}
+}
+.mb-scroll{background:var(--surface)!important;border-color:var(--border)!important}
+.mb-card{background:var(--surface)!important;border-color:var(--border)!important}
+.mb-mpanel,.mb-sug{background:var(--surface)!important;border-color:var(--border)!important;color:var(--text)}
+.mb-info,.mb-status{background:var(--surface2)!important;border-color:var(--border)!important;color:var(--text2)}
+.mb-wrap .mb-descbox:not(#estDescBox){background:var(--surface);border-color:var(--border);color:var(--text)}
+.mb-wrap .k{background:var(--surface2)!important;border-color:var(--border)!important;color:var(--text2)}
+table.mb-grid td{border-bottom-color:var(--border)}
+@media print{.fc113{display:none!important}}
+</style>
 </head>
 <body>
-<div class="app"><aside class="side"><div class="brand">دفتر فنی<small>سامانه مدیریت پروژه‌های عمرانی</small></div><button type="button" id="sidePin" title="سنجاق کردن منو (جمع نشود)">📌<span> سنجاق منو</span></button><nav class="nav" id="nav">
-<button data-p="dashboard">▦ داشبورد</button><button data-p="projects">▣ پروژه‌ها و کارگاه‌ها</button><button data-p="engineering" disabled>⌁ دفتر فنی و مهندسی</button><button data-p="contracts" disabled>▤ قراردادها و پیمانکاران</button><button data-p="planning" disabled>◷ برنامه‌ریزی و کنترل پروژه</button><button data-p="finance" disabled>◈ مالی و بازرگانی</button><button data-p="warehouse" disabled>▧ انبار و تدارکات</button><button data-p="documents" disabled>▥ اسناد، مکاتبات و جلسات</button><button data-p="hse" disabled>⛑ HSE</button><button data-p="qc" disabled>✔ کنترل کیفیت</button><button data-p="tenders" disabled>⚖ مناقصات</button><button data-p="forms" disabled>▤ فرم‌ساز</button><button data-p="cbanks">▦ بانک‌های مرجع و اطلاعاتی</button><button data-p="security">🔐 کاربران و دسترسی</button><button data-p="settings">⚙ تنظیمات</button><button id="logoutBtn" style="display:none" onclick="secLogout()">⎋ خروج</button></nav></aside>
-<main class="main"><header class="top"><div><small>دفتر فنی / <span id="crumb">داشبورد</span></small><div id="title" style="font-weight:700;margin-top:5px">نمای کلی سامانه</div></div><div class="tr"><div id="active">پروژه‌ای انتخاب نشده</div><button class="btn" id="fsBtn" title="تمام‌صفحه" aria-label="تمام‌صفحه" onclick="toggleFs()">⛶</button><button class="btn" id="themeBtn" title="حالت روشن / تیره" aria-label="حالت روشن یا تیره">🌙</button></div></header><section class="content" id="content"></section></main></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="gBlue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
+<linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7dd3fc"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient>
+<linearGradient id="gTeal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5eead4"/><stop offset="1" stop-color="#0d9488"/></linearGradient>
+<linearGradient id="gGreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86efac"/><stop offset="1" stop-color="#16a34a"/></linearGradient>
+<linearGradient id="gAmber" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fcd34d"/><stop offset="1" stop-color="#d97706"/></linearGradient>
+<linearGradient id="gOrange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdba74"/><stop offset="1" stop-color="#ea580c"/></linearGradient>
+<linearGradient id="gRose" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fda4af"/><stop offset="1" stop-color="#e11d48"/></linearGradient>
+<linearGradient id="gViolet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c4b5fd"/><stop offset="1" stop-color="#7c3aed"/></linearGradient>
+<linearGradient id="gIndigo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a5b4fc"/><stop offset="1" stop-color="#4f46e5"/></linearGradient>
+<linearGradient id="gSlate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cbd5e1"/><stop offset="1" stop-color="#64748b"/></linearGradient>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2.5" fill="url(#gBlue)"/><rect x="13" y="3" width="8" height="8" rx="2.5" fill="url(#gSky)"/><rect x="3" y="13" width="8" height="8" rx="2.5" fill="url(#gTeal)"/><rect x="13" y="13" width="8" height="8" rx="2.5" fill="url(#gIndigo)"/><ellipse cx="8" cy="5.5" rx="4.5" ry="2" fill="#fff" opacity=".25"/></symbol>
+<symbol id="i-building" viewBox="0 0 24 24"><rect x="5" y="3" width="11" height="18" rx="1.5" fill="url(#gBlue)"/><rect x="14" y="9" width="6" height="12" rx="1.5" fill="url(#gIndigo)"/><g fill="#fff" opacity=".88"><rect x="7.5" y="6" width="2.4" height="2.4" rx=".6"/><rect x="11" y="6" width="2.4" height="2.4" rx=".6"/><rect x="7.5" y="10" width="2.4" height="2.4" rx=".6"/><rect x="11" y="10" width="2.4" height="2.4" rx=".6"/><rect x="9.3" y="16" width="2.6" height="5" rx=".8"/></g><ellipse cx="9" cy="5" rx="4" ry="1.8" fill="#fff" opacity=".25"/></symbol>
+<symbol id="i-ruler" viewBox="0 0 24 24"><g transform="rotate(-30 12 12)"><rect x="2.5" y="9" width="19" height="6.5" rx="1.6" fill="url(#gAmber)"/><g stroke="#7c4a03" stroke-width="1.3" stroke-linecap="round"><path d="M6 9v3M9.5 9v3M13 9v3M16.5 9v3M20 9v3"/></g></g></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 2.5h8L19 7v13a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V4A1.5 1.5 0 0 1 6 2.5z" fill="url(#gSky)"/><path d="M14 2.5L19 7h-5z" fill="#e0f2fe"/><g stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".9"><path d="M8.5 11.5h7M8.5 15h7M8.5 18.5h4.5"/></g><ellipse cx="9" cy="5" rx="3.6" ry="1.7" fill="#fff" opacity=".25"/></symbol>
+<symbol id="i-calclock" viewBox="0 0 24 24"><rect x="3" y="4.5" width="15" height="15" rx="2.5" fill="url(#gIndigo)"/><rect x="3" y="4.5" width="15" height="4.5" rx="2.2" fill="#312e81" opacity=".35"/><circle cx="16.5" cy="16.5" r="5" fill="url(#gAmber)"/><path d="M16.5 13.8v2.7l1.8 1.2" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="i-wallet" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="13" rx="2.5" fill="url(#gTeal)"/><path d="M2.5 9.5h19" stroke="#0f766e" stroke-width="1.4" opacity=".5"/><rect x="14.5" y="12.5" width="7" height="4.5" rx="2.2" fill="#ccfbf1"/><circle cx="17.5" cy="14.7" r="1.3" fill="url(#gTeal)"/><ellipse cx="9" cy="8" rx="5" ry="1.8" fill="#fff" opacity=".22"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="M12 2.8l8.5 4.4v9.6L12 21.2 3.5 16.8V7.2z" fill="url(#gAmber)"/><path d="M12 2.8l8.5 4.4L12 11.6 3.5 7.2z" fill="#fde68a"/><path d="M12 11.6v9.6l8.5-4.4V7.2z" fill="#b45309" opacity=".45"/></symbol>
+<symbol id="i-files" viewBox="0 0 24 24"><rect x="7" y="2.5" width="12" height="16" rx="2" fill="url(#gBlue)" opacity=".55"/><path d="M5 6h8l4 4v10a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 4 20V7.5A1.5 1.5 0 0 1 5 6z" fill="url(#gSky)"/><g stroke="#fff" stroke-width="1.5" stroke-linecap="round"><path d="M7.5 13h6M7.5 16.5h6"/></g></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.5l7.5 2.8v6c0 5-3.2 8.4-7.5 10.2C7.7 19.7 4.5 16.3 4.5 11.3v-6z" fill="url(#gGreen)"/><path d="M8.8 11.6l2.2 2.2 4.2-4.4" stroke="#fff" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="9" cy="5.5" rx="3.4" ry="1.8" fill="#fff" opacity=".25"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="url(#gGreen)"/><path d="M8 12.4l2.7 2.7L16.2 9.4" stroke="#fff" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="9" cy="6" rx="4.4" ry="2.2" fill="#fff" opacity=".25"/></symbol>
+<symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v13" stroke="url(#gViolet)" stroke-width="2.2" stroke-linecap="round"/><path d="M4 6.5h16" stroke="url(#gViolet)" stroke-width="2.2" stroke-linecap="round"/><path d="M4 6.5L1.8 12h4.4z" fill="url(#gViolet)"/><path d="M20 6.5L17.8 12h4.4z" fill="url(#gViolet)"/><path d="M1.5 12a2.6 2.6 0 0 0 5 0zM17.5 12a2.6 2.6 0 0 0 5 0z" fill="url(#gAmber)"/><rect x="8" y="18.5" width="8" height="2.6" rx="1.3" fill="url(#gViolet)"/><circle cx="12" cy="4.6" r="1.8" fill="url(#gAmber)"/></symbol>
+<symbol id="i-form" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2" fill="url(#gSlate)"/><g stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></g><circle cx="17" cy="17" r="3.4" fill="url(#gGreen)"/><path d="M15.7 17l1 1 1.7-1.8" stroke="#fff" stroke-width="1.3" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="i-db" viewBox="0 0 24 24"><path d="M4.5 5.5v13c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-13c0 1.7-3.4 3-7.5 3S4.5 7.2 4.5 5.5z" fill="url(#gBlue)"/><ellipse cx="12" cy="5.5" rx="7.5" ry="3" fill="url(#gSky)"/><path d="M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3" fill="none" stroke="#bfdbfe" stroke-width="1.3"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><path d="M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10" fill="none" stroke="url(#gSlate)" stroke-width="2.4"/><rect x="4.5" y="10" width="15" height="10.5" rx="2.4" fill="url(#gAmber)"/><circle cx="12" cy="14.6" r="1.9" fill="#7c4a03"/><rect x="11.2" y="15.4" width="1.6" height="2.6" rx=".8" fill="#7c4a03"/><ellipse cx="9" cy="12" rx="4" ry="1.7" fill="#fff" opacity=".25"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><g fill="url(#gSlate)"><circle cx="12" cy="12" r="6.4"/><rect x="10.6" y="2.2" width="2.8" height="4.6" rx="1.2"/><rect x="10.6" y="17.2" width="2.8" height="4.6" rx="1.2"/><rect x="2.2" y="10.6" width="4.6" height="2.8" rx="1.2"/><rect x="17.2" y="10.6" width="4.6" height="2.8" rx="1.2"/><rect x="10.6" y="2.2" width="2.8" height="4.6" rx="1.2" transform="rotate(45 12 12)"/><rect x="10.6" y="17.2" width="2.8" height="4.6" rx="1.2" transform="rotate(45 12 12)"/><rect x="2.2" y="10.6" width="4.6" height="2.8" rx="1.2" transform="rotate(45 12 12)"/><rect x="17.2" y="10.6" width="4.6" height="2.8" rx="1.2" transform="rotate(45 12 12)"/></g><circle cx="12" cy="12" r="3" fill="#e2e8f0"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="url(#gBlue)" stroke-width="2.6"/><path d="M15.5 15.5L21 21" stroke="url(#gBlue)" stroke-width="2.8" stroke-linecap="round"/><circle cx="10.5" cy="10.5" r="3.4" fill="#bfdbfe" opacity=".7"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="url(#gIndigo)"/><path d="M18.5 3.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="url(#gAmber)"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" fill="url(#gAmber)"/><g stroke="url(#gOrange)" stroke-width="2.2" stroke-linecap="round"><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5 5l1.8 1.8M17.2 17.2L19 19M19 5l-1.8 1.8M6.8 17.2L5 19"/></g></symbol>
+<symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.9 1.8-1.8 0-.7-.4-1.2-.4-1.9 0-.9.7-1.6 1.7-1.6H17a4.6 4.6 0 0 0 4.6-4.6C21.6 6.4 17.3 3 12 3z" fill="url(#gViolet)"/><circle cx="7.6" cy="9" r="1.5" fill="#fda4af"/><circle cx="12" cy="6.8" r="1.5" fill="#fcd34d"/><circle cx="16.4" cy="9" r="1.5" fill="#6ee7b7"/><circle cx="8.4" cy="13.6" r="1.5" fill="#7dd3fc"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2" fill="url(#gSky)"/><path d="M4 20.5c.8-3.8 4-5.7 8-5.7s7.2 1.9 8 5.7z" fill="url(#gBlue)"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21.5S5 15.6 5 9.8A7 7 0 0 1 19 9.8c0 5.8-7 11.7-7 11.7z" fill="url(#gRose)"/><circle cx="12" cy="9.8" r="2.6" fill="#fff"/><ellipse cx="9.5" cy="6.5" rx="2.6" ry="1.5" fill="#fff" opacity=".3"/></symbol>
+<symbol id="i-out" viewBox="0 0 24 24"><path d="M14 4h5a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 19 20h-5" fill="none" stroke="url(#gSlate)" stroke-width="2.2" stroke-linecap="round"/><path d="M3.5 12h11M11 7.5L15.5 12 11 16.5" fill="none" stroke="url(#gRose)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><g stroke="url(#gSlate)" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></g></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 1 6 6c0 4 1.2 5.6 2.2 6.6H3.8C4.8 14.6 6 13 6 9a6 6 0 0 1 6-6z" fill="url(#gAmber)"/><circle cx="12" cy="19" r="2.2" fill="url(#gOrange)"/><ellipse cx="9.5" cy="6" rx="2.8" ry="1.6" fill="#fff" opacity=".3"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="url(#gRose)"/><circle cx="12" cy="12" r="5.8" fill="#fff"/><circle cx="12" cy="12" r="2.8" fill="url(#gRose)"/></symbol>
+<symbol id="i-banknote" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2" fill="url(#gGreen)"/><circle cx="12" cy="12" r="3.2" fill="#dcfce7"/><g fill="#dcfce7"><circle cx="6" cy="9.5" r="1.1"/><circle cx="18" cy="14.5" r="1.1"/></g><ellipse cx="9" cy="8" rx="5" ry="1.7" fill="#fff" opacity=".22"/></symbol>
+<symbol id="i-fileplus" viewBox="0 0 24 24"><path d="M6 2.5h8L19 7v13a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V4A1.5 1.5 0 0 1 6 2.5z" fill="url(#gTeal)"/><path d="M14 2.5L19 7h-5z" fill="#ccfbf1"/><path d="M12 10.5v6M9 13.5h6" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><rect x="4" y="12" width="4" height="8" rx="1.2" fill="url(#gSky)"/><rect x="10" y="7" width="4" height="13" rx="1.2" fill="url(#gBlue)"/><rect x="16" y="3.5" width="4" height="16.5" rx="1.2" fill="url(#gTeal)"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><g stroke="url(#gIndigo)" stroke-width="2.2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/></g><g fill="url(#gAmber)"><circle cx="4.8" cy="6" r="1.6"/><circle cx="4.8" cy="12" r="1.6"/><circle cx="4.8" cy="18" r="1.6"/></g></symbol>
+<symbol id="i-activity" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4.5" fill="url(#gRose)"/><path d="M5.5 12h3.4l1.8-4 2.6 7 1.8-3h3.4" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="url(#gSky)"/><path d="M12 7v5.2l3.4 2" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="9" cy="6" rx="4" ry="2" fill="#fff" opacity=".25"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5L22 20H2z" fill="url(#gAmber)"/><rect x="11" y="9.5" width="2" height="5.6" rx="1" fill="#7c4a03"/><circle cx="12" cy="17.6" r="1.2" fill="#7c4a03"/></symbol>
+<symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.2" fill="url(#gIndigo)"/><rect x="7.8" y="5" width="8.4" height="3.6" rx="1" fill="#e0e7ff"/><g fill="#fff"><circle cx="8.6" cy="12" r="1.15"/><circle cx="12" cy="12" r="1.15"/><circle cx="15.4" cy="12" r="1.15"/><circle cx="8.6" cy="15.6" r="1.15"/><circle cx="12" cy="15.6" r="1.15"/><circle cx="15.4" cy="15.6" r="1.15"/><circle cx="8.6" cy="19" r="1.15"/><circle cx="12" cy="19" r="1.15"/><circle cx="15.4" cy="19" r="1.15"/></g></symbol>
+<symbol id="i-percent" viewBox="0 0 24 24"><circle cx="7" cy="7" r="3.4" fill="none" stroke="url(#gViolet)" stroke-width="2.2"/><circle cx="17" cy="17" r="3.4" fill="none" stroke="url(#gViolet)" stroke-width="2.2"/><path d="M18.5 4.5L5.5 19.5" stroke="url(#gViolet)" stroke-width="2.2" stroke-linecap="round"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l4 4v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20V4.5A1.5 1.5 0 0 1 5 3z" fill="url(#gBlue)"/><rect x="7.5" y="3" width="8" height="5.5" fill="#dbeafe"/><rect x="7" y="13.5" width="10" height="7" rx="1" fill="#dbeafe"/></symbol>
+</defs></svg>
+<div class="app"><aside class="side"><div class="brand"><span class="brand-ic"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-building"/></svg></span><span class="brand-tx">دفتر فنی<small>سامانه مدیریت پروژه‌های عمرانی</small></span></div><button type="button" id="sidePin" title="سنجاق کردن منو (جمع نشود)"><span class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-pin"/></svg></span><span> سنجاق منو</span></button><nav class="nav" id="nav"><div class="navgrp">اصلی</div><button data-p="dashboard" title="داشبورد"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-grid"/></svg></i><span>داشبورد</span></button><button data-p="projects" title="پروژه‌ها و کارگاه‌ها"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-building"/></svg></i><span>پروژه‌ها و کارگاه‌ها</span></button><div class="navgrp">دفتر فنی</div><button data-p="engineering" disabled title="دفتر فنی و مهندسی"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-ruler"/></svg></i><span>دفتر فنی و مهندسی</span></button><button data-p="planning" disabled title="برنامه‌ریزی و کنترل پروژه"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-calclock"/></svg></i><span>برنامه‌ریزی و کنترل پروژه</span></button><div class="navgrp">قرارداد و مالی</div><button data-p="contracts" disabled title="قراردادها و پیمانکاران"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-file"/></svg></i><span>قراردادها و پیمانکاران</span></button><button data-p="finance" disabled title="مالی و بازرگانی"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-wallet"/></svg></i><span>مالی و بازرگانی</span></button><button data-p="warehouse" disabled title="انبار و تدارکات"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-box"/></svg></i><span>انبار و تدارکات</span></button><div class="navgrp">اسناد و کیفیت</div><button data-p="documents" disabled title="اسناد، مکاتبات و جلسات"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-files"/></svg></i><span>اسناد، مکاتبات و جلسات</span></button><button data-p="hse" disabled title="ایمنی و بهداشت"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-shield"/></svg></i><span>ایمنی و بهداشت</span></button><button data-p="qc" disabled title="کنترل کیفیت"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-check"/></svg></i><span>کنترل کیفیت</span></button><button data-p="tenders" disabled title="مناقصات"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-scale"/></svg></i><span>مناقصات</span></button><button data-p="forms" disabled title="فرم‌ساز"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-form"/></svg></i><span>فرم‌ساز</span></button><div class="navgrp">مرجع و سامانه</div><button data-p="cbanks" title="بانک‌های مرجع و اطلاعاتی"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-db"/></svg></i><span>بانک‌های مرجع و اطلاعاتی</span></button><button data-p="security" title="کاربران و دسترسی"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-lock"/></svg></i><span>کاربران و دسترسی</span></button><button data-p="settings" title="تنظیمات"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-gear"/></svg></i><span>تنظیمات</span></button><button id="logoutBtn" style="display:none" onclick="secLogout()" title="خروج"><i class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-out"/></svg></i><span>خروج</span></button></nav></aside>
+<main class="main"><header class="top"><div><small>دفتر فنی / <span id="crumb">داشبورد</span></small><div id="title" style="font-weight:700;margin-top:5px">نمای کلی سامانه</div></div><div class="d113-search"><span class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-search"/></svg></span><input id="gSearch" type="text" placeholder="جستجوی پروژه، پیمان، صورت وضعیت…" autocomplete="off" oninput="gSearch113(this.value)" onkeydown="gSearchKey113(event)"><div id="gRes" class="d113-gres"></div></div><div class="tr"><span id="d113Date" class="d113-chip2"></span><div id="active">پروژه‌ای انتخاب نشده</div><button class="btn" id="fsBtn" title="تمام‌صفحه" aria-label="تمام‌صفحه" onclick="toggleFs()"><span class="ic3d"><svg class="ic3d-svg" aria-hidden="true"><use href="#i-full"/></svg></span></button><button class="btn d113-themebtn" id="themeBtn" title="تغییر تم" aria-label="تغییر تم">🌙</button><span id="d113User" class="d113-user"></span></div></header><section class="content" id="content"></section></main></div>
 <div id="toast" class="toast" role="status"></div>
 
 <script>
@@ -441,16 +624,39 @@ const contractsOf=pid=>db.contracts.filter(c=>c.projectId===pid);
 const nwOf=cid=>db.newworks.filter(n=>n.contractId===cid);
 function audit(id,type,before,after,ver){(db.audit[id]??=[]).push({at:new Date().toISOString(),by:userName(),type,version:ver||1,before,after});if(db.audit[id].length>300)db.audit[id]=db.audit[id].slice(-300)}
 /* ── تنظیمات ظاهری هر کاربر ── */
-const SKINS={blue:{n:'گرم',l:'#c2410c',d:'#fb923c'},green:{n:'سبز سازمانی',l:'#1b6b45',d:'#4ade80'},gray:{n:'خاکستری',l:'#374151',d:'#cbd5e1'},purple:{n:'بنفش',l:'#5b21b6',d:'#c4b5fd'},cream:{n:'کرم کلاسیک',l:'#7a4b1e',d:'#e5b567'},warm:{n:'گرم',l:'#c2410c',d:'#fb923c'}};
-const DEFP={skin:'blue',theme:'light',zoom:1,density:'standard'};
+const SKINS={navy:{n:'سرمه‌ای',l:'#2563eb',d:'#4f7cff'},amber:{n:'کهربایی',l:'#c96f24',d:'#e08a3c'},blue:{n:'گرم',l:'#c2410c',d:'#fb923c'},green:{n:'سبز سازمانی',l:'#1b6b45',d:'#4ade80'},gray:{n:'خاکستری',l:'#374151',d:'#cbd5e1'},purple:{n:'بنفش',l:'#5b21b6',d:'#c4b5fd'},cream:{n:'کرم کلاسیک',l:'#7a4b1e',d:'#e5b567'},warm:{n:'گرم',l:'#c2410c',d:'#fb923c'}};
+const DEFP={skin:'navy',theme:'dark',zoom:1,density:'standard',ui113:1};
 function loadUI(){let u=null;try{u=JSON.parse(localStorage.getItem(UIK))}catch(e){}
  if(!u||!u.users||!u.users[u.current])u={current:'u1',users:{u1:Object.assign({name:'کاربر اصلی'},DEFP)}};
- Object.values(u.users).forEach(p=>{if(!SKINS[p.skin])p.skin='blue';if(p.theme!=='dark')p.theme='light';p.zoom=Math.min(1.5,Math.max(.8,Number(p.zoom)||1));if(p.density!=='compact')p.density='standard'});return u}
+ Object.values(u.users).forEach(p=>{if(!p.ui113){p.skin='navy';p.theme='dark';p.ui113=1}if(!SKINS[p.skin])p.skin='navy';if(p.theme!=='dark')p.theme='light';p.zoom=Math.min(1.5,Math.max(.8,Number(p.zoom)||1));if(p.density!=='compact')p.density='standard'});return u}
 let UI=loadUI();const prefs=()=>UI.users[UI.current],userName=()=>(window.__sess&&window.__sess.name)||prefs().name;
 function saveUI(){try{localStorage.setItem(UIK,JSON.stringify(UI))}catch(e){}}
 function applyPrefs(){const p=prefs(),r=document.documentElement;r.setAttribute('data-skin',p.skin);r.setAttribute('data-theme',p.theme);r.setAttribute('data-density',p.density);r.style.setProperty('--zoom',String(p.zoom));
- if(typeof pushPrefsToFrames==='function')pushPrefsToFrames();$('themeBtn').textContent=p.theme==='dark'?'☀️':'🌙';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=p.theme==='dark'?'#0c1220':SKINS[p.skin].l}
+ if(typeof pushPrefsToFrames==='function')pushPrefsToFrames();try{$('themeBtn').innerHTML=themeBtn113HTML();var _t113=THEMES113.find(x=>x.k===themeKey113());$('themeBtn').title='تم: '+(_t113?_t113.n:'سفارشی')+' — برای تغییر کلیک کنید'}catch(e){$('themeBtn').textContent=p.theme==='dark'?'☀️':'🌙'}const m=document.querySelector('meta[name=theme-color]');if(m)m.content=p.theme==='dark'?'#0c1220':SKINS[p.skin].l}
 function setPref(k,v){prefs()[k]=v;saveUI();applyPrefs()}
+/*SV113 THEME*/
+const THEMES113=[{k:'navy-dark',n:'تیره سرمه‌ای',skin:'navy',theme:'dark',ic:'moon'},{k:'light',n:'روشن',skin:'navy',theme:'light',ic:'sun'},{k:'amber',n:'سرمه‌ای و کهربایی',skin:'amber',theme:'light',ic:'palette'}];
+function themeKey113(){const p=prefs();const t=THEMES113.find(x=>x.skin===p.skin&&x.theme===p.theme);return t?t.k:'custom'}
+function setTheme113(k){const t=THEMES113.find(x=>x.k===k);if(!t)return;const p=prefs();p.skin=t.skin;p.theme=t.theme;p.ui113=1;saveUI();try{db.uiTheme=k;save()}catch(e){}applyPrefs();render()}
+function cycleTheme113(){const i=THEMES113.findIndex(x=>x.k===themeKey113());setTheme113(THEMES113[(i+1)%THEMES113.length].k)}
+function ic3d113(n){return '<svg class="ic3d-svg" aria-hidden="true"><use href="#i-'+n+'"/></svg>'}
+function themeBtn113HTML(){const t=THEMES113.find(x=>x.k===themeKey113());return '<span class="ic3d">'+ic3d113(t?t.ic:(prefs().theme==='dark'?'sun':'moon'))+'</span><span class="d113-tn">'+(t?t.n:'تم سفارشی')+'</span>'}
+function gSearch113(q){var box=$('gRes');if(!box)return;q=String(q||'').trim();if(!q){box.innerHTML='';box.classList.remove('open');return}
+ var out=[];
+ (db.projects||[]).forEach(function(p){if(out.length<8&&((p.name||'')+' '+(p.code||'')).indexOf(q)>=0)out.push({t:'پروژه: '+(p.name||''),k:'p',id:p.id})});
+ (db.contracts||[]).forEach(function(c){if(out.length<8&&((c.name||'')+' '+(c.contractNo||'')).indexOf(q)>=0)out.push({t:'پیمان: '+(c.name||''),k:'c',id:c.id})});
+ (db.contracts||[]).forEach(function(c){var b=((db.sv||{})[c.id])||{};(b.docs||[]).forEach(function(d){if(out.length<8&&d&&d.type==='emp'&&String(d.no||'').indexOf(q)>=0)out.push({t:'صورت وضعیت شماره '+(d.no||'')+' — '+(c.name||''),k:'d',cid:c.id,id:d.id})})});
+ window._gRes113=out;
+ box.innerHTML=out.length?out.map(function(r,i){return '<button type="button" class="d113-gitem" onclick="gPick113('+i+')">'+esc(r.t)+'</button>'}).join(''):'<div class="d113-gitem muted">نتیجه‌ای پیدا نشد.</div>';
+ box.classList.add('open')}
+function gPick113(i){var r=(window._gRes113||[])[i];if(!r)return;var box=$('gRes');if(box){box.innerHTML='';box.classList.remove('open')}var inp=$('gSearch');if(inp)inp.value='';
+ if(r.k==='p'){activate(r.id);view={pid:r.id};render()}else if(r.k==='c'){dashOpenEng84(r.id)}else if(r.k==='d'){dashOpenDoc84(r.cid,r.id)}}
+function gSearchKey113(e){if(e.key==='Enter'){gPick113(0)}else if(e.key==='Escape'){var box=$('gRes');if(box){box.innerHTML='';box.classList.remove('open')}}}
+/*SV113 THEME END*/
+/*SV113 FASL CHIP: رنگ ثابت هر فصل (فقط صفحه نمایش؛ چاپ دست نمی‌خورد)*/
+const FASL_PAL113=['#0072B2','#E69F00','#009E73','#CC79A7','#56B4E9','#D55E00','#332288','#44AA99','#DDCC77','#AA4499','#88CCEE','#999933'];
+function faslColor113(f){var n=parseInt(String(f==null?'':f).replace(/[^0-9]/g,''),10);if(!n||n<1)return '#94a3b8';return FASL_PAL113[(n-1)%FASL_PAL113.length]}
+function fc113(f){return '<span class="fc113" style="--fc:'+faslColor113(f)+'" aria-hidden="true"></span>'}
 /* ═══ موتور فرم‌ها: فیلد، جدول ردیفی، اعتبارسنجی ═══ */
 function validJ(s){const[y,m,d]=s.split('/').map(Number);return y>=1300&&y<=1500&&m>=1&&m<=12&&d>=1&&d<=(m<=6?31:30)}
 function vVal(v,t,l){v=String(v??'').trim();
@@ -1872,7 +2078,7 @@ function printView(title,html){const a=current()||{};showPreview(printShell(titl
 
 /* ═══ مرحله ۹: شرکت‌ها، کاربران، نقش‌ها، دسترسی (RBAC + ABAC + ReBAC)، ورود، احراز دومرحله‌ای، ثبت رویدادها ═══
    توجه: این لایه روی همین دستگاه اجرا می‌شود (مرورگر). برای امنیت واقعی چندکاربره، همین مدل باید در Backend اعمال شود. */
-const GROUPS={projects:'پروژه‌ها (پرونده‌ی جامع)',contracts:'قراردادها و پیمانکاران',tech:'دفتر فنی',planning:'کنترل پروژه',finance:'مالی (محرمانه)',warehouse:'انبار و تدارکات',docs:'اسناد، مکاتبات و جلسات',hse:'HSE',qc:'کنترل کیفیت',tenders:'مناقصات',banks:'بانک‌های مرجع',forms:'فرم‌ساز',admin:'مدیریت دسترسی'};
+const GROUPS={projects:'پروژه‌ها (پرونده‌ی جامع)',contracts:'قراردادها و پیمانکاران',tech:'دفتر فنی',planning:'کنترل پروژه',finance:'مالی (محرمانه)',warehouse:'انبار و تدارکات',docs:'اسناد، مکاتبات و جلسات',hse:'ایمنی، بهداشت و محیط زیست',qc:'کنترل کیفیت',tenders:'مناقصات',banks:'بانک‌های مرجع',forms:'فرم‌ساز',admin:'مدیریت دسترسی'};
 const ACT={view:'v',create:'c',edit:'e',delete:'d',approve:'a',reject:'r',refer:'f',print:'p',export:'x',share:'s',manage:'m'};
 const ACT_FA={v:'مشاهده',c:'ایجاد',e:'ویرایش',d:'حذف',a:'تأیید',r:'رد',f:'ارجاع',p:'چاپ',x:'خروجی',s:'اشتراک‌گذاری',m:'مدیریت دسترسی'};
 const ALL='vcedarfpxsm';
@@ -3470,12 +3676,12 @@ let activeProject='',activeModule='';
 const modules=[['status','صورت‌وضعیت','صورت‌وضعیت، صورت‌جلسه و آنالیز بها'],['wh','انبارداری','مدیریت انبار پیمان'],['letters','مکاتبات','ثبت و پیگیری مکاتبات'],['docs','مدارک فنی','نقشه‌ها، پرمیت‌ها، گزارش‌ها، فرم‌ها و قیمت جدید']];
 const TT={
  engineering:[['status','صورت‌وضعیت و آنالیز بها','c'],['est','برآورد و متره','c'],['chg','تغییر مقادیر','c'],['mt','جلسات کارگاهی','p'],['mt_dec','مصوبات جلسات','p']],
- planning:[['act','فعالیت‌ها (WBS)','p'],['pc_gantt','گانت','p'],['pc_scurve','منحنی S و EVM','p'],['pc_short','برنامه کوتاه‌مدت','p'],['pc_mid','برنامه میان‌مدت','p'],['pc_delay','تحلیل تأخیر','p'],['apr','پیشرفت واقعی و تأیید','p'],['prog','پیشرفت دوره‌ای','p'],['delay','رویدادهای تأخیر','p'],['res','منابع','p'],['risk','ریسک‌ها','p'],['pc_report','گزارش مدیریتی','p'],['pc_exch','MSP / Excel','p']],
+ planning:[['act','فعالیت‌ها و ساختار شکست','p'],['pc_gantt','گانت','p'],['pc_scurve','منحنی پیشرفت و ارزش کسب‌شده','p'],['pc_short','برنامه کوتاه‌مدت','p'],['pc_mid','برنامه میان‌مدت','p'],['pc_delay','تحلیل تأخیر','p'],['apr','پیشرفت واقعی و تأیید','p'],['prog','پیشرفت دوره‌ای','p'],['delay','رویدادهای تأخیر','p'],['res','منابع','p'],['risk','ریسک‌ها','p'],['pc_report','گزارش مدیریتی','p'],['pc_exch','تبادل با پروجکت و اکسل','p']],
  finance:[['fin_sum','خلاصه‌ی مالی پیمان','c'],['fin_st','صورت‌وضعیت‌ها','c'],['fin_pay','پرداخت و دریافت','c'],['fin_dep','سپرده و تضمین','c'],['fin_com','تعهدات','c'],['fin_bud','بودجه‌ی پروژه','p'],['fin_cash','جریان نقدی','p']],
  warehouse:[['wh_dash','داشبورد انبار','c'],['wh_bal','موجودی و تراز','c'],['wh_cat','کاتالوگ کالا','c'],['wh_mov','ثبت ورود / خروج','c'],['wh_log','دفتر ورود و خروج','c'],['wh_set','تسویه پیمانکار','c'],['wh_rc','رسید تحویل','c'],['wh_cnt','انبارگردانی','c'],['wh_his','تاریخچه','c'],['pur_req','درخواست خرید','p'],['pur_quote','استعلام و مقایسه','p'],['pur_po','سفارش و تحویل','p']],
  documents:[['letters','مکاتبات (نسخه ۱۴)','c'],['docs','مدارک فنی','c'],['sec_letter','دبیرخانه و گردش کار','p'],['mt','جلسات','p'],['mt_dec','مصوبات','p']],
- hse:[['hse_risk','ارزیابی ریسک','p'],['hse_inc','حوادث','p'],['hse_insp','بازرسی','p'],['hse_permit','مجوز کار','p'],['hse_train','آموزش','p'],['hse_ppe','PPE','p'],['hse_cap','اقدام اصلاحی','p']],
- qc:[['qc_itp','ITP','p'],['qc_ir','درخواست بازرسی','p'],['qc_test','آزمایش‌ها','p'],['qc_ncr','NCR','p'],['qc_appr','تأیید مصالح و مراحل','p']],
+ hse:[['hse_risk','ارزیابی ریسک','p'],['hse_inc','حوادث','p'],['hse_insp','بازرسی','p'],['hse_permit','مجوز کار','p'],['hse_train','آموزش','p'],['hse_ppe','تجهیزات حفاظت فردی','p'],['hse_cap','اقدام اصلاحی','p']],
+ qc:[['qc_itp','برنامه بازرسی و آزمون','p'],['qc_ir','درخواست بازرسی','p'],['qc_test','آزمایش‌ها','p'],['qc_ncr','گزارش عدم انطباق','p'],['qc_appr','تأیید مصالح و مراحل','p']],
  tenders:[['tnd','مناقصه‌ها','p'],['tnd_bid','پیشنهادها و ارزیابی','p']],
  cbanks:[['bk_ct','پیمانکاران','g'],['bk_cat','فهرست و راهنمای بانک‌ها','g'],...BANKS.map(b=>[b[0],b[1],'g']),['bk_an','آنالیز بها / نرخ عوامل','g']],
  forms:[['frm_sys','فرم‌های سیستم','g'],['frm_tpl','قالب‌ها','g'],['frm_ent','فرم‌های ثبت‌شده','p']]};
@@ -4031,7 +4237,7 @@ window.addEventListener('online',()=>{if(syncCfg().url&&syncCfg().dirty)syncNow(
 {const _sv=save;save=function(){const r=_sv.apply(this,arguments);try{if(syncCfg().url&&!_syncBusy)syncSet({dirty:true})}catch(e){}return r}}
 
 /* ═══ صفحه‌ها ═══ */
-const names={dashboard:"داشبورد مدیریتی",projects:"پروژه‌ها و کارگاه‌ها",engineering:"دفتر فنی و مهندسی",contracts:"قراردادها و پیمانکاران",planning:"برنامه‌ریزی و کنترل پروژه",finance:"مالی و بازرگانی",warehouse:"انبار و تدارکات",documents:"اسناد، مکاتبات و جلسات",banks:"بانک‌های اطلاعاتی",hse:"ایمنی، بهداشت و محیط زیست (HSE)",qc:"کنترل کیفیت (QC)",tenders:"مناقصات",cbanks:"بانک‌های مرجع مرکزی",forms:"فرم‌ساز",security:"کاربران و دسترسی",settings:"تنظیمات و کاربران"};
+const names={dashboard:"داشبورد مدیریتی",projects:"پروژه‌ها و کارگاه‌ها",engineering:"دفتر فنی و مهندسی",contracts:"قراردادها و پیمانکاران",planning:"برنامه‌ریزی و کنترل پروژه",finance:"مالی و بازرگانی",warehouse:"انبار و تدارکات",documents:"اسناد، مکاتبات و جلسات",banks:"بانک‌های اطلاعاتی",hse:"ایمنی، بهداشت و محیط زیست",qc:"کنترل کیفیت",tenders:"مناقصات",cbanks:"بانک‌های مرجع مرکزی",forms:"فرم‌ساز",security:"کاربران و دسترسی",settings:"تنظیمات و کاربران"};
 const mods={engineering:[["متره و برآورد","تهیه، کنترل و تجمیع مقادیر و برآوردها","⌗"],["صورت‌وضعیت پیمانکاران جزء","ریزمتره، خلاصه متره و روکش مالی","▤"],["صورت‌وضعیت کارفرما","تهیه و پیگیری صورت‌وضعیت‌های ارسالی","▧"],["صورت‌جلسات احجام","ثبت احجام با ساختار ریزمتره، خلاصه متره و روکش مالی","▥"],["نقشه‌ها و مدارک فنی","ثبت، بازنگری و گردش مدارک","⌑"],["دستورکار و تغییر مقادیر","مدیریت تغییرات و مستندات","↗"]],contracts:[["صورت‌وضعیت و پرداخت","کارکرد، پرداخت، کسورات و مانده","▧"],["ضمانت‌نامه‌ها","ثبت سررسیدها و وضعیت تضامین","◈"]],planning:[["ساختار شکست کار WBS","تعریف بسته‌های کاری و کدگذاری","⌘"],["برنامه زمان‌بندی","برنامه مبنا و روابط فعالیت‌ها","◷"],["کنترل پیشرفت و منحنی S","مقایسه برنامه و عملکرد واقعی","⌁"],["تحلیل تأخیرات و ریسک","ثبت رویدادها و اقدامات اصلاحی","△"],["مدیریت منابع","نیروی انسانی و ماشین‌آلات","♧"]],finance:[["بودجه و جریان نقدی","برنامه و کنترل منابع مالی","◈"],["هزینه‌ها و تعهدات","ثبت هزینه و پیش‌بینی تکمیل","▤"],["خرید و استعلام بها","درخواست خرید و مقایسه پیشنهادها","⇄"],["گزارش‌های مالی","گزارش‌های مدیریتی و تحلیلی","▥"]],warehouse:[["رسید و حواله انبار","ثبت ورود، خروج و انتقال کالا","▧"],["موجودی و گردش کالا","کارتکس، مانده و ردیابی اقلام","▦"],["درخواست کالا","درخواست، تأیید و تحویل","⇢"],["اموال و تجهیزات","ثبت دارایی‌ها و سوابق","⚒"]],documents:[["دبیرخانه و مکاتبات","نامه‌های وارده، صادره و ارجاعات","✉"],["مدیریت اسناد","نسخه‌بندی و کنترل دسترسی","▤"],["جلسات و صورت‌جلسات","دستور جلسه، مصوبات و مهلت","☷"],["پیگیری اقدامات","کنترل سررسید و وضعیت اقدام‌ها","✓"]]};
 const kv=(l,v,raw)=>`<div><dt>${l}</dt><dd class="${v?'':'na'}">${v?(raw?v:esc(v)):'ثبت نشده'}</dd></div>`;
 const tbl=(arr,cols)=>arr&&arr.length?`<div class="tablewrap"><table><thead><tr>${cols.map(c=>`<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${arr.map(r=>`<tr>${cols.map(c=>`<td>${c[2]?c[2](r):esc(r[c[0]]??'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<div style="color:var(--text3);font-size:.78rem">موردی ثبت نشده است.</div>';
@@ -4040,6 +4246,7 @@ function go(p){if(p==='banks'){p='cbanks';techTab.cbanks='bk_ct'}if(!["dashboard
 function render(){techFlush();
  document.querySelectorAll('#nav button').forEach(b=>{b.classList.toggle('on',b.dataset.p===page);b.disabled=!["dashboard","projects","banks","settings","cbanks","security"].includes(b.dataset.p)&&!current()});
  const a=current();$('crumb').textContent=names[page];$('title').textContent=names[page];$('active').textContent=a?'پروژه فعال: '+a.name:'پروژه‌ای انتخاب نشده';
+ try{var dc=$('d113Date');if(dc)dc.textContent=new Date().toLocaleDateString('fa-IR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});var uc=$('d113User');if(uc)uc.innerHTML='<span class="d113-av">'+esc(String(userName()||'').slice(0,1))+'</span><span>'+esc(userName())+'</span>'}catch(e){}
  const c=$('content');
  if(page==='dashboard')c.innerHTML=pgDashboard(a);else if(page==='projects')c.innerHTML=view.pid&&projOf(view.pid)?pgDossier(projOf(view.pid)):pgProjects();
  else if(page==='contracts')c.innerHTML=view.ctid&&db.contractors.find(x=>x.id===view.ctid)?pgContractor(db.contractors.find(x=>x.id===view.ctid)):view.cid&&db.contracts.find(x=>x.id===view.cid)?pgContract(db.contracts.find(x=>x.id===view.cid)):pgContracts(a);
@@ -4070,7 +4277,7 @@ var DASH84_TYPES = { emp: 'صورت وضعیت کارفرما', sub: 'صورت�
 function dashNav84HTML() {
   var open = view.dashNav || '';
   var h = '<div class="dash84-nav" role="navigation" aria-label="بخش‌های دفتر فنی">' + DASH84_NAV.map(function (n) {
-    return '<button type="button" class="dash84-navbtn' + (open === n.k ? ' on' : '') + '" data-k="' + n.k + '" title="' + escH(n.tip) + '" aria-label="' + escH(n.name) + '" onclick="dashNavTog84(\'' + n.k + '\')"><span aria-hidden="true">' + n.icon + '</span></button>';
+    return '<button type="button" class="dash84-navbtn' + (open === n.k ? ' on' : '') + '" data-k="' + n.k + '" title="' + escH(n.tip) + '" aria-label="' + escH(n.name) + '" onclick="dashNavTog84(\'' + n.k + '\')"><span class="ic3d">' + ic3d113(D113_ICON[n.k] || 'grid') + '</span><span class="d113-nl">' + escH(n.name) + '</span></button>';
   }).join('') + '</div>';
   if (open) {
     var n = null; DASH84_NAV.forEach(function (x) { if (x.k === open) n = x; });
@@ -4168,18 +4375,286 @@ function dashTick84(id) {
   if (db.dashDone[id]) delete db.dashDone[id]; else db.dashDone[id] = 1;
   save(); render();
 }
+/* SV113: داشبورد تازه — شاخص‌ها، نبض امروز، نقشه پیشرفت ساختمان و نمودارها؛ همه عددها از داده زنده */
+var D113_ICON = { metre: 'ruler', est: 'calc', sv: 'file', adj: 'chart', coef: 'percent', bank: 'db', an: 'chart', rep: 'list', bak: 'save' };
+var D113_PAL = ['#4f7cff', '#38bdf8', '#34d399', '#f59e0b', '#f472b6', '#a78bfa', '#94a3b8'];
+var QN113 = ['اول', 'دوم', 'سوم', 'چهارم'];
+function ic3d113(n) { return '<svg class="ic3d-svg" aria-hidden="true"><use href="#i-' + n + '"/></svg>'; }
+function d113Digits(t) { return String(t == null ? '' : t).replace(/[۰-۹]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); }).replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }); }
+function faDig113(t) { return String(t == null ? '' : t).replace(/[0-9]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[+d]; }); }
+function jParse113(ds) { var t = d113Digits(ds).trim(); var m = /^(\d{4})\/(\d{1,2})\/(\d{1,2})$/.exec(t); return m ? { y: +m[1], m: +m[2], d: +m[3] } : null; }
+function jdn113(y, m, d) { var ep = y - 474, cy = 474 + (((ep % 2820) + 2820) % 2820); var md = m <= 6 ? (m - 1) * 31 : (m - 7) * 30 + 186; return d + md + Math.floor((cy * 682 - 110) / 2816) + (cy - 1) * 365 + Math.floor(ep / 2820) * 1029983 + 1948319; }
+function jNum113(ds) { if (typeof dayNum === 'function') { var n = dayNum(ds); if (n != null) return n; } var p = jParse113(ds); return p ? jdn113(p.y, p.m, p.d) : null; }
+function nowJ113() { try { var p = jParse113(new Date().toLocaleDateString('fa-IR')); if (p) return p; } catch (e) {} return null; }
+function pn113(x) { return (typeof pn === 'function') ? pn(x) : (Number(x) || 0); }
+function faShort113(v) { v = Number(v) || 0; var a = Math.abs(v); function n1(x) { var t = Math.round(x * 10) / 10; var st = String(t); if (st.indexOf('.') >= 0) st = st.replace('.', '٫'); return faDig113(st); } if (a >= 1e9) return n1(v / 1e9) + ' میلیارد'; if (a >= 1e6) return n1(v / 1e6) + ' میلیون'; return faR(v); }
+function rel113(ds) { try { if (typeof dayNum === 'function' && typeof todayN === 'function') { var n = dayNum(ds); if (n != null) { var d = todayN() - n; if (d <= 0) return 'امروز'; if (d === 1) return 'دیروز'; return fa(d) + ' روز پیش'; } } } catch (e) {} return ''; }
+function dash113Stats(dbObj, stOf, planOf, nowJ) {
+  var out = { total: 0, active: 0, month: 0, prevMonth: 0, payable: 0, payPrev: 0, donut: [], bars: [], progress: null, planned: null, latest: null, review: { n: 0, oldest: '' }, acts: [] };
+  var projects = (dbObj && dbObj.projects) || [], contracts = (dbObj && dbObj.contracts) || [];
+  out.total = projects.length;
+  var closed = { 'خاتمه‌یافته': 1, 'فسخ‌شده': 1, 'بایگانی‌شده': 1 };
+  var pname = {};
+  projects.forEach(function (p) { pname[p.id] = p.name || ''; if (!closed[String(p.status || '').trim()]) out.active++; });
+  function ymOf(ds) { var p = jParse113(ds); return p ? p.y * 12 + p.m : null; }
+  var curYm = nowJ ? nowJ.y * 12 + nowJ.m : null, prevYm = curYm != null ? curYm - 1 : null;
+  var latestByC = {}, prevByC = {}, empAll = [];
+  contracts.forEach(function (c) {
+    var st = stOf(c), list = (st && st.list) || [];
+    list.forEach(function (x) {
+      if (x.status === 'در حال بررسی' || x.status === 'نیازمند اصلاح') { out.review.n++; if (x.date && (!out.review.oldest || String(x.date) < out.review.oldest)) out.review.oldest = String(x.date); }
+      if (x.type !== 'emp') return;
+      var ym = ymOf(x.date);
+      if (curYm != null && ym === curYm) out.month++;
+      if (prevYm != null && ym === prevYm) out.prevMonth++;
+      var key = (Number(x.seq) || 0) * 100000000 + (jNum113(x.date) || 0);
+      empAll.push({ c: c, x: x, k: key });
+      if (!latestByC[c.id] || key > latestByC[c.id].k) latestByC[c.id] = { k: key, x: x, c: c };
+      if (prevYm != null && ym != null && ym <= prevYm) { if (!prevByC[c.id] || key > prevByC[c.id].k) prevByC[c.id] = { k: key, x: x, c: c }; }
+    });
+  });
+  var byProj = {};
+  Object.keys(latestByC).forEach(function (cid) { var e = latestByC[cid]; var net = Number(e.x.net) || 0; out.payable += net; byProj[e.c.projectId] = (byProj[e.c.projectId] || 0) + net; });
+  Object.keys(prevByC).forEach(function (cid) { out.payPrev += Number(prevByC[cid].x.net) || 0; });
+  out.donut = Object.keys(byProj).filter(function (pid) { return byProj[pid] > 0; }).map(function (pid) { return { pid: pid, name: pname[pid] || 'پروژه', v: byProj[pid], share: out.payable ? byProj[pid] / out.payable * 100 : 0 }; }).sort(function (a, b) { return b.v - a.v; });
+  empAll.sort(function (a, b) { return b.k - a.k; });
+  out.latest = empAll.length ? empAll[0] : null;
+  out.bars = empAll.slice(0, 7).map(function (e) { return { label: (pname[e.c.projectId] || e.c.name || '') + ' · صورت ' + (e.x.no || '—'), v: Number(e.x.net) || 0 }; });
+  if (planOf) { var W = 0, E = 0, Pp = 0; projects.forEach(function (p) { var r = null; try { r = planOf(p.id); } catch (e) {} if (r && r.w > 0) { W += r.w; E += r.w * r.e; Pp += r.w * r.p; } }); if (W > 0) { out.progress = E / W * 100; out.planned = Pp / W * 100; } }
+  var acts = [];
+  empAll.forEach(function (e) { acts.push({ t: 'صورت وضعیت شماره ' + (e.x.no || '—') + ' — ' + (pname[e.c.projectId] || e.c.name || ''), date: e.x.date, ic: 'file' }); });
+  (((dbObj && dbObj.mod) || {}).prog || []).forEach(function (r) { if (r && r.date) acts.push({ t: 'ثبت پیشرفت ' + fa(pn113(r.phys)) + '٪ — ' + (pname[r.projectId] || 'پروژه'), date: r.date, ic: 'activity' }); });
+  acts.sort(function (a, b) { return (jNum113(b.date) || 0) - (jNum113(a.date) || 0); });
+  out.acts = acts.slice(0, 6).map(function (a) { return { t: a.t, ic: a.ic, rel: rel113(a.date) }; });
+  return out;
+}
+function planOf113(pid) { try {
+  if (typeof pcCalc !== 'function' || typeof actsOf !== 'function' || typeof earnedPct !== 'function') return null;
+  var A = actsOf(pid); if (!A || !A.length) return null;
+  var C = pcCalc(pid); if (!C || !C.leaves || !C.leaves.length) return null;
+  var w = 0; C.leaves.forEach(function (a) { var ww = 0; try { ww = (typeof wOf === 'function') ? wOf(a) : 0; } catch (e) {} w += (ww > 0) ? ww : Math.max(1, Number(a.dur) || 1); });
+  var b = (typeof baseOf === 'function') ? baseOf(pid) : null;
+  var t = (typeof todayN === 'function') ? todayN() : null;
+  return { w: w, e: earnedPct(C), p: (t != null && typeof plannedPct === 'function') ? plannedPct(C, t, b ? b.data : null) / 100 : 0 };
+} catch (e) { return null; } }
+function ring113(pct) { var p = Math.max(0, Math.min(100, Math.round(pct || 0))); return '<svg class="d113-ring" viewBox="0 0 44 44" aria-hidden="true"><circle class="d113-rt" cx="22" cy="22" r="19" pathLength="100"/><circle class="d113-rv" cx="22" cy="22" r="19" pathLength="100" style="--p:' + p + '"/></svg>'; }
+function chip113(cur, prev) { if (!(prev > 0)) return ''; var d = Math.round((cur - prev) / prev * 100); if (!d) return '<span class="d113-chip up">بدون تغییر نسبت به ماه پیش</span>'; return '<span class="d113-chip ' + (d > 0 ? 'up' : 'dn') + '">' + (d > 0 ? '▲ ' : '▼ ') + fa(Math.abs(d)) + '٪ نسبت به ماه پیش</span>'; }
+function kpis113HTML(S) {
+  var h = '<div class="d113-kpis">';
+  h += '<div class="d113-kpi" style="animation-delay:.02s"><div class="d113-ki"><span class="ic3d">' + ic3d113('building') + '</span></div><div class="d113-kb"><small>پروژه‌های فعال</small><b>' + faR(S.active) + '</b><span class="d113-ks">از ' + faR(S.total) + ' پروژه ثبت‌شده</span></div>' + ring113(S.total ? S.active / S.total * 100 : 0) + '</div>';
+  h += '<div class="d113-kpi" style="animation-delay:.08s"><div class="d113-ki"><span class="ic3d">' + ic3d113('fileplus') + '</span></div><div class="d113-kb"><small>صورت وضعیت‌های این ماه</small><b>' + faR(S.month) + '</b>' + chip113(S.month, S.prevMonth) + '</div>' + ring113(S.prevMonth > 0 ? S.month / S.prevMonth * 100 : (S.month > 0 ? 100 : 0)) + '</div>';
+  h += '<div class="d113-kpi" style="animation-delay:.14s"><div class="d113-ki"><span class="ic3d">' + ic3d113('banknote') + '</span></div><div class="d113-kb"><small>مبلغ قابل پرداخت (ریال)</small><b>' + faShort113(S.payable) + '</b>' + chip113(S.payable, S.payPrev) + '</div>' + ring113(S.payPrev > 0 ? S.payable / S.payPrev * 100 : (S.payable > 0 ? 100 : 0)) + '</div>';
+  var pv = S.progress == null ? '—' : fa(Math.round(S.progress)) + '٪';
+  var ps = S.planned == null ? 'برنامه‌ای ثبت نشده' : 'برنامه‌ای: ' + fa(Math.round(S.planned)) + '٪';
+  h += '<div class="d113-kpi" style="animation-delay:.2s"><div class="d113-ki"><span class="ic3d">' + ic3d113('target') + '</span></div><div class="d113-kb"><small>پیشرفت کلی</small><b>' + pv + '</b><span class="d113-ks">' + ps + '</span></div>' + ring113(S.progress || 0) + '</div>';
+  return h + '</div>';
+}
+function donut113HTML(S) {
+  var h = '<div class="panel"><h3>سهم مبالغ قابل پرداخت به تفکیک پروژه</h3>';
+  if (!S.donut.length) return h + '<div class="muted">مبلغ قابل پرداختی ثبت نشده است.</div></div>';
+  var acc = 0, segs = '';
+  S.donut.forEach(function (d, i) { var len = Math.max(0, d.share - (S.donut.length > 1 ? 0.8 : 0)); segs += '<circle cx="70" cy="70" r="54" pathLength="100" fill="none" stroke="' + D113_PAL[i % D113_PAL.length] + '" stroke-width="17" stroke-dasharray="' + len.toFixed(2) + ' 100" stroke-dashoffset="' + (-acc).toFixed(2) + '" transform="rotate(-90 70 70)"/>'; acc += d.share; });
+  var leg = S.donut.map(function (d, i) { return '<div><span class="d113-dot" style="background:' + D113_PAL[i % D113_PAL.length] + '"></span><span>' + esc(d.name) + '</span><span class="amt">' + faR(d.v) + ' ریال · ' + fa(Math.round(d.share)) + '٪</span></div>'; }).join('');
+  return h + '<div class="d113-donut"><svg width="140" height="140" viewBox="0 0 140 140" aria-hidden="true">' + segs + '<text x="70" y="66" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">' + faShort113(S.payable) + '</text><text x="70" y="84" text-anchor="middle" font-size="10" fill="currentColor" opacity=".65">ریال</text></svg><div class="d113-leg">' + leg + '</div></div></div>';
+}
+function bars113HTML(S) {
+  var h = '<div class="panel"><h3>مبالغ آخرین صورت وضعیت‌ها</h3>';
+  if (!S.bars.length) return h + '<div class="muted">صورت‌وضعیتی ثبت نشده است.</div></div>';
+  var mx = Math.max.apply(null, S.bars.map(function (b) { return b.v; }).concat([1]));
+  var bars = S.bars.map(function (b, i) { var pct = Math.max(2, Math.round(b.v / mx * 100)); return '<div class="d113-bar"><span class="d113-bv">' + faShort113(b.v) + '</span><div class="d113-bb" style="height:' + pct + '%;animation-delay:' + (i * 0.07).toFixed(2) + 's"></div><span class="d113-bl">' + esc(b.label) + '</span></div>'; }).join('');
+  return h + '<div class="d113-bars">' + bars + '</div></div>';
+}
+function scurve113() { try {
+  if (typeof pcCalc !== 'function' || typeof actsOf !== 'function' || typeof todayN !== 'function' || typeof dayNum !== 'function') return null;
+  var cand = [];
+  if (typeof activeId !== 'undefined' && activeId) cand.push(activeId);
+  (db.projects || []).forEach(function (p) { if (cand.indexOf(p.id) < 0) cand.push(p.id); });
+  var pid = null;
+  for (var i = 0; i < cand.length; i++) { var A = actsOf(cand[i]); if (A && A.length) { pid = cand[i]; break; } }
+  if (!pid) return null;
+  var C = pcCalc(pid); if (!C || !C.leaves || !C.leaves.length) return null;
+  var b = (typeof baseOf === 'function') ? baseOf(pid) : null;
+  var s = C.start, e = Math.max(C.end, s + 1), step = Math.max(1, Math.ceil((e - s) / 24));
+  var pts = [];
+  for (var t = s; t < e + step; t += step) { var tt = Math.min(t, e); pts.push({ t: tt, p: plannedPct(C, tt, b ? b.data : null) }); if (tt >= e) break; }
+  var prog = (((db.mod || {}).prog) || []).filter(function (r) { return r.projectId === pid && dayNum(r.date) != null; }).map(function (r) { return { t: dayNum(r.date), ph: pn113(r.phys) }; });
+  var tNow = todayN(), eNow = earnedPct(C) * 100;
+  if (!prog.some(function (x) { return x.t === tNow; })) prog.push({ t: tNow, ph: eNow });
+  prog.sort(function (a, c) { return a.t - c.t; });
+  var pr = (db.projects || []).find(function (p) { return p.id === pid; });
+  return { pid: pid, name: pr ? pr.name : '', pts: pts, prog: prog, s: s, e: e, eNow: eNow, pNow: plannedPct(C, tNow, b ? b.data : null) };
+} catch (err) { return null; } }
+function scurveCard113HTML() {
+  var h = '<div class="panel"><h3>منحنی پیشرفت</h3>';
+  var sc = scurve113();
+  if (!sc) return h + '<div class="muted">برنامه‌ای ثبت نشده</div></div>';
+  function X(t) { return (10 + (t - sc.s) / Math.max(1, sc.e - sc.s) * 300).toFixed(1); }
+  function Y(p) { return (140 - Math.max(0, Math.min(100, p)) / 100 * 128).toFixed(1); }
+  var pl = sc.pts.map(function (q) { return X(q.t) + ',' + Y(q.p); }).join(' ');
+  var al = sc.prog.map(function (q) { return X(q.t) + ',' + Y(q.ph); }).join(' ');
+  var dots = sc.prog.map(function (q) { return '<circle class="d113-sc-dot" cx="' + X(q.t) + '" cy="' + Y(q.ph) + '" r="2.6"/>'; }).join('');
+  return h + '<p class="muted" style="margin:.2rem 0">' + esc(sc.name) + ' — واقعی: ' + fa(Math.round(sc.eNow)) + '٪ · برنامه‌ای: ' + fa(Math.round(sc.pNow)) + '٪</p>' +
+    '<svg class="d113-sc" viewBox="0 0 320 150" aria-hidden="true"><polyline class="d113-sc-p" pathLength="100" points="' + pl + '"/><polyline class="d113-sc-a" pathLength="100" points="' + al + '"/>' + dots + '</svg>' +
+    '<p class="muted" style="font-size:.78rem;margin:.2rem 0"><span style="color:var(--accent)">—</span> برنامه‌ای &nbsp; <span style="color:#2f8f5b">—</span> واقعی</p></div>';
+}
+function stepperCard113HTML(S) {
+  var h = '<div class="panel"><h3>مراحل صورت وضعیت اخیر</h3>';
+  var L = S.latest;
+  if (!L) return h + '<div class="muted">صورت‌وضعیتی ثبت نشده است.</div></div>';
+  var st = L.x.status || 'پیش‌نویس';
+  var map = { 'پیش‌نویس': [0, 1], 'در حال بررسی': [1, 2], 'نیازمند اصلاح': [1, 2], 'تأییدشده': [3, 4], 'بایگانی‌شده': [4, 0] };
+  var m = map[st] || [0, 1], doneN = m[0], nowN = m[1];
+  var steps = [['پیش‌نویس', L.x.date || ''], ['بررسی مشاور', ''], ['تأیید کارفرما', ''], ['پرداخت', '']];
+  if (nowN >= 1 && nowN <= 4) steps[nowN - 1][1] = st;
+  var warn = st === 'نیازمند اصلاح';
+  var inner = steps.map(function (sp, i) {
+    var n = i + 1, cls = n <= doneN ? 'done' : (n === nowN ? (warn ? 'warn' : 'now') : '');
+    var dot = n <= doneN ? '✓' : fa(n);
+    return '<div class="d113-step ' + cls + '"><span class="d113-sdot">' + dot + '</span><b>' + sp[0] + '</b><small>' + esc(sp[1]) + '</small></div>';
+  }).join('');
+  return h + '<p class="muted" style="margin:.2rem 0">پیمان «' + esc(L.c.name || '') + '» — صورت وضعیت شماره ' + esc(L.x.no || '—') + '</p><div class="d113-stepper">' + inner + '</div></div>';
+}
+function floorAgg113(acts) {
+  acts = (acts || []).filter(function (a) { return a && a.code; });
+  var leaves = acts.filter(function (a) { return !acts.some(function (b) { return b.code !== a.code && b.code.indexOf(a.code + '.') === 0; }); });
+  var ORD = { 'یک': 1, 'اول': 1, 'دوم': 2, 'سوم': 3, 'چهارم': 4, 'پنجم': 5, 'ششم': 6, 'هفتم': 7, 'هشتم': 8, 'نهم': 9, 'دهم': 10, 'یازدهم': 11, 'دوازدهم': 12, 'سیزدهم': 13, 'چهاردهم': 14, 'پانزدهم': 15 };
+  function floorOf(name) {
+    var t = d113Digits(name);
+    if (/بام|خرپشته/.test(t)) return { k: 1000, label: 'بام' };
+    var m = t.match(/منفی\s*(\d+|یک|اول|دوم|سوم|چهارم|پنجم)/);
+    if (m) { var n = ORD[m[1]] || parseInt(m[1], 10); return { k: -n, label: 'طبقه منفی ' + m[1] }; }
+    if (/زیرزمین/.test(t)) return { k: -1, label: 'زیرزمین' };
+    if (/همکف/.test(t)) return { k: 0, label: 'همکف' };
+    m = t.match(/طبقه\s*(\d+|یک|اول|دوم|سوم|چهارم|پنجم|ششم|هفتم|هشتم|نهم|دهم|یازدهم|دوازدهم|سیزدهم|چهاردهم|پانزدهم)/);
+    if (m) { var n2 = ORD[m[1]] || parseInt(m[1], 10); return { k: n2, label: 'طبقه ' + m[1] }; }
+    return null;
+  }
+  var byF = {}, anyF = false;
+  leaves.forEach(function (a) {
+    var f = floorOf(a.name); if (!f) return; anyF = true;
+    var w = Number(a.w) || 0; if (w <= 0) w = 1;
+    if (!byF[f.k]) byF[f.k] = { k: f.k, label: f.label, w: 0, e: 0, code: String(a.code).split('.')[0] };
+    byF[f.k].w += w; byF[f.k].e += w * Math.min(100, Math.max(0, Number(a.pct) || 0));
+  });
+  if (anyF) {
+    var rows = Object.keys(byF).map(function (k) { var r = byF[k]; return { label: r.label, k: r.k, pct: r.w ? r.e / r.w : 0, code: r.code }; });
+    rows.sort(function (a, b) { return b.k - a.k; });
+    return { mode: 'floor', rows: rows };
+  }
+  var byS = {}, names = {};
+  acts.forEach(function (a) { if (String(a.code).indexOf('.') < 0) names[a.code] = a.name; });
+  leaves.forEach(function (a) {
+    var seg = String(a.code).split('.')[0];
+    var w = Number(a.w) || 0; if (w <= 0) w = 1;
+    if (!byS[seg]) byS[seg] = { code: seg, w: 0, e: 0 };
+    byS[seg].w += w; byS[seg].e += w * Math.min(100, Math.max(0, Number(a.pct) || 0));
+  });
+  var rows2 = Object.keys(byS).map(function (seg) { var r = byS[seg]; return { label: names[seg] || ('بخش ' + seg), k: parseInt(seg, 10) || 0, pct: r.w ? r.e / r.w : 0, code: seg }; });
+  rows2.sort(function (a, b) { return a.k - b.k; });
+  return { mode: 'section', rows: rows2 };
+}
+function floorActs113(pid) { try {
+  if (typeof actsOf !== 'function') return null;
+  var A = actsOf(pid); if (!A || !A.length) return null;
+  return A.map(function (a) { var w = 0; try { w = (typeof wOf === 'function') ? wOf(a) : 0; } catch (e) {} if (!(w > 0)) w = Math.max(1, Number(a.dur) || 1); return { code: a.code, name: a.name, pct: pn113(a.pct), w: w }; });
+} catch (e) { return null; } }
+function floorGo113(pid, code) {
+  try { if (typeof activeId !== 'undefined' && activeId !== pid && typeof activate === 'function') activate(pid); } catch (e) {}
+  try { techTab.planning = 'act'; } catch (e) {}
+  go('planning');
+  setTimeout(function () { try { if (typeof document === 'undefined') return; var rows = document.querySelectorAll('#content table tbody tr'); for (var i = 0; i < rows.length; i++) { if (rows[i].textContent.indexOf(code) >= 0) { rows[i].scrollIntoView({ block: 'center' }); rows[i].style.outline = '2px solid var(--accent)'; break; } } } catch (e) {} }, 140);
+}
+function floorCard113HTML() {
+  var h = '<div class="panel"><h3>نقشه پیشرفت ساختمان</h3>';
+  var pid = null, A = null, cand = [];
+  if (typeof activeId !== 'undefined' && activeId) cand.push(activeId);
+  (db.projects || []).forEach(function (p) { if (cand.indexOf(p.id) < 0) cand.push(p.id); });
+  for (var i = 0; i < cand.length; i++) { A = floorActs113(cand[i]); if (A && A.length) { pid = cand[i]; break; } }
+  if (!pid) return h + '<div class="muted">برنامه‌ای ثبت نشده</div></div>';
+  var agg = floorAgg113(A);
+  var pr = (db.projects || []).find(function (p) { return p.id === pid; });
+  var note = agg.mode === 'floor' ? 'بر اساس طبقه‌های برنامه' : 'بر اساس بخش‌های ساختار شکست';
+  var rows = agg.rows.map(function (r) {
+    var p = Math.round(r.pct);
+    var cls = 'd113-fl' + (p >= 100 ? ' full has' : (p > 0 ? ' has' : ''));
+    return '<button type="button" class="' + cls + '" onclick="floorGo113(\'' + pid + '\',\'' + escH(r.code) + '\')"><span class="d113-fl-fill" style="width:' + Math.max(0, Math.min(100, p)) + '%"></span><span class="d113-fl-tx">' + faDig113(esc(r.label)) + '</span><span class="d113-fl-pc">' + fa(p) + '٪</span></button>';
+  }).join('');
+  return h + '<p class="muted" style="margin:.2rem 0">' + esc(pr ? pr.name : '') + ' — ' + note + '</p><div class="d113-floors">' + rows + '</div></div>';
+}
+function pulseCrit113(items, t0) { var n = 0, near = null; (items || []).forEach(function (it) { if (it && it.crit && (Number(it.pct) || 0) < 100 && it.ef != null && it.ef >= t0 && it.ef <= t0 + 7) { n++; if (near == null || it.ef < near) near = it.ef; } }); return { n: n, nearest: near }; }
+function pulseCritAll113() { var out = { n: 0, nearest: null, pid: null }; try {
+  if (typeof pcCalc !== 'function' || typeof actsOf !== 'function' || typeof todayN !== 'function') return out;
+  (db.projects || []).forEach(function (p) {
+    var A = actsOf(p.id); if (!A || !A.length) return;
+    var C = pcCalc(p.id); if (!C || !C.leaves) return;
+    var t0 = (typeof dayNum === 'function' && dayNum(p.statusDate || '') != null) ? dayNum(p.statusDate) : todayN();
+    var items = C.leaves.map(function (a) { var r = C.res[a.code] || {}; return { ef: r.ef, crit: !!r.crit, pct: pn113(a.pct) }; });
+    var r2 = pulseCrit113(items, t0); out.n += r2.n;
+    if (r2.nearest != null && (out.nearest == null || r2.nearest < out.nearest)) { out.nearest = r2.nearest; out.pid = p.id; }
+  });
+} catch (e) {} return out; }
+function idxPulse113(latestKey, nowJ) {
+  if (!latestKey) return null;
+  var m = /^(\d{4})-(\d)$/.exec(String(latestKey)); if (!m) return null;
+  var y = +m[1], q = +m[2];
+  var out = { label: 'سه‌ماهه ' + QN113[q - 1] + ' ' + y, missing: '' };
+  if (nowJ) { var cy = nowJ.y, cq = Math.ceil(nowJ.m / 3); if (y * 4 + q < cy * 4 + cq) { var my = y, mq = q + 1; if (mq > 4) { mq = 1; my++; } out.missing = 'سه‌ماهه ' + QN113[mq - 1] + ' ' + my + ' هنوز ابلاغ نشده'; } }
+  return out;
+}
+function idxLatest113() { try { if (typeof document === 'undefined') return null; var el = document.getElementById('idx-bank-json'); if (!el) return null; var j = JSON.parse(el.textContent || '{}'); var abn = (j && j.abn && j.abn['01']) || {}; var ks = Object.keys(abn).filter(function (k) { return /^\d{4}-\d$/.test(k); }).sort(); return ks.length ? ks[ks.length - 1] : null; } catch (e) { return null; } }
+function pulse113HTML(S, nowJ) {
+  var crit = pulseCritAll113();
+  var critSub = crit.n ? (fa(crit.n) + ' فعالیت · نزدیک‌ترین سررسید: ' + faDig113((typeof dayStr === 'function' && crit.nearest != null) ? dayStr(crit.nearest) : '')) : 'فعالیتی این هفته سررسید ندارد';
+  var revSub = S.review.n ? (fa(S.review.n) + ' سند · قدیمی‌ترین: ' + faDig113(S.review.oldest)) : 'صورت‌وضعیتی منتظر بررسی نیست';
+  var idx = idxPulse113(idxLatest113(), nowJ);
+  var idxSub = idx ? ('آخرین شاخص: ' + faDig113(idx.label) + (idx.missing ? ' · ' + faDig113(idx.missing) : '')) : 'بانک شاخص در دسترس نیست';
+  return '<div class="d113-pulse">' +
+    '<button type="button" class="d113-pu" onclick="pulseGo113(\'crit\')"><span class="ic3d">' + ic3d113('alert') + '</span><span class="d113-pub"><b>فعالیت‌های بحرانی این هفته</b><small>' + critSub + '</small></span></button>' +
+    '<button type="button" class="d113-pu" onclick="pulseGo113(\'review\')"><span class="ic3d">' + ic3d113('clock') + '</span><span class="d113-pub"><b>صورت وضعیت‌های منتظر بررسی</b><small>' + revSub + '</small></span></button>' +
+    '<button type="button" class="d113-pu" onclick="pulseGo113(\'idx\')"><span class="ic3d">' + ic3d113('chart') + '</span><span class="d113-pub"><b>شاخص تعدیل</b><small>' + idxSub + '</small></span></button></div>';
+}
+function pulseGo113(k) {
+  if (k === 'crit') { var c = pulseCritAll113(); if (c.pid) { try { if (typeof activeId !== 'undefined' && activeId !== c.pid) activate(c.pid); } catch (e) {} } try { techTab.planning = 'act'; } catch (e) {} go('planning'); }
+  else if (k === 'review') { view.dashSF = 'در حال بررسی'; render(); setTimeout(function () { try { if (typeof document === 'undefined') return; var el = document.getElementById('d113Docs'); if (el) el.scrollIntoView({ block: 'start' }); } catch (e) {} }, 60); }
+  else if (k === 'idx') go('cbanks');
+}
+function rems113() {
+  var out = dashReminders84().slice();
+  try {
+    (db.projects || []).forEach(function (p) {
+      var hasActs = false;
+      try { hasActs = (typeof actsOf === 'function') ? (actsOf(p.id) || []).length > 0 : (((db.mod || {}).act) || []).some(function (a) { return a.projectId === p.id; }); } catch (e) {}
+      if (!hasActs) return;
+      var approved = (((db.mod || {}).base) || []).some(function (b) { return b.projectId === p.id && b.status === 'تصویب‌شده'; });
+      if (!approved) out.push({ id: 'nobase:' + p.id, t: 'پروژه «' + (p.name || '') + '» برنامه دارد ولی مبنای تصویب‌شده ندارد.', go: ['planning', p.id] });
+    });
+    var idx = idxPulse113(idxLatest113(), nowJ113());
+    if (idx && idx.missing) out.push({ id: 'idx113', t: 'شاخص تعدیل: ' + idx.missing + ' (آخرین شاخص: ' + idx.label + ').', go: ['cbanks'] });
+  } catch (e) {}
+  return out;
+}
+function remGo113(id) {
+  var r = null; rems113().forEach(function (x) { if (x.id === id) r = x; });
+  if (r && r.go && r.go[0] === 'planning') { try { if (typeof activeId !== 'undefined' && activeId !== r.go[1]) activate(r.go[1]); } catch (e) {} try { techTab.planning = 'act'; } catch (e) {} go('planning'); return; }
+  if (r && r.go && r.go[0] === 'cbanks') { go('cbanks'); return; }
+  dashRemGo84(id);
+}
+
 function pgDashboard0(a) {
-  var stats = { prj: db.projects.length, con: db.contracts.length, emp: 0, sum: 0 };
+  var nowJ = nowJ113();
+  var S113 = dash113Stats(db, dashStats84Of, planOf113, nowJ);
   var allDocs = [];
-  (db.contracts || []).forEach(function (c) { var st = dashStats84Of(c); stats.emp += st.emp; stats.sum += st.sumEmp; (st.list || []).forEach(function (x) { allDocs.push({ c: c, d: x }); }); });
+  (db.contracts || []).forEach(function (c) { var st = dashStats84Of(c); (st.list || []).forEach(function (x) { allDocs.push({ c: c, d: x }); }); });
   allDocs.sort(function (x, y) { var dx = String(x.d.date || ''), dy = String(y.d.date || ''); return dy < dx ? -1 : dy > dx ? 1 : 0; });
   var sf = view.dashSF || '';
   var shown = allDocs.filter(function (x) { return !sf || x.d.status === sf; }).slice(0, 8);
-  var rems = dashReminders84();
+  var rems = rems113();
   var done = db.dashDone || {};
   var h = '<style>' +
     '.dash84-nav{display:flex;gap:.5rem;flex-wrap:wrap;margin:.6rem 0}' +
-    '.dash84-navbtn{width:56px;height:56px;border:1px solid var(--border);background:var(--surface);border-radius:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1.5rem;padding:0}' +
+    '.dash84-navbtn{min-width:66px;height:62px;border:1px solid var(--border);background:var(--surface);border-radius:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15rem;padding:.3rem .2rem;font:inherit;color:inherit}' +
+    '.dash84-navbtn .ic3d-svg{width:26px;height:26px}' +
+    '.d113-nl{font-size:.68rem}' +
     '.dash84-navbtn:hover{background:var(--accent-soft);border-color:var(--accent)}' +
     '.dash84-navbtn.on{background:var(--accent-soft);border-color:var(--accent)}' +
     '.dash84-sub{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.6rem;margin:.2rem 0 .8rem}' +
@@ -4200,14 +4675,18 @@ function pgDashboard0(a) {
     '.dash84-done .dash84-rt{text-decoration:line-through}' +
     '</style>';
   h += '<div class="head"><div><h1>داشبورد</h1><p>نمای کلی دفتر فنی — پروژه‌ها، صورت‌وضعیت‌ها و یادآوری‌ها</p></div><button class="btn primary" onclick="projectForm()">＋ تعریف پروژه جدید</button></div>';
+  h += pulse113HTML(S113, nowJ);
   h += dashNav84HTML();
-  h += `<div class="panel dgpanel"><h3>دسترسی سریع</h3>${[["#0f766e","مهندسی و اجرا",[["دفتر فنی و مهندسی","متره، برآورد، صورت‌وضعیت، تعدیل و مدارک","⌁","engineering"],["برنامه‌ریزی و کنترل پروژه","زمان‌بندی، پیشرفت و منحنی S","◷","planning"]]],["#b45309","قرارداد و مالی",[["قراردادها و پیمانکاران","پیمان، سرجمع و کارهای جدید","▤","contracts"],["مالی و بازرگانی","بودجه، هزینه و خرید","◈","finance"],["انبار و تدارکات","رسید، حواله و موجودی","▧","warehouse"]]],["#6d28d9","پرونده و مرجع",[["پروژه‌ها و کارگاه‌ها","پرونده‌ی جامع پروژه و انتخاب پروژه فعال","▣","projects"]]]].map(g=>`<div class="dgrp" style="--gc:${g[0]}"><h4>${g[1]}<span>${faR(g[2].length)}</span></h4><div class="cards">${g[2].map(x=>`<div class="card" tabindex="0" role="button" onclick="dashGo('${x[3]}')" onkeydown="if(event.key==='Enter')dashGo('${x[3]}')"><div class="ico">${x[2]}</div><div><h3>${x[0]}</h3><p>${x[1]}</p><span class="go">${!a&&x[3]!=="projects"?'ابتدا پروژه را انتخاب کنید':'ورود به بخش ←'}</span></div></div>`).join('')}</div></div>`).join('')}</div>`;
+  h += kpis113HTML(S113);
   if (!db.projects.length) {
     h += '<div class="panel"><h3>هنوز پروژه‌ای ثبت نشده است</h3><p class="muted">برای شروع، پروژه جدید را تعریف کنید؛ بعد پیمان و صورت‌وضعیت‌ها اینجا دیده می‌شوند.</p><button class="btn primary" onclick="projectForm()">＋ تعریف پروژه جدید</button></div>';
     h += '<div class="foot">اطلاعات فقط در حافظه مرورگر همین دستگاه ذخیره می‌شود؛ برای نگهداری و انتقال، از «تنظیمات ← پشتیبان‌گیری» استفاده کنید.</div>';
     return h;
   }
-  h += '<div class="stats"><div class="stat"><small>پروژه‌های ثبت‌شده</small><b>' + faR(stats.prj) + '</b></div><div class="stat"><small>پیمان‌های ثبت‌شده</small><b>' + faR(stats.con) + '</b></div><div class="stat"><small>صورت‌وضعیت‌های کارفرما</small><b>' + faR(stats.emp) + '</b></div><div class="stat strong"><small>جمع خالص صورت‌وضعیت‌ها (ریال)</small><b>' + faR(stats.sum) + '</b></div></div>';
+  h += '<div class="d113-grid2">' + donut113HTML(S113) + bars113HTML(S113) + '</div>';
+  h += '<div class="d113-grid2">' + scurveCard113HTML() + stepperCard113HTML(S113) + '</div>';
+  h += floorCard113HTML();
+  h += `<div class="panel dgpanel"><h3>دسترسی سریع</h3>${[["#0f766e","مهندسی و اجرا",[["دفتر فنی و مهندسی","متره، برآورد، صورت‌وضعیت، تعدیل و مدارک","ruler","engineering"],["برنامه‌ریزی و کنترل پروژه","زمان‌بندی، پیشرفت و منحنی پیشرفت","calclock","planning"]]],["#b45309","قرارداد و مالی",[["قراردادها و پیمانکاران","پیمان، سرجمع و کارهای جدید","file","contracts"],["مالی و بازرگانی","بودجه، هزینه و خرید","wallet","finance"],["انبار و تدارکات","رسید، حواله و موجودی","box","warehouse"]]],["#6d28d9","پرونده و مرجع",[["پروژه‌ها و کارگاه‌ها","پرونده‌ی جامع پروژه و انتخاب پروژه فعال","building","projects"]]]].map(g=>`<div class="dgrp" style="--gc:${g[0]}"><h4>${g[1]}<span>${faR(g[2].length)}</span></h4><div class="cards">${g[2].map(x=>`<div class="card" tabindex="0" role="button" onclick="dashGo('${x[3]}')" onkeydown="if(event.key==='Enter')dashGo('${x[3]}')"><div class="ico"><span class="ic3d">${ic3d113(x[2])}</span></div><div><h3>${x[0]}</h3><p>${x[1]}</p><span class="go">${!a&&x[3]!=="projects"?'ابتدا پروژه را انتخاب کنید':'ورود به بخش ←'}</span></div></div>`).join('')}</div></div>`).join('')}</div>`;
   h += '<div class="panel"><h3>پروژه‌ها</h3>' + db.projects.map(function (p) {
     var cs = contractsOf(p.id);
     var rows = cs.map(function (c) {
@@ -4217,9 +4696,11 @@ function pgDashboard0(a) {
     }).join('');
     return '<div class="dash84-card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">' + esc(p.name) + '</h3>' + (p.id === activeId ? '<span class="status">پروژه فعال</span>' : '') + '</div><p class="muted" style="margin:.3rem 0">' + esc([p.employer, p.consultant].filter(Boolean).join(' · ') || '—') + '</p>' + (rows || '<div class="muted">هنوز پیمانی در این پروژه ثبت نشده است.</div>') + '<div class="row" style="margin-top:.5rem">' + (p.id === activeId ? '' : '<button class="btn" onclick="activate(\'' + p.id + '\')">انتخاب</button>') + '<button class="btn" onclick="view={pid:\'' + p.id + '\'};render()">پرونده</button><button class="btn" onclick="projectForm(\'' + p.id + '\')">ویرایش</button></div></div>';
   }).join('') + '</div>';
-  h += '<div class="panel"><div class="row" style="justify-content:space-between"><h3>صورت‌وضعیت‌های اخیر</h3><label>وضعیت <select onchange="view.dashSF=this.value;render()"><option value="">همه</option>' + ['پیش‌نویس', 'در حال بررسی', 'نیازمند اصلاح', 'تأییدشده', 'بایگانی‌شده'].map(function (s) { return '<option' + (sf === s ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></label></div>' +
-    (shown.length ? '<div class="tablewrap"><table><thead><tr><th>پیمان</th><th>نوع</th><th>شماره</th><th>تاریخ</th><th>وضعیت</th><th>مبلغ خالص (ریال)</th><th></th></tr></thead><tbody>' + shown.map(function (x) { return '<tr><td>' + esc(x.c.name) + '</td><td>' + esc(DASH84_TYPES[x.d.type] || x.d.type) + '</td><td>' + esc(x.d.no || '—') + '</td><td>' + esc(x.d.date || '—') + '</td><td><span class="dash84-pill" style="background:' + (DASH84_SC[x.d.status] || '#888') + '">' + esc(x.d.status || '—') + '</span></td><td>' + (x.d.net == null ? '—' : faR(x.d.net)) + '</td><td><button class="btn" onclick="dashOpenDoc84(\'' + x.c.id + '\',\'' + x.d.id + '\')">باز کردن</button></td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty">' + (allDocs.length ? 'صورت‌وضعیتی با این وضعیت پیدا نشد.' : 'هنوز صورت‌وضعیتی ثبت نشده است.') + '</div>') + '</div>';
-  h += '<div class="panel"><h3>یادآوری‌ها</h3>' + (rems.length ? rems.map(function (r) { var isDone = !!done[r.id]; return '<label class="dash84-rem' + (isDone ? ' dash84-done' : '') + '"><input type="checkbox"' + (isDone ? ' checked' : '') + ' onchange="dashTick84(\'' + r.id + '\')"><span class="dash84-rt">' + esc(r.t) + '</span>' + (r.go ? '<button type="button" class="btn" onclick="dashRemGo84(\'' + r.id + '\')">رفتن</button>' : '') + '</label>'; }).join('') : '<div class="muted">یادآوری بازی نیست — همه‌چیز به‌روز است.</div>') + '</div>';
+  var tblPanel = '<div class="panel" id="d113Docs"><div class="row" style="justify-content:space-between"><h3>آخرین صورت وضعیت‌ها</h3><label>وضعیت <select onchange="view.dashSF=this.value;render()"><option value="">همه</option>' + ['پیش‌نویس', 'در حال بررسی', 'نیازمند اصلاح', 'تأییدشده', 'بایگانی‌شده'].map(function (s) { return '<option' + (sf === s ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></label></div>' +
+    (shown.length ? '<div class="tablewrap"><table class="d113-tbl"><thead><tr><th>پروژه / پیمان</th><th>نوع</th><th>شماره</th><th>تاریخ</th><th>وضعیت بررسی</th><th>مبلغ قابل پرداخت (ریال)</th><th></th></tr></thead><tbody>' + shown.map(function (x) { return '<tr onclick="dashOpenDoc84(\'' + x.c.id + '\',\'' + x.d.id + '\')"><td>' + esc(x.c.name) + '</td><td>' + esc(DASH84_TYPES[x.d.type] || x.d.type) + '</td><td>' + esc(x.d.no || '—') + '</td><td>' + esc(x.d.date || '—') + '</td><td><span class="dash84-pill" style="background:' + (DASH84_SC[x.d.status] || '#888') + '">' + esc(x.d.status || '—') + '</span></td><td>' + (x.d.net == null ? '—' : faR(x.d.net)) + '</td><td><button class="btn" onclick="event.stopPropagation();dashOpenDoc84(\'' + x.c.id + '\',\'' + x.d.id + '\')">باز کردن</button></td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty">' + (allDocs.length ? 'صورت‌وضعیتی با این وضعیت پیدا نشد.' : 'هنوز صورت‌وضعیتی ثبت نشده است.') + '</div>') + '</div>';
+  var remPanel = '<div class="panel"><h3>یادآوری‌ها</h3>' + (rems.length ? rems.map(function (r) { var isDone = !!done[r.id]; var goFn = (r.go && (r.go[0] === 'planning' || r.go[0] === 'cbanks')) ? 'remGo113' : 'dashRemGo84'; return '<label class="dash84-rem' + (isDone ? ' dash84-done' : '') + '"><input type="checkbox"' + (isDone ? ' checked' : '') + ' onchange="dashTick84(\'' + r.id + '\')"><span class="dash84-rt">' + esc(r.t) + '</span>' + (r.go ? '<button type="button" class="btn" onclick="' + goFn + '(\'' + r.id + '\')">رفتن</button>' : '') + '</label>'; }).join('') : '<div class="muted">یادآوری بازی نیست — همه‌چیز به‌روز است.</div>') + '</div>';
+  var actPanel = '<div class="panel"><h3>فعالیت‌های اخیر</h3>' + (S113.acts.length ? S113.acts.map(function (x) { return '<div class="d113-act"><span class="ic3d">' + ic3d113(x.ic) + '</span><span>' + esc(x.t) + '</span>' + (x.rel ? '<span class="d113-arel">' + x.rel + '</span>' : '') + '</div>'; }).join('') : '<div class="muted">فعالیتی ثبت نشده است.</div>') + '</div>';
+  h += '<div class="d113-grid2b"><div>' + tblPanel + '</div><div>' + remPanel + actPanel + '</div></div>';
   h += '<div class="foot">اطلاعات فقط در حافظه مرورگر همین دستگاه ذخیره می‌شود؛ برای نگهداری و انتقال، از «تنظیمات ← پشتیبان‌گیری» استفاده کنید.</div>';
   return h;
 }
@@ -4259,6 +4740,7 @@ function pgSettings0(){const p=prefs(),sz=(JSON.stringify(db).length/1024).toFix
  <label>کاربر</label><div class="row"><select id="stUser" style="max-width:240px" onchange="UI.current=this.value;saveUI();applyPrefs();render()">${Object.entries(UI.users).map(([id,u])=>`<option value="${id}" ${id===UI.current?'selected':''}>${esc(u.name)}</option>`).join('')}</select><button class="btn" onclick="userAdd()">کاربر جدید</button><button class="btn" onclick="userRen()">تغییر نام</button><button class="btn danger" onclick="userDel()" ${Object.keys(UI.users).length<2?'disabled':''}>حذف</button></div>
  <label>پوسته‌ی رنگی</label><div class="row">${Object.entries(SKINS).map(([k,s])=>`<button class="sw ${k===p.skin?'on':''}" style="--c:${p.theme==='dark'?s.d:s.l}" onclick="setPref('skin','${k}');render()" aria-pressed="${k===p.skin}"><i></i>${s.n}</button>`).join('')}</div>
  <label>حالت نمایش</label><div class="seg"><button class="${p.theme==='light'?'on':''}" onclick="setPref('theme','light');render()">روشن</button><button class="${p.theme==='dark'?'on':''}" onclick="setPref('theme','dark');render()">تیره</button></div>
+ <label>تم برنامه</label><div class="seg">${THEMES113.map(t=>`<button class="${themeKey113()===t.k?'on':''}" onclick="setTheme113('${t.k}')">${t.n}</button>`).join('')}</div>
  <label>اندازه‌ی فونت سراسری: <b id="stZv">${Math.round(p.zoom*100)}٪</b></label><div class="row" style="max-width:420px"><input type="range" id="stZoom" min="80" max="150" step="5" value="${Math.round(p.zoom*100)}" oninput="$('stZv').textContent=this.value+'٪'" onchange="setPref('zoom',this.value/100)" style="flex:1"><button class="btn" onclick="setPref('zoom',1);render()">۱۰۰٪</button></div>
  <label>تراکم صفحه</label><div class="seg"><button class="${p.density==='standard'?'on':''}" onclick="setPref('density','standard');render()">استاندارد</button><button class="${p.density==='compact'?'on':''}" onclick="setPref('density','compact');render()">فشرده</button></div>
  <div style="margin-top:1rem"><button class="btn" onclick="Object.assign(prefs(),DEFP);saveUI();applyPrefs();render()">بازگشت به پیش‌فرض</button></div></div>
@@ -4298,7 +4780,7 @@ function restoreFile(inp){const f=inp.files[0];inp.value='';if(!f)return;const r
   d.showModal()};r.readAsText(f)}
 /* ═══ راه‌اندازی ═══ */
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.p));
-$('themeBtn').onclick=()=>{setPref('theme',prefs().theme==='dark'?'light':'dark');if(page==='settings')render()};
+$('themeBtn').onclick=()=>{cycleTheme113()};
 applyPrefs();try{partyMigrate()}catch(e){console.error(e)}if(!projOf(activeId))activeId='';save();secGate();render();
 
 </script>
@@ -7297,7 +7779,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     var shut = grpClosed(kind + key);
     var fShut = faslKey ? grpClosed(faslKey) : false;
     var rShut = reshteKey ? grpClosed(reshteKey) : false;
-    return '<tr class="sv-grp' + (extraCls ? ' ' + extraCls : '') + (shut ? ' shut' : '') + '" data-gh="' + E(kind + key) + '"' + (faslKey ? ' data-gf="' + E(faslKey) + '"' : '') + (reshteKey ? ' data-gr="' + E(reshteKey) + '"' : '') + ((fShut || rShut) ? ' hidden' : '') + ' onclick="SV12.grpTog(this)"><td colspan="' + cols + '"><span class="sv-gar">▾</span> ' + E(title) + '<span class="sv-gsum">' + sumTxt + '</span></td></tr>';
+    return '<tr class="sv-grp' + (extraCls ? ' ' + extraCls : '') + (shut ? ' shut' : '') + '" data-gh="' + E(kind + key) + '"' + (faslKey ? ' data-gf="' + E(faslKey) + '"' : '') + (reshteKey ? ' data-gr="' + E(reshteKey) + '"' : '') + ((fShut || rShut) ? ' hidden' : '') + ' onclick="SV12.grpTog(this)"><td colspan="' + cols + '"><span class="sv-gar">▾</span> ' + ((extraCls === 'sv-grp-f' && typeof fc113 === 'function') ? fc113(String(key).replace(/^F/, '')) : '') + E(title) + '<span class="sv-gsum">' + sumTxt + '</span></td></tr>';
   }
   function grpTr(html, kind, key, faslKey, reshteKey) {
     var shut = grpClosed(kind + key) || (faslKey ? grpClosed(faslKey) : false) || (reshteKey ? grpClosed(reshteKey) : false);
@@ -8730,7 +9212,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   function adjDetailHTML(p, A, r) {
     var kosNet47d = (r && r.kosNet) || 0;
     var rows = r.groups.map(function (g) {
-      var head = '<tr class="adj-grp"><td colspan="8"><b>' + E(BN[g.bank] || g.bank) + (g.ch === '*' ? ' — شاخص رشته‌ای' : ' — فصل ' + E(g.ch)) + '</b>' + (g.tier80 ? ' — پلهٔ ' + fmtQ(g.tier80.tier) + ' (' + fmtQ(g.tier80.from) + '٪ تا ' + fmtQ(g.tier80.to) + '٪) · قیمت واحد ' + fmtM(g.tier80.rate) + ' · مبنا: سه‌ماههٔ ' + E(AQ[((g.tier80.baseQ != null ? g.tier80.baseQ : A.baseQ) || 1) - 1]) + ' سال ' + fmtQ(g.tier80.baseY != null ? g.tier80.baseY : A.baseY) : '') + (g.manual ? ' (مبلغ تجمعی دستی)' : '') + (g.bad ? ' <span style="color:#c8463c">⚠ شاخص ناقص</span>' : '') + ' — فعلی: ' + fmtM(g.cur) + ' | قبلی: ' + fmtM(g.prev) + ' | مابه‌التفاوت: ' + fmtM(g.diff) + ' | جمع تعدیل فصل: <b>' + fmtM(g.sumAdj) + '</b></td></tr>';
+      var head = '<tr class="adj-grp"><td colspan="8"><b>' + ((typeof fc113 === 'function' && g.ch !== '*') ? fc113(g.ch) : '') + E(BN[g.bank] || g.bank) + (g.ch === '*' ? ' — شاخص رشته‌ای' : ' — فصل ' + E(g.ch)) + '</b>' + (g.tier80 ? ' — پلهٔ ' + fmtQ(g.tier80.tier) + ' (' + fmtQ(g.tier80.from) + '٪ تا ' + fmtQ(g.tier80.to) + '٪) · قیمت واحد ' + fmtM(g.tier80.rate) + ' · مبنا: سه‌ماههٔ ' + E(AQ[((g.tier80.baseQ != null ? g.tier80.baseQ : A.baseQ) || 1) - 1]) + ' سال ' + fmtQ(g.tier80.baseY != null ? g.tier80.baseY : A.baseY) : '') + (g.manual ? ' (مبلغ تجمعی دستی)' : '') + (g.bad ? ' <span style="color:#c8463c">⚠ شاخص ناقص</span>' : '') + ' — فعلی: ' + fmtM(g.cur) + ' | قبلی: ' + fmtM(g.prev) + ' | مابه‌التفاوت: ' + fmtM(g.diff) + ' | جمع تعدیل فصل: <b>' + fmtM(g.sumAdj) + '</b></td></tr>';
       var qrows = g.rows.map(function (w) {
         var qLabel = w.q ? (w.q.y + ' — ' + AQ[w.q.q - 1]) : '—';
         if (w.q && w.workPeriods && w.workPeriods.some(function (x) { return x.y !== w.q.y || x.q !== w.q.q; })) qLabel += ' (کارکرد ' + w.workPeriods.map(function (x) { return x.y + ' — ' + AQ[x.q - 1]; }).join(' + ') + ')';
