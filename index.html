@@ -5192,6 +5192,13 @@ table.mb-grid th{background:#f3efe7;color:#5b4a2f;padding:.42rem .35rem;border-b
 table.mb-grid td{border-bottom:1px solid #eee5d8;padding:.18rem .22rem;vertical-align:middle}
 /* ADDITION 39 — تفکیک چشمی و فاصلهٔ سطرها در جدول محاسبات تعدیل (مریم ۱۲:۲۲ «یکم تفکیک چشمی ضعیفه» + «خیلی بهم نزدیک هستند»): سطر فصل پررنگ‌تر با مرز بالا، و سطرها بازتر. */
 table.mb-grid.adj-det td{padding:.22rem .3rem;line-height:1.35} /* ADDITION 132: ارتفاع ردیف جزئیات تعدیل کمتر */
+/* ADDITION 133 (SV120): فهرست تعدیل‌ها جمع‌وجور — ردیف کوتاه، دکمه متناسب، عدد هم‌تراز */
+table.mb-grid.adj-list td{padding:.3rem .45rem;line-height:1.4;vertical-align:middle}
+table.mb-grid.adj-list th{padding:.35rem .45rem}
+table.mb-grid.adj-list td.res{text-align:left;direction:ltr;unicode-bidi:embed}
+#moduleBody table.mb-grid.adj-list .btn{padding:.28rem .62rem;font-size:.85rem;border-radius:8px;line-height:1.5;min-height:0}
+#adjRptDlg input[type=text]{min-height:0;height:auto;padding:.24rem .55rem;font-size:.9rem;line-height:1.5}
+#adjRptDlg input[type=radio],#adjRptDlg input[type=checkbox]{min-height:0}
 table.mb-grid tr.adj-grp td{background:#e8dcbb;border-top:2px solid #b39b5e}
 table.mb-grid tr.sel td{background:#fdf3e0}
 table.mb-grid input[type=text],table.mb-grid input[type=number]{width:100%;min-width:52px;border:1px solid transparent;background:transparent;padding:.34rem .3rem;border-radius:6px;font:inherit}
@@ -9218,10 +9225,11 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       return '<tr><td><b>' + E(ch) + '</b></td>' + months128.map(function (q) { var v = (idxB[ch] || {})[q], bv128 = (_ib128[ch] || {})[q]; if (bv128 == null) bv128 = (_ib128['*'] || {})[q]; var show128 = (v == null || v === '') ? bv128 : v; return '<td><input type="text" class="num" style="width:96px' + ((v == null || v === '') && bv128 != null ? ';background:#e7f4e4' : '') + '" value="' + (show128 == null ? '' : E(String(show128))) + '" onchange="SV12.idxF(\'' + ch + '\',\'' + q + '\',this)">' + ((v == null || v === '') && bv128 != null ? '<span style="display:block;font-size:.68rem;color:#3d7a34">بانک قطعی</span>' : '') + '</td>'; }).join('') + '</tr>';
     }).join('');
     var monthHead128 = months128.map(function (q) { var pp = q.split('-m'); return '<th>' + E(AMON128[Number(pp[1]) - 1] + ' ' + pp[0]) + '</th>'; }).join('');
+    /* ADDITION 133 (SV120): دکمهٔ چاپ از فهرست حذف شد — فرم چاپ داخل گزارشات تقسیم شده (خلاصه اطلاعات + محاسبات) */
     var stRows = results.map(function (r) {
       return '<tr><td class="sv-num">' + E(r.it.no || '') + '</td><td>' + E(r.it.type || 'موقت') + '</td><td>' + E(docsLabel(r.sel)) + '</td><td>' + E(adjStatus(r)) + '</td>' +
         '<td class="res">' + fmtM(r.total) + '</td><td class="res">' + fmtM(r.cum) + '</td>' +
-        '<td style="white-space:nowrap"><button class="btn" onclick="SV12.adjDetail(\'' + r.it.id + '\')">جزئیات</button> <button class="btn" onclick="SV12.adjReports(\'' + r.it.id + '\')">📋 گزارشات</button> <button class="btn" onclick="SV12.adjPrint(\'' + r.it.id + '\')">🖨 چاپ</button> <button class="btn danger" onclick="SV12.adjDel(\'' + r.it.id + '\')">حذف</button></td></tr>';
+        '<td style="white-space:nowrap"><button class="btn" onclick="SV12.adjDetail(\'' + r.it.id + '\')">جزئیات</button> <button class="btn" onclick="SV12.adjReports(\'' + r.it.id + '\')">📋 گزارشات</button> <button class="btn danger" onclick="SV12.adjDel(\'' + r.it.id + '\')">حذف</button></td></tr>';
     }).join('');
     var selR = results.find(function (r) { return r.it.id === S.adjSel; }) || null;
     body(head('تعدیل ', 'تعدیل فهرست‌بهایی این پیمان') +
@@ -9267,7 +9275,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       '<div class="mb-tools"><button class="btn" onclick="SV12.idxPaste()">اعمال چسباندن</button><button class="btn" onclick="SV12.idxExcel()">📥 خواندن از فایل اکسل</button></div></div>' +
       '<div class="mb-card" style="margin-top:.7rem"><h4>اسناد تعدیل</h4>' +
       '<div class="mb-tools"><button class="btn primary" onclick="SV12.adjNew()">＋ تعدیل جدید</button><button class="btn" onclick="SV12.go(\'sv:bakhsh\')">📚 بانک بخشنامه‌ها</button></div>' +
-      '<div class="sv-gridwrap"><table class="mb-grid" style="min-width:0"><thead><tr><th>شماره</th><th>نوع</th><th>صورت‌وضعیت‌ها</th><th>وضعیت</th><th>مبلغ این دوره (ریال)</th><th>تجمعی (ریال)</th><th></th></tr></thead><tbody>' + (stRows || '<tr><td colspan="7" class="muted" style="text-align:center;padding:.6rem">سند تعدیلی ثبت نشده است.</td></tr>') + '</tbody></table></div>' +
+      '<div class="sv-gridwrap"><table class="mb-grid adj-list" style="min-width:0"><thead><tr><th>شماره</th><th>نوع</th><th>صورت‌وضعیت‌ها</th><th>وضعیت</th><th>مبلغ این دوره (ریال)</th><th>تجمعی (ریال)</th><th></th></tr></thead><tbody>' /* ADDITION 133 */ + (stRows || '<tr><td colspan="7" class="muted" style="text-align:center;padding:.6rem">سند تعدیلی ثبت نشده است.</td></tr>') + '</tbody></table></div>' +
       '<div id="svAdjDetail">' + (selR ? adjDetailHTML(p, A, selR) : '') + '</div></div>' +
       '</div>');
   }
@@ -9378,7 +9386,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     function ridOfBank(bk) { if (!IB || !IB._reshte) return '1'; var nm = BN[bk] || ''; var hit = Object.keys(IB._reshte).find(function (r) { return (IB._reshte[r].name || '') === nm; }); return hit || '1'; }
     var st = { mode: (A0 && A0.mode === 'reshte') ? 'reshte' : 'fasli', bank: S.adjBank || 'abn', ch: '18', rid: A0 && A0.reshte ? ridOfBank(A0.reshte) : '1', y: (A0 && A0.baseY) || 1404, q: (A0 && A0.baseQ) || 1, query: '' };
     if (IB && chaptersOf(st.bank).indexOf(st.ch) < 0) { var c0 = chaptersOf(st.bank); if (c0.length) st.ch = c0[0]; }
-    var dlg = document.createElement('dialog'); dlg.id = 'idxRefDlg'; dlg.className = 'sv-d'; dlg.style.cssText = 'max-width:min(560px,94vw);width:100%'; document.body.appendChild(dlg);
+    var dlg = document.createElement('dialog'); dlg.id = 'idxRefDlg'; dlg.className = 'sv-d'; dlg.style.cssText = 'max-width:min(640px,94vw);width:100%'; /* ADDITION 133: نام فصل بریده نشود */ document.body.appendChild(dlg);
     function series() {
       if (!IB) return null;
       if (st.mode === 'reshte') { var r = (IB._reshte || {})[st.rid]; return r ? { label: 'شاخص رشته‌ای — دفترچه ' + st.rid + (r.name ? ' (' + r.name + ')' : ''), vals: r.vals || {} } : null; }
@@ -9393,17 +9401,17 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       else v = ((A.idx[st.bank] || {})[st.ch] || {})[key];
       return (v === '' || v == null) ? null : num(v);
     }
-    function fbOf(vals) { var target = st.y * 4 + st.q, best = null; Object.keys(vals || {}).forEach(function (k) { var p = k.split('-').map(Number), t = p[0] * 4 + p[1]; if (t < target && vals[k] > 0 && (!best || t > best.t)) best = { t: t, y: p[0], q: p[1], v: vals[k] }; }); return best; }
+    function fbOf(vals) { var target = st.y * 4 + st.q, best = null; Object.keys(vals || {}).forEach(function (k) { if (!/^\d{4}-[1-4]$/.test(k)) return; /* ADDITION 133: کلید ماهانه در fallback سه‌ماهه نیاید */ var p = k.split('-').map(Number), t = p[0] * 4 + p[1]; if (t < target && vals[k] > 0 && (!best || t > best.t)) best = { t: t, y: p[0], q: p[1], v: vals[k] }; }); return best; }
     function draw() {
       var ctlEl = dlg.querySelector('#idxRefCtl'), resEl = dlg.querySelector('#idxRefRes');
       if (!IB) { ctlEl.innerHTML = '<div class="notice">بانک شاخص‌ها بارگذاری نشده است.</div>'; resEl.innerHTML = ''; return; }
-      var ctl = '<div class="mb-frow">' +
+      var ctl = '<div class="mb-frow" style="display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:.5rem .7rem;align-items:end">' + /* ADDITION 133 */
         '<label>نوع شاخص <span style="display:inline-flex;gap:.7rem;margin-top:.2rem">' +
         '<label style="font-weight:400"><input type="radio" name="idxRefMode" style="width:auto" ' + (st.mode === 'fasli' ? 'checked' : '') + ' onchange="SV12.idxRefSet(\'mode\',\'fasli\')"> فصلی</label>' +
         '<label style="font-weight:400"><input type="radio" name="idxRefMode" style="width:auto" ' + (st.mode === 'reshte' ? 'checked' : '') + ' onchange="SV12.idxRefSet(\'mode\',\'reshte\')"> رشته‌ای</label></span></label>';
       if (st.mode === 'fasli') {
-        ctl += '<label>بانک <select onchange="SV12.idxRefSet(\'bank\',this.value)">' + BORD.map(function (k) { return '<option value="' + k + '"' + (st.bank === k ? ' selected' : '') + '>' + E(BN[k]) + '</option>'; }).join('') + '</select></label>' +
-          '<label>فصل <select onchange="SV12.idxRefSet(\'ch\',this.value)">' + chaptersOf(st.bank).map(function (ch) { return '<option value="' + E(ch) + '"' + (st.ch === ch ? ' selected' : '') + '>فصل ' + E(ch) + (refChName(st.bank, ch) ? ' — ' + E(refChName(st.bank, ch)) : '') + '</option>'; }).join('') + '</select></label>';
+        ctl += '<label>بانک <select style="width:100%;min-width:0" onchange="SV12.idxRefSet(\'bank\',this.value)">' /* ADDITION 133 */ + BORD.map(function (k) { return '<option value="' + k + '"' + (st.bank === k ? ' selected' : '') + '>' + E(BN[k]) + '</option>'; }).join('') + '</select></label>' +
+          '<label>فصل <select style="width:100%;min-width:0" onchange="SV12.idxRefSet(\'ch\',this.value)">' /* ADDITION 133 */ + chaptersOf(st.bank).map(function (ch) { return '<option value="' + E(ch) + '"' + (st.ch === ch ? ' selected' : '') + '>فصل ' + E(ch) + (refChName(st.bank, ch) ? ' — ' + E(refChName(st.bank, ch)) : '') + '</option>'; }).join('') + '</select></label>';
       } else {
         ctl += '<label>رشته / دفترچه <select onchange="SV12.idxRefSet(\'rid\',this.value)">' + Object.keys(IB._reshte || {}).sort(function (a, b) { return a - b; }).map(function (rid) { return '<option value="' + rid + '"' + (st.rid === rid ? ' selected' : '') + '>' + E(rid) + ' — ' + E((IB._reshte[rid] || {}).name || '') + '</option>'; }).join('') + '</select></label>';
       }
@@ -9416,12 +9424,19 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       if (!ser) res = '<div class="notice">این فصل در بانک شاخص‌ها نیست.</div>';
       else {
         var key = qk(st.y, st.q), bv = ser.vals[key], man = manualOf(A);
-        res += '<div style="font-size:.88rem;color:#8a6d1a">' + E(ser.label) + ' — سه‌ماههٔ ' + E(AQ[st.q - 1]) + ' سال ' + fmtQ(st.y) + '</div>';
-        if (bv != null) res += '<div style="margin:.35rem 0"><span style="font-size:.92rem">مقدار بانک:</span> <b style="font-size:2rem;line-height:1.2">' + fmtQ(bv) + '</b></div>';
+        /* ADDITION 133 (SV120): دورهٔ ماهانه سه مقدار ماه جدا نشان داده می‌شود؛ میانگین فقط با برچسب «میانگین سه ماه» */
+        var mons133 = [0, 1, 2].map(function (i) { var m = (st.q - 1) * 3 + i + 1; return { m: m, v: ser.vals[mk128(st.y, m)] }; });
+        var hasMon133 = mons133.some(function (x) { return x.v != null; });
+        res += '<div style="font-size:.88rem;color:#8a6d1a">' + E(ser.label) + ' — سه‌ماههٔ ' + E(AQ[st.q - 1]) + ' سال ' + fmtQ(st.y) + (hasMon133 ? ' (شاخص ماهانه)' : '') + '</div>';
+        if (hasMon133) {
+          res += '<div style="display:flex;gap:.4rem;margin:.45rem 0">' + mons133.map(function (x) { return '<div style="flex:1;min-width:0;text-align:center;border:1px solid #c2410c;border-radius:8px;padding:.4rem .1rem;background:#fdeee2"><div style="font-size:.78rem;color:#8a6d1a">' + E(AMON128[x.m - 1]) + ' ' + fmtQ(st.y) + '</div><b style="font-size:1.25rem">' + (x.v != null ? fmtQ(x.v) : '—') + '</b></div>'; }).join('') + '</div>';
+          if (bv != null) res += '<div style="font-size:.9rem">میانگین سه ماه: <b>' + fmtQ(bv) + '</b></div>';
+        }
+        else if (bv != null) res += '<div style="margin:.35rem 0"><span style="font-size:.92rem">مقدار بانک:</span> <b style="font-size:2rem;line-height:1.2">' + fmtQ(bv) + '</b></div>';
         else { res += '<div style="margin:.35rem 0;color:#b3261e;font-weight:700;font-size:1.05rem">در بانک موجود نیست</div>';
           var fb = fbOf(ser.vals); if (fb) res += '<div style="font-size:.9rem">آخرین شاخص موجود در بانک: <b>' + fmtQ(fb.v) + '</b> (سه‌ماههٔ ' + E(AQ[fb.q - 1]) + ' سال ' + fmtQ(fb.y) + ') — در تعدیل موقت از همین مقدار استفاده می‌شود.</div>'; }
         if (man != null) res += '<div style="font-size:.95rem;background:#fdf6e0;border:1px solid #e8d48a;border-radius:8px;padding:.4rem .6rem;margin-top:.3rem">مقدار دستی این پیمان: <b>' + fmtQ(man) + '</b> — در محاسبه، مقدار دستی بر بانک اولویت دارد.</div>';
-        res += '<div style="display:flex;gap:.4rem;margin-top:.6rem">' + [1, 2, 3, 4].map(function (qq) { var v = ser.vals[qk(st.y, qq)]; return '<div style="flex:1;min-width:0;text-align:center;border:1px solid ' + (qq === st.q ? '#c2410c' : '#e3d5bd') + ';border-radius:8px;padding:.35rem .1rem' + (qq === st.q ? ';background:#fdeee2;font-weight:700' : '') + '"><div style="font-size:.72rem;color:#8a6d1a">سه‌ماههٔ ' + E(AQ[qq - 1]) + '</div><div>' + (v != null ? fmtQ(v) : '—') + '</div></div>'; }).join('') + '</div>';
+        res += '<div style="display:flex;gap:.4rem;margin-top:.6rem">' + [1, 2, 3, 4].map(function (qq) { var v = ser.vals[qk(st.y, qq)]; var hm133 = [0, 1, 2].some(function (i) { return ser.vals[mk128(st.y, (qq - 1) * 3 + i + 1)] != null; }); return '<div style="flex:1;min-width:0;text-align:center;border:1px solid ' + (qq === st.q ? '#c2410c' : '#e3d5bd') + ';border-radius:8px;padding:.35rem .1rem' + (qq === st.q ? ';background:#fdeee2;font-weight:700' : '') + '"><div style="font-size:.72rem;color:#8a6d1a">سه‌ماههٔ ' + E(AQ[qq - 1]) + (hm133 ? ' (ماهانه)' : '') + '</div><div>' + (v != null ? fmtQ(v) : '—') + (hm133 && v != null ? '<div style="font-size:.68rem;color:#8a6d1a">میانگین سه ماه</div>' : '') + '</div></div>'; }).join('') + '</div>'; /* ADDITION 133 */
       }
       resEl.innerHTML = res;
     }
@@ -11649,7 +11664,7 @@ function svMeasure111Legacy(form, units, meta) {
     /* ADDITION 39 — سربرگ و امضا در همهٔ صفحه‌های چاپ تعدیل (مثل صورت وضعیت، ADDITION 8/11): سربرگ در thead و امضا در tfoot تا مرورگر در هر صفحه تکرار کند. */
     /* ADDITION 77 (SV67 — مریم ۱۲:۵۵): فرم محاسباتِ چاپ (جدول ۳) هم B Nazanin می‌شود؛ سربرگِ thead (عنوان + اطلاعات + سرستون‌ها) و امضای tfoot B Titr. */
     '.adjr tfoot{display:table-footer-group}.adjr tr.uni-rep-h>td,.adjr tr.uni-rep-f>td{border:0!important;padding:0!important;background:none!important;overflow:visible!important}.adjr tr.uni-rep-f .df46-sig{width:100%;margin-top:4mm}.adjr tr.uni-rep-f .df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}.adjr tr.uni-rep-f>td{padding-bottom:8mm!important}.adjr-frame{font-family:\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif}.adjr thead,.adjr tr.uni-rep-f .df46-sig{font-family:\'B Titr\',\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif}';
-  G.adjPrint = function (id, ver) {
+  G.adjPrint = function (id, ver, part133) { /* ADDITION 133: part133='sum' جدول یک، 'calc' جدول ۳ */
     var b = B(); if (!b) return; var p = P(), A = ADJ(); if (!A) return;
     var docs = empDocs(b), results = adjAll(p, docs), r = results.find(function (x) { return x.it.id === id; });
     if (!r) { T('سند تعدیل پیدا نشد.', 1); return; }
@@ -11658,7 +11673,7 @@ function svMeasure111Legacy(form, units, meta) {
     var it = r.it;
     var banks = BORD.filter(function (bk) { return r.groups.some(function (g) { return g.bank === bk; }); });
     var summary = adjSummaryPage(p, A, r, b);
-    var secs = summary + banks.map(function (bk, bi) {
+    var secs = (part133 === 'calc' ? '' : summary) + (part133 === 'sum' ? '' : banks.map(function (bk, bi) {
       /* ADDITION 39 — اعداد (سال، فصل، مبلغ، شاخص، ضریب) در span چپ‌به‌راست تا در جدول راست‌به‌چپ جابه‌جا نشوند. */
       var L39 = function (v) { return '<span dir="ltr" style="unicode-bidi:embed">' + v + '</span>'; };
       var rows = '';
@@ -11713,7 +11728,7 @@ function svMeasure111Legacy(form, units, meta) {
         '<div class="adjr-frame">' +
         '<table style="width:100%;border-collapse:collapse"><colgroup><col style="width:4.5%"><col style="width:6%"><col style="width:3.5%"><col style="width:10.5%"><col style="width:10%"><col style="width:10.5%"><col style="width:7%"><col style="width:11%"><col style="width:6.5%"><col style="width:9%"><col style="width:5.5%"><col style="width:16%"></colgroup>' /* ADDITION 132: ستون فصل ارشد حذف و عرضش بین مبلغ تعدیل و ستون‌های مبلغ/شاخص و نسبت مدت (۶٪ ← ۷٪) تقسیم شد؛ جمع ۱۰۰٪ */ /* ADDITION 131: مبلغ‌های ۱۱رقمی در ستون خودشان جا می‌شوند و نسبت مدت با مابه‌التفاوت یکی دیده نمی‌شود */ + thead + '<tbody>' + missRow + rows + '</tbody><tfoot><tr class="uni-rep-f"><td colspan="12">' + adjSignFooter() + '</td></tr></tfoot></table>' +
         '</div></section>';
-    }).join('');
+    }).join(''));
     try { showPreview('<div dir="rtl" style="font-family:inherit">' + secs + '</div>', 'تعدیل'); } catch (e) { T('پیش‌نمایش چاپ آماده نشد.', 1); }
   };
 
@@ -11723,7 +11738,8 @@ function svMeasure111Legacy(form, units, meta) {
      ۷ دوره های صورت وضعیت. کسورات گزارش ۳: خطوط منفی روکش مالی صورت‌وضعیت‌های منتخب (مدل کسورات همین جریان sv است؛
      جدول جداگانهٔ بیمه/مالیات وجود ندارد) — آخرین تعریف هر عنوان ملاک و نرخ درصدی روی جمع (کارکرد + تعدیل) اعمال می‌شود؛
      خطوط خودکار کسورات انبار (wh) چون نرخ نیستند و مبلغ واقعی سندند، در این بازاعمال نمی‌آیند. */
-  var ADJRPT = ['محاسبات تعدیل', 'خلاصه تعدیل', 'خلاصه تعدیل + کسورات', 'تعدیل هر سه ماهه', 'تطبیق مصالح پایکار', 'جدول تفکیک فصول', 'دوره های صورت وضعیت'];
+  /* ADDITION 133 (SV120): فرم چاپ داخل گزارشات تقسیم شد — ۱ خلاصه اطلاعات (جدول یک)، ۲ محاسبات (جدول ۳)؛ محاسبات/خلاصهٔ سادهٔ قبلی و «جدول تفکیک فصول» که تکرار همین دو فرم بودند حذف شدند */
+  var ADJRPT = ['خلاصه اطلاعات تعدیل (جدول یک)', 'محاسبات تعدیل (جدول ۳)', 'خلاصه تعدیل + کسورات', 'تعدیل هر دوره', 'تطبیق مصالح پایکار', 'دوره های صورت وضعیت'];
   /* ADDITION 77 (SV67 — مریم ۱۲:۵۵): بخش‌های گزارش تعدیل (محاسبات ۷ستونه، خلاصه، کسورات، سه‌ماهه، دوره‌ها) B Nazanin می‌شوند؛ تیتر (.adjx-t)، زیرعنوان (.adjx-s) و بلوک امضا (.adjx-foot) B Titr. */
   var ADJX_CSS = '.adjx table{width:100%;border-collapse:collapse;font-size:11.5px}.adjx th,.adjx td{border:1px solid #000;padding:2px 5px;line-height:1.35} /* ADDITION 132: ارتفاع ردیف گزارش‌های تعدیل کمتر */.adjx th{background:#eee;font-size:10.5px;line-height:1.3} /* ADDITION 132: فونت سرتیتر گزارش‌ها یکم کمتر */.adjx tr.sum td{font-weight:700;background:#eef1f2}.adjx tr.grp td{font-weight:700;background:#f7f3ea}.adjx h4{margin:.7rem 0 .3rem;font-size:12.5px}.adjx{font-family:\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif}.adjx .adjx-t,.adjx .adjx-s,.adjx .adjx-foot{font-family:\'B Titr\',\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif}' +
   /* ADDITION 131 (SV118): توضیح کوچک زیر متن سلول؛ سلول محاسبات سرریز نمی‌کند */
@@ -11894,9 +11910,9 @@ function svMeasure111Legacy(form, units, meta) {
       return adjxSec(p, b, 'محاسبات تعدیل', sub, adjxTbl(['دورهٔ کارکرد', 'کارکرد دوره (ریال)', 'شاخص مبنا', 'شاخص دوره', 'ضریب تعدیل', 'مبلغ تعدیل (ریال)'], rows, [19, 21, 13, 14, 13, 20]) /* ADDITION 132: سرتیتر کوتاه‌تر */ /* ADDITION 132: ستون فصل ارشد حذف؛ عرضش بین بقیه تقسیم شد */ /* ADDITION 131 */, true, true, 'adjcalc');
     }
     if (n === 2 || n === 3) {
-      var rows2 = r.groups.map(function (g, i) { return '<tr><td>' + fmtQ(i + 1) + '</td><td>' + E(BN[g.bank] || g.bank) + '</td><td>' + (g.ch === '*' ? 'شاخص رشته‌ای' : 'فصل ' + E(g.ch) + faslName(g.ch, g.bank)) + '</td><td>' + fmtM(g.diff) + '</td><td>' + fmtM(g.sumAdj) + '</td></tr>'; }).join('') +
+      var rows2 = r.groups.map(function (g, i) { return '<tr><td>' + fmtQ(i + 1) + '</td><td>' + E(BN[g.bank] || g.bank) + '</td><td style="white-space:normal">' + (g.ch === '*' ? /* ADDITION 133 */ 'شاخص رشته‌ای' : 'فصل ' + E(g.ch) + faslName(g.ch, g.bank)) + '</td><td>' + fmtM(g.diff) + '</td><td>' + fmtM(g.sumAdj) + '</td></tr>'; }).join('') +
         '<tr class="sum"><td colspan="3">جمع</td><td>' + fmtM(totWork) + '</td><td>' + fmtM(r.total) + '</td></tr>';
-      var inner = adjxTbl(['ردیف', 'رشته', 'فصل', 'مبلغ کارکرد (ریال)', 'مبلغ تعدیل (ریال)'], rows2) +
+      var inner = adjxTbl(['ردیف', 'رشته', 'فصل', 'مبلغ کارکرد (ریال)', 'مبلغ تعدیل (ریال)'], rows2, [6, 16, 34, 22, 22]) /* ADDITION 133: عرض ستون‌ها تا نام فصل روی مبلغ نیفتد */ +
         adjxTbl(['شرح', 'مبلغ (ریال)'], '<tr><td>جمع مبلغ کارکرد این دوره</td><td>' + fmtM(totWork) + '</td></tr>' +
           '<tr><td>جمع مبلغ تعدیل این دوره</td><td>' + fmtM(r.total) + '</td></tr>' +
           '<tr><td>تعدیل تجمعی تا سند قبل</td><td>' + fmtM(r.prevCum) + '</td></tr>' +
@@ -11936,7 +11952,7 @@ function svMeasure111Legacy(form, units, meta) {
       var rows4 = ord.map(function (k) { var v = byQ[k]; tA += v.amt; tJ += v.adj;
         return '<tr><td>' + fmtQ(v.y) + '</td><td>' + (v.m ? E(AMON128[v.m - 1]) : 'سه‌ماهه ' + E(AQ[v.q - 1])) + '</td><td>' + fmtM(v.amt) + '</td><td>' + fmtM(v.adj) + '</td></tr>'; }).join('') +
         '<tr class="sum"><td colspan="2">جمع</td><td>' + fmtM(tA) + '</td><td>' + fmtM(tJ) + '</td></tr>';
-      return adjxSec(p, b, (r.basis && r.basis !== 'quarterly') ? 'تعدیل هر دوره' : 'تعدیل هر سه ماهه', sub, adjxTbl(['سال', 'دوره', 'مبلغ کارکرد دوره (ریال)', 'مبلغ تعدیل دوره (ریال)'], rows4), true, true, 'ori-l');
+      return adjxSec(p, b, (r.basis && r.basis !== 'quarterly') ? 'تعدیل هر دوره' : 'تعدیل هر سه ماهه', sub, adjxTbl(['سال', 'دوره', 'مبلغ کارکرد دوره (ریال)', 'مبلغ تعدیل دوره (ریال)'], rows4, [14, 30, 28, 28]) /* ADDITION 133 */, true, true, 'ori-l');
     }
     if (n === 5) {
       /* برگهٔ مالی تطبیق پایکار عین فرم نمونه (TATBIGH-SPEC): برای هر صورت‌وضعیت منتخب یک برگهٔ کامل؛
@@ -11953,7 +11969,7 @@ function svMeasure111Legacy(form, units, meta) {
         var prevD = i > 0 ? docs[i - 1] : null;
         var fromD = d.from || (prevD ? addDay(prevD.date, 1) : (A.start || ''));
         return '<tr><td>' + fmtQ(i + 1) + '</td><td>' + E(d.no || '') + '</td><td>' + E(d.status || '') + '</td><td>' + E(fromD || '') + '</td><td>' + E(d.date || '') + '</td><td>' + fmtM(nd.net) + '</td><td>' + fmtM(run) + '</td><td>' + (selIds[d.id] ? '✓ داخل این تعدیل' : '—') + '</td></tr>'; }).join('');
-      return adjxSec(p, b, 'دوره های صورت وضعیت', sub, adjxTbl(['ردیف', 'شمارهٔ صورت‌وضعیت', 'وضعیت', 'از تاریخ', 'تا تاریخ', 'مبلغ کارکرد دوره (ریال)', 'مبلغ تجمعی (ریال)', 'در این تعدیل'], rows7), true, true, 'ori-l');
+      return adjxSec(p, b, 'دوره های صورت وضعیت', sub, adjxTbl(['ردیف', 'شمارهٔ صورت‌وضعیت', 'وضعیت', 'از تاریخ', 'تا تاریخ', 'مبلغ کارکرد دوره (ریال)', 'مبلغ تجمعی (ریال)', 'در این تعدیل'], rows7, [5, 15, 13, 12, 12, 17, 15, 11]) /* ADDITION 133 */, true, true, 'ori-l');
     }
     return '';
   }
@@ -11963,41 +11979,56 @@ function svMeasure111Legacy(form, units, meta) {
     if (!r) return '';
     /* ADDITION 39 — گزارش با نسخهٔ انتخابی (مریم ۱۲:۱۱): نسخهٔ گزارش، نسخهٔ محاسبه را عوض می‌کند؛ آیتمِ ذخیره‌شده دست نمی‌خورد. */
     var _eff110b = svPrintModel110(ver || r.it.ver || 'k').eff; if (_eff110b !== r.it.ver) { r = adjResultVer(p, docs, r.it, _eff110b, r); if (!r) return ''; } /* ADDITION 110: گزارش تعدیل هم همان لایه های اعمال شده را می گیرد */
-    if (n === 6) { var cap = null, orig = window.showPreview; window.showPreview = function (h) { cap = h; };
-      try { G.adjPrint(id, ver); } finally { window.showPreview = orig; } return cap || ''; }
-    return adjRepFrag(n, r, p, A, b, docs);
+    /* ADDITION 133: ۱ = جدول یک و ۲ = جدول ۳ از فرم چاپ؛ بقیه از adjRepFrag با شمارهٔ قبلی */
+    if (n === 1 || n === 2) { var cap = null, orig = window.showPreview; window.showPreview = function (h) { cap = h; };
+      try { G.adjPrint(id, ver, n === 1 ? 'sum' : 'calc'); } finally { window.showPreview = orig; } return cap || ''; }
+    return adjRepFrag(n === 3 ? 3 : n === 4 ? 4 : n === 5 ? 5 : 7, r, p, A, b, docs);
   };
   G.adjReports = function (id) {
     var b = B(); if (!b) return; var p = P(); if (!p) return;
     var docs = empDocs(b), results = adjAll(p, docs), rr = results.find(function (x) { return x.it.id === id; });
     if (!rr) { T('سند تعدیل پیدا نشد.', 1); return; }
-    if (S.adjRptN == null) S.adjRptN = 1; if (!S.adjRptOri) S.adjRptOri = 'auto'; if (!S.adjRptVer) S.adjRptVer = rr.it.ver || 'k';
+    if (!S.adjRptOri) S.adjRptOri = 'auto'; if (!S.adjRptVer) S.adjRptVer = rr.it.ver || 'k';
+    /* ADDITION 133: تیک + ترتیب چاپ مثل صورت وضعیت؛ پیش‌فرض = خلاصه اطلاعات + محاسبات (همان فرم چاپ قبلی) */
+    if (!S.adjRptSel) { S.adjRptSel = {}; ADJRPT.forEach(function (t, i) { S.adjRptSel[i + 1] = { on: i < 2, ord: i + 1 }; }); }
     var old = document.getElementById('adjRptDlg'); if (old) old.remove();
     var dlg = document.createElement('dialog'); dlg.id = 'adjRptDlg'; dlg.className = 'sv-d'; dlg.style.cssText = 'max-width:min(560px,94vw);width:100%';
     function oriR(v, t) { return '<label style="display:inline-flex;gap:.35rem;align-items:center;cursor:pointer"><input type="radio" name="adjRptOri" value="' + v + '"' + (S.adjRptOri === v ? ' checked' : '') + ' style="width:auto"> ' + t + '</label>'; }
     /* ADDITION 39 — نسخهٔ گزارش + تیک بررسی (مریم ۱۲:۱۱ «کدوم نسخه باشه یا تیک بزنی کدام عوامل رو نشون بده»؛ مثل صورت وضعیت، ADDITION 21): نسخه، مبنای محاسبهٔ تعدیل را عوض می‌کند؛ تیک‌ها فقط نمایش را کنترل می‌کنند، نه عددها را. */
     function verR(v) { return '<label style="display:inline-flex;gap:.35rem;align-items:center;cursor:pointer"><input type="radio" name="adjRptVer" value="' + v + '"' + (S.adjRptVer === v ? ' checked' : '') + ' style="width:auto"> ' + E(VERS[v]) + '</label>'; }
     function revC(v, t) { var on = false; try { on = (typeof svRevHas === 'function') ? svRevHas(v) : true; } catch (e) { on = true; } return '<label style="display:inline-flex;gap:.35rem;align-items:center;cursor:pointer"><input type="checkbox" name="adjRptRev" value="' + v + '"' + (on ? ' checked' : '') + ' style="width:auto"> ' + t + '</label>'; }
+    /* ADDITION 133 (SV120): دیالوگ گزارشات تعدیل مرتب شد — برچسب ثابت کنار کنترل‌ها، فهرست گزارش فشردهٔ دوستونه، دکمه‌ها با جداکننده */
+    function optRow133(label, inner) { return '<div style="display:grid;grid-template-columns:86px 1fr;gap:.4rem .6rem;align-items:center;margin:.3rem 0"><span style="font-weight:700">' + label + '</span><div style="display:flex;gap:.35rem 1rem;align-items:center;flex-wrap:wrap">' + inner + '</div></div>'; }
     dlg.innerHTML = '<h3 style="margin:.1rem 0 .6rem">گزارشات تعدیل — ' + E((rr.it.type || 'موقت') + ' شماره ' + (rr.it.no || '')) + '</h3>' +
-      '<div style="display:flex;gap:1.1rem;align-items:center;flex-wrap:wrap;margin:.2rem 0 .4rem"><span>نسخه:</span>' + VORD.map(verR).join('') + '</div>' +
-      '<div style="display:flex;gap:1.1rem;align-items:center;flex-wrap:wrap;margin:.2rem 0 .4rem"><span>تیک بررسی:</span>' + revC('p', 'پیمانکار') + revC('c', 'مشاور') + revC('k', 'کارفرما') + '</div>' +
-      '<div style="display:flex;gap:1.1rem;align-items:center;flex-wrap:wrap;margin:.2rem 0 .55rem"><span>جهت کاغذ:</span>' + oriR('auto', 'خودکار (مبنای گزارش)') + oriR('l', 'افقی — Landscape') + oriR('p', 'عمودی — Portrait') + '</div>' +
-      '<div>' + ADJRPT.map(function (t, i) { return '<label style="display:flex;gap:.5rem;align-items:center;padding:.32rem 0;cursor:pointer"><input type="radio" name="adjRptN" value="' + (i + 1) + '"' + (S.adjRptN === i + 1 ? ' checked' : '') + ' style="width:auto"> ' + (i + 1) + '. ' + E(t) + '</label>'; }).join('') + '</div>' +
-      '<div class="mb-tools" style="justify-content:flex-end;margin-top:.7rem"><button class="btn" id="adjRptX">بستن</button><button class="btn primary" id="adjRptShow">نمایش</button></div>';
+      optRow133('نسخه:', VORD.map(verR).join('')) +
+      optRow133('تیک بررسی:', revC('p', 'پیمانکار') + revC('c', 'مشاور') + revC('k', 'کارفرما')) +
+      optRow133('جهت کاغذ:', oriR('auto', 'خودکار') + oriR('l', 'افقی — Landscape') + oriR('p', 'عمودی — Portrait')) /* ADDITION 133: برچسب کوتاه تا ردیف نشکند */ +
+      '<div style="font-weight:700;margin:.55rem 0 .25rem">گزارش‌ها (تیک بزنید و ترتیب چاپ را مشخص کنید):</div>' +
+      '<div style="display:grid;gap:2px">' + ADJRPT.map(function (t, i) { var sel = S.adjRptSel[i + 1] || { on: false, ord: i + 1 }; return '<div style="display:grid;grid-template-columns:auto 1fr 64px;gap:.5rem;align-items:center;padding:.18rem .45rem;border-radius:8px"><label style="display:flex;align-items:center;cursor:pointer"><input type="checkbox" name="adjRptTick" value="' + (i + 1) + '"' + (sel.on ? ' checked' : '') + ' style="width:auto;margin:0"></label><span>' + (i + 1) + '. ' + E(t) + '</span><input type="number" name="adjRptOrd" data-n="' + (i + 1) + '" value="' + sel.ord + '" min="1" max="' + ADJRPT.length + '" title="ترتیب چاپ" style="width:64px;min-height:0;padding:.22rem .4rem;text-align:center"></div>'; }).join('') + '</div>' +
+      '<div class="mb-tools" style="justify-content:flex-end;margin-top:.8rem;padding-top:.6rem;border-top:1px solid var(--line,#ddd)"><button class="btn" id="adjRptX">بستن</button><button class="btn primary" id="adjRptShow">نمایش</button></div>';
     document.body.appendChild(dlg);
     dlg.addEventListener('close', function () { dlg.remove(); });
     if (window.__df48 && window.__df48.inject) { try { window.__df48.inject(dlg, dlg.querySelector('h3')); } catch (e) {} }
     dlg.querySelector('#adjRptX').onclick = function () { dlg.close(); };
     dlg.querySelector('#adjRptShow').onclick = function () {
-      var sel = dlg.querySelector('input[name=adjRptN]:checked'); var n = sel ? +sel.value : 1; S.adjRptN = n;
+      /* ADDITION 133: گزارش‌های تیک‌خورده به ترتیب مشخص‌شده با هم چاپ می‌شوند */
+      var picks = [];
+      dlg.querySelectorAll('input[name=adjRptTick]').forEach(function (c) {
+        var n = +c.value; var oe = dlg.querySelector('input[name=adjRptOrd][data-n="' + n + '"]');
+        var ord = oe ? (parseInt(oe.value, 10) || n) : n;
+        S.adjRptSel[n] = { on: c.checked, ord: ord };
+        if (c.checked) picks.push({ n: n, ord: ord });
+      });
+      if (!picks.length) { T('دست‌کم یک گزارش را تیک بزنید.', 1); return; }
+      picks.sort(function (a, b2) { return a.ord - b2.ord || a.n - b2.n; });
       var oriEl = dlg.querySelector('input[name=adjRptOri]:checked'); S.adjRptOri = oriEl ? oriEl.value : 'auto';
       var verEl = dlg.querySelector('input[name=adjRptVer]:checked'); S.adjRptVer = verEl ? verEl.value : (rr.it.ver || 'k');
       var revSel = []; dlg.querySelectorAll('input[name=adjRptRev]:checked').forEach(function (c) { revSel.push(c.value); });
       try { if (typeof svRevModeSet === 'function') svRevModeSet(revSel); } catch (e) {}
-      var html = G.adjRepBuild(n, id, S.adjRptVer);
+      var html = picks.map(function (pk) { return G.adjRepBuild(pk.n, id, S.adjRptVer); }).join('');
       if (window.AN43 && window.AN43.applyOri) html = window.AN43.applyOri(html, S.adjRptOri);
       dlg.close();
-      try { showPreview(html, ADJRPT[n - 1]); } catch (e) { T('پیش‌نمایش چاپ آماده نشد.', 1); }
+      try { showPreview(html, 'گزارشات تعدیل'); } catch (e) { T('پیش‌نمایش چاپ آماده نشد.', 1); }
     };
     dlg.showModal();
   };
@@ -17425,18 +17456,20 @@ table.mb-grid input:focus{background:var(--surface)}
   function rowHtml() {
     var c = cfg() || {};
     function ea(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
-    return '<span style="font-weight:700;flex:1 1 100%">امضاها (تیک = چاپ شود؛ عنوان و نام را می‌توانید بنویسید):</span>' + ROLES.map(function (r) {
+    /* ADDITION 133 (SV120): ردیف‌های امضا شبکه‌ای و هم‌تراز — تیک + عنوان + نام زیر امضا در هر ردیف، بدون بریده‌شدن «مدیریت طرح» */
+    return '<div style="font-weight:700;margin-bottom:2px">امضاها (تیک = چاپ شود؛ عنوان و نام را می‌توانید بنویسید):</div>' + ROLES.map(function (r) {
       var on = c[r[0]] !== false && c[r[0]] !== 0;
       var lb = (window.DFSIG && window.DFSIG.label(r[0])) || '';
-      return '<span style="display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap"><input type="checkbox" data-sig="' + r[0] + '" ' + (on ? 'checked' : '') + ' style="width:auto;margin:0">' +
-        '<input type="text" data-sigt="' + r[0] + '" value="' + ea(lb) + '" placeholder="عنوان: ' + r[1] + '" style="width:104px" title="عنوان امضا — برای همه‌ی چاپ‌ها">' +
-        '<input type="text" data-sign="' + r[2] + '" value="' + ea(c[r[2]] || '') + '" placeholder="نام زیر امضا" style="width:116px" title="نام زیر امضا"></span>';
+      return '<label style="display:grid;grid-template-columns:auto 1fr 1.25fr;gap:6px;align-items:center;cursor:pointer">' +
+        '<input type="checkbox" data-sig="' + r[0] + '" ' + (on ? 'checked' : '') + ' style="width:auto;margin:0">' +
+        '<input type="text" data-sigt="' + r[0] + '" value="' + ea(lb) + '" placeholder="عنوان: ' + r[1] + '" style="width:100%;min-width:0;box-sizing:border-box" title="عنوان امضا — برای همه‌ی چاپ‌ها">' +
+        '<input type="text" data-sign="' + r[2] + '" value="' + ea(c[r[2]] || '') + '" placeholder="نام زیر امضا" style="width:100%;min-width:0;box-sizing:border-box" title="نام زیر امضا"></label>';
     }).join('');
   }
   function inject(dlg, anchor) {
     if (!dlg || dlg.querySelector('[data-sig]')) return;
     var row = document.createElement('div');
-    row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:8px 0;font-size:.86rem';
+    row.style.cssText = 'display:grid;gap:6px;margin:8px 0 10px;font-size:.88rem'; /* ADDITION 133 */
     row.innerHTML = rowHtml();
     row.addEventListener('change', function (ev) {
       var tg = ev.target; if (!tg || !tg.getAttribute) return;
