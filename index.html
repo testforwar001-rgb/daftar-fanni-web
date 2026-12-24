@@ -2881,7 +2881,7 @@ function gpPageSvg(D,L,set,pg,idx){const{pw,ph,COLS,infoW,gap,tlW,ppd,F,H}=L;con
   const meta1=[proj.employer?'کارفرما: '+proj.employer:'',proj.contractor?'پیمانکار: '+proj.contractor:'',(()=>{const P=gpParties();return P.cons?'مشاور: '+P.cons:''})(),proj.contractNo?'قرارداد: '+proj.contractNo:''].filter(Boolean).join('  ·  ');
   const meta2=['تاریخ وضعیت: '+gpFaD(dayStr(D.sd)),'تاریخ چاپ: '+gpFaD(dayStr(D.td)),'مقیاس: '+(set.mode==='fixed'?('ثابت — عرض هر ماه '+gpFaD(set.fixedMonth)+' میلی‌متر'):('متناسب با صفحه — '+gpFaD(L.tiles)+' صفحه عرض')),'برنامه مبنا: '+((baseOf(activeId)||{}).name||'ثبت نشده'),'کاغذ: '+set.paper+' '+(set.orient==='landscape'?'افقی':'عمودی')].join('  ·  ');
   o+=`<text x="${pw}" y="15" font-size="2.47" text-anchor="end" fill="${GP_COL.mut}">${esc(meta1)}</text><text x="${pw}" y="18.3" font-size="2.47" text-anchor="end" fill="${GP_COL.mut}">${esc(meta2)}</text>`}
- else{o+=`<text x="${pw}" y="4.6" font-size="${F.run}" font-weight="700" text-anchor="end" fill="${GP_COL.txt}">نمودار گانت — ${esc(proj.name||'')}</text><text x="0" y="4.6" font-size="2.65" text-anchor="start" fill="${GP_COL.mut}">تاریخ وضعیت: ${gpFaD(dayStr(D.sd))}</text>`}
+ else{o+=`<text x="${pw}" y="4.6" font-size="${F.run}" font-weight="700" text-anchor="end" fill="${GP_COL.txt}">نمودار گانت — ${esc(proj.name||'')}</text><text x="34" y="4.6" font-size="2.65" text-anchor="start" fill="${GP_COL.mut}">تاریخ وضعیت: ${gpFaD(dayStr(D.sd))}</text>`} /* ADDITION 137: جا برای شماره صفحه بالا-چپ */
  /* راهنما */
  {let lx=pw;const ly=yLeg+3.1;gpLegendItems(D,set).forEach(([k,lbl])=>{const tw=gpMeasure(lbl,F.leg,false);let sw='';const sx=lx-tw-7;
   if(k==='crit')sw=`<rect x="${sx}" y="${ly-1.6}" width="6" height="2.6" fill="${GP_COL.critL}"/><rect x="${sx+3}" y="${ly-1.6}" width="3" height="2.6" fill="${GP_COL.crit}"/>`;
@@ -2951,7 +2951,8 @@ function gpPageSvg(D,L,set,pg,idx){const{pw,ph,COLS,infoW,gap,tlW,ppd,F,H}=L;con
  const a0=pg.chunk.length?L.rows.indexOf(pg.chunk[0])+1:0,a1=a0+pg.chunk.length-1;
  o+=`<line x1="0" x2="${pw}" y1="${yFoot}" y2="${yFoot}" stroke="${GP_COL.mut}" stroke-width="0.35"/>`;
  o+=`<text x="${pw}" y="${yFoot+4.4}" font-size="${F.foot}" text-anchor="end" fill="${GP_COL.txt}">نمودار گانت — ${esc(proj.name||'')}</text>`;
- o+=`<text x="${pw/2}" y="${yFoot+4.4}" font-size="${F.foot}" text-anchor="middle" fill="${GP_COL.txt}">صفحه ${gpFaD(idx+1)} از ${gpFaD(L.total)}${L.tiles>1?' · بخش افقی '+gpFaD(pg.t+1)+' از '+gpFaD(L.tiles):''} · ردیف‌های ${gpFaD(a0)} تا ${gpFaD(a1)} از ${gpFaD(L.rows.length)}</text>`;
+ o+=`<text x="${pw/2}" y="${yFoot+4.4}" font-size="${F.foot}" text-anchor="middle" fill="${GP_COL.txt}">${L.tiles>1?'بخش افقی '+gpFaD(pg.t+1)+' از '+gpFaD(L.tiles)+' · ':''}ردیف‌های ${gpFaD(a0)} تا ${gpFaD(a1)} از ${gpFaD(L.rows.length)}</text>`;
+ o+=`<text x="0" y="${pg.first?6.4:4.6}" font-size="3" font-weight="700" text-anchor="start" fill="${GP_COL.txt}">صفحه ${gpFaD(idx+1)} از ${gpFaD(L.total)}</text>`; /* ADDITION 137: شماره صفحه بالای برگ سمت چپ */
  o+=`<text x="0" y="${yFoot+4.4}" font-size="${F.foot}" text-anchor="start" fill="${GP_COL.mut}">تاریخ وضعیت: ${gpFaD(dayStr(D.sd))} · چاپ: ${gpFaD(dayStr(D.td))}</text>`;
  const defs=`<defs><marker id="gpa${idx}n" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L8 4L0 8z" fill="#8a94a6"/></marker><marker id="gpa${idx}c" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L8 4L0 8z" fill="${GP_COL.crit}"/></marker></defs>`;
  return`<svg viewBox="0 0 ${pw} ${ph}" width="${pw}mm" height="${ph}mm" style="display:block;direction:ltr;font-family:Vazirmatn,Tahoma,Arial,sans-serif">${defs}${o}</svg>`}
@@ -3015,7 +3016,7 @@ function scurvePrint(){const S=sCurve();if(!S)return toast('برنامه‌ای 
   const rows=E?gpPtab([[1,'پیشرفت برنامه‌ای تا تاریخ وضعیت',gpFaN(E.planPct)+'٪'],[2,'پیشرفت واقعی تا تاریخ وضعیت',gpFaN(Math.min(100,E.earnPct*100))+'٪'],[3,'شاخص زمان‌بندی (SPI)',E.SPI==null?'—':gpFaN3(E.SPI)],[4,'شاخص هزینه (CPI)',E.CPI==null?'—':gpFaN3(E.CPI)],[5,'ارزش برنامه‌ای (PV)',faR(Math.round(E.PV))+' ریال'],[6,'ارزش کسب‌شده (EV)',faR(Math.round(E.EV))+' ریال'],[7,'هزینه واقعی (AC)',faR(Math.round(E.AC))+' ریال'],[8,'انحراف زمان‌بندی (SV)',(E.SV<0?'−':'')+faR(Math.abs(Math.round(E.SV)))+' ریال'],[9,'انحراف هزینه (CV)',(E.CV<0?'−':'')+faR(Math.abs(Math.round(E.CV)))+' ریال'],[10,'بودجه کل (BAC)',faR(Math.round(E.BAC))+' ریال'],[11,'برآورد هزینه نهایی (EAC)',E.EAC==null?'—':faR(Math.round(E.EAC))+' ریال'],[12,'پایان برنامه‌ای',dayStr(C.end)],[13,'پیش‌بینی تکمیل',E.fc?dayStr(E.fc):'—']],[[1,'شاخص',r=>esc(r[1])],[2,'مقدار',r=>r[2]]]):'';
   const head=gpHeadHtml('نمودار S و شاخص‌های ارزش کسب‌شده','');
   const proj=(current()||{}).name||'';
-  const foot=n=>`<div class="gp-foot"><span>نمودار S — ${esc(proj)}</span><span>صفحه ${fa(n)} از ${fa(2)}</span><span>تاریخ وضعیت: ${dayStr(stDateN())} | چاپ: ${dayStr(todayN())}</span></div>`;
+  const foot=n=>`<span class="gp-pgno">صفحه ${fa(n)} از ${fa(2)}</span><div class="gp-foot"><span>نمودار S — ${esc(proj)}</span><span></span><span>تاریخ وضعیت: ${dayStr(stDateN())} | چاپ: ${dayStr(todayN())}</span></div>`; /* ADDITION 137 */
   const pagesHtml=`<div class="gp-page" style="width:${innerW}mm;height:${innerH-1}mm"><div class="gp-content">${head}${kpis}${svg}${leg}</div>${foot(1)}</div><div class="gp-page" style="width:${innerW}mm;height:${innerH-1}mm"><div class="gp-content"><h4>جدول شاخص‌های ارزش کسب‌شده</h4><div class="gp-compact">${rows}</div>${gpSigHtml()}</div>${foot(2)}</div>`;
   const doc=`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>نمودار S</title><link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet"><style>@page{size:${GS.paper} ${GS.orient};margin:${marg}mm}body{margin:0}</style>${gpFlowCss()}</head><body>${pagesHtml}</body></html>`;
   gpOpenPrint(doc,'نمودار S')}
@@ -3030,7 +3031,7 @@ function gpSigHtml(){const P=gpParties();const col=(role,name)=>`<div class="gp-
   return `<div class="gp-sigwrap">${col('تهیه‌کننده','کنترل پروژه')}${col('بررسی‌کننده',P.cons||'مشاور')}${col('تصویب‌کننده',P.emp||'کارفرما')}</div>`}
 function gpVar(v){if(v==null)return '—';const t=v>0?'var(--red,#c81e1e)':v<0?'var(--green,#14532d)':'inherit';const sgn=v>0?'+':v<0?'−':'';return `<span style="color:${t};font-weight:700">${sgn}${fa(Math.abs(v))}</span>`}
 function gpFlowCss(){return `<style>
-.gp-page{position:relative;box-sizing:border-box;overflow:hidden;page-break-after:always;font-family:'B Nazanin',Vazirmatn,Tahoma,sans-serif;color:#111}.gp-page:last-child{page-break-after:auto}.gp-foot{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;padding-top:1.2mm; /* ADDITION 135 */font-size:8.5pt;color:#333}.gp-compact table{font-size:8.5pt}.gp-compact td,.gp-compact th{padding:.55mm 1.2mm}
+.gp-page{position:relative;box-sizing:border-box;overflow:hidden;page-break-after:always;font-family:'B Nazanin',Vazirmatn,Tahoma,sans-serif;color:#111}.gp-page:last-child{page-break-after:auto}.gp-foot{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;padding-top:1.2mm; /* ADDITION 135 */font-size:8.5pt;color:#333}.gp-pgno{position:absolute;top:2mm;left:3mm;z-index:6;font-family:'B Titr','B Nazanin',Vazirmatn,Tahoma,sans-serif;font-size:8.5pt;font-weight:700;color:#111} /* ADDITION 137: شماره صفحه بالای برگ */.gp-compact table{font-size:8.5pt}.gp-compact td,.gp-compact th{padding:.55mm 1.2mm}
 .gp-content{flex:1 1 auto}
 .gp-head{border:1.5px solid #111;border-radius:3mm;padding:3.5mm 4mm;margin-bottom:4mm}
 .gp-ht{font-family:'B Titr','B Nazanin',Vazirmatn,Tahoma,sans-serif;font-size:15pt;font-weight:800;text-align:center}
@@ -3105,7 +3106,7 @@ function gpFlowBuild(title,sub,blocks,opts,mdoc){opts=opts||{};const S=gpSet(),P
   if(pages.length>1){const vis=pg=>{const h=pg.items.join('');return h.replace(/<[^>]*>/g,'').trim().length>0||h.includes('<svg')};for(let i=pages.length-1;i>0;i--){if(!vis(pages[i]))pages.splice(i,1)}}
   if(opts.sig){const last=pages[pages.length-1];if(last.used+sigH>budget(pages.length-1))pages.push({items:[],used:0})}
   const N=pages.length,proj=(current()||{}).name||'';
-  const pagesHtml=pages.map((pg,i)=>{const foot=`<div class="gp-foot"><span>${esc(title)} — ${esc(proj)}</span><span>صفحه ${fa(i+1)} از ${fa(N)}</span><span>تاریخ وضعیت: ${dayStr(stDateN())} | چاپ: ${dayStr(todayN())}</span></div>`;
+  const pagesHtml=pages.map((pg,i)=>{const foot=`<span class="gp-pgno">صفحه ${fa(i+1)} از ${fa(N)}</span><div class="gp-foot"><span>${esc(title)} — ${esc(proj)}</span><span></span><span>تاریخ وضعیت: ${dayStr(stDateN())} | چاپ: ${dayStr(todayN())}</span></div>`; /* ADDITION 137 */
     const sig=(opts.sig&&i===N-1)?gpSigHtml():'';
     const cont=`<div class="gp-content">${i===0?headHtml:''}${pg.items.join('')}${sig}</div>`;
     return `<div class="gp-page" style="width:${innerW}mm;height:${innerH-1}mm">${cont}${foot}</div>`}).join('');
@@ -9510,7 +9511,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
   function repHeader(p, d, title, sub, mode) {
     var head100 = '<div class="rep-hd"><div style="text-align:center;font-weight:700;font-size:1.08rem;line-height:1.3">« ' + E(title) + ' »</div>' +
       (sub ? '<div style="text-align:center;font-size:.8rem;line-height:1.35;margin:.05rem 0">' + E(sub) + '</div>' : '');
-    if (mode === 'title') return head100 + '<div style="border-bottom:2px solid #333;margin-bottom:.35rem"></div></div>';
+    /* ADDITION 137: مشخصات پروژه در همه برگ‌ها تکرار می‌شود؛ برگ ادامه فقط عنوان ندارد */
     return head100 +
       '<div style="display:flex;justify-content:space-between;gap:.15rem 1rem;flex-wrap:wrap;font-size:.74rem;line-height:1.5">' +
       '<span><b>کارفرما:</b> ' + E(p.employer) + '</span><span><b>مشاور:</b> ' + E(p.consultant) + '</span><span><b>پیمانکار:</b> ' + E(p.contractor) + '</span>' +
@@ -10624,11 +10625,11 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
     var f109 = svFont109(); var foot109 = Math.max(s.footer, 11); /* ADDITION 109: نوار مهر واقعی با ارتفاع خط تازه ۱۰٫۶mm است، پس ذخیره مهر دست‌کم ۱۱mm می‌ماند */
     var inner = (210 - s.bottom - foot109 - 2) - (s.top + s.header) - 2;
     var reserve = 7.95 + (sub ? 4.99 : 0) + 2.01 + (2.8 + f109.t * 3.55) + 8.7 + 2.0; /* ADDITION 109: +2.01 header border/margin; thead = padding + B Titr line 3.55 x font (real 14.6mm); page-number 8.7; safety 2.0 — every reserve >= its real height */ /* ADDITION 104: ذخیره از CSS سربرگ (تیتر ۵٫۹۴ + حاشیه ۲٫۰۱؛ زیرتیتر ۴٫۹۹)، سرستون ۷٫۰، شماره صفحه ۴٫۸، امن ۲٫۰ */ /* ADDITION 104: بازبینی ذخیره بودجه — تیتر و زیرتیتر واقعی ۹٫۷mm، سرستون ۷٫۵، شماره صفحه ۴٫۵ و حاشیه امن ۳ */
-    if (first) {
+    { /* ADDITION 137: ذخیره سطرهای مشخصات برای همه برگ‌ها */
       var chars = String(p.employer || '').length + String(p.consultant || '').length + String(p.contractor || '').length +
         String(p.title || '').length + String(p.contractNo || '').length + String(p.contractDate || '').length +
         String(d.no || '').length + String(d.date || '').length + String(d.subject || '').length + 90;
-      reserve += Math.max(2, Math.ceil(chars / 105)) * 4.7 + 0.85; /* ADDITION 104: سطر مشخصات .74rem با ارتفاع خط ۱٫۵ یعنی ۴٫۷۰mm */ /* ADDITION 104: هر سطر مشخصات .74rem با ارتفاع خط ۱٫۴ یعنی ۴٫۴mm */
+      reserve += Math.max(2, Math.ceil(chars / 105)) * 4.7 + 0.85;
     }
     return Math.max(30, inner - reserve);
   }
@@ -10638,7 +10639,7 @@ function svChain(vals) { var opts104 = arguments[1] || {}; /* ADDITION 109 (مر
     var f109 = svFont109(); var foot109 = Math.max(s.footer, 11); /* ADDITION 109: همان ذخیره مهر واقعی در بودجه عمودی */
     var inner = (297 - s.bottom - foot109 - 2) - (s.top + s.header) - 2;
     var reserve = 7.95 + (sub ? 4.99 : 0) + 2.01 + (2.8 + f109.t * 3.55) + 8.7 + 2.0; /* ADDITION 109: +2.01 header border/margin; thead = padding + B Titr line 3.55 x font (real 14.6mm); page-number 8.7; safety 2.0 — every reserve >= its real height */
-    if (first) {
+    { /* ADDITION 137: ذخیره سطرهای مشخصات برای همه برگ‌ها */
       var chars = String(p.employer || '').length + String(p.consultant || '').length + String(p.contractor || '').length +
         String(p.title || '').length + String(p.contractNo || '').length + String(p.contractDate || '').length +
         String(d.no || '').length + String(d.date || '').length + String(d.subject || '').length + 90;
@@ -10784,7 +10785,7 @@ function svMeasure111Legacy(form, units, meta) {
       var css = '';
       try { if (typeof window.printCss92 === 'function' && typeof window.printSet92 === 'function') css = window.printCss92(window.printSet92()); } catch (e) { css = ''; }
       if (!css) css = 'section.page[data-sv]{box-sizing:border-box;padding:' + topPad + 'mm 15mm 2mm!important;font-family:"B Nazanin","B Mitra",Vazirmatn,Tahoma,serif}section.page[data-sv] table{table-layout:' + 'fixed;width:100%}section.page[data-sv] th,section.page[data-sv] .rep-hd>div:first-child{font-family:"B Titr","B Nazanin","B Mitra",Vazirmatn,Tahoma,serif}.dffx-f{display:flex;justify-content:space-between;gap:4mm;padding:1.2mm 1mm 0; /* ADDITION 135 */font-family:"B Titr","B Nazanin",Tahoma,serif;font-size:10px;font-weight:700;line-height:1.45}.dffx-f span{flex:1;min-width:0;text-align:center;white-space:nowrap}';
-      css += 'body{margin:0}.df98-pgno{text-align:center;font-family:"B Titr","B Nazanin",Tahoma,serif;font-size:10px;font-weight:700;padding-top:1mm}';
+      css += 'body{margin:0}section.page{position:relative}.df98-pgno{position:absolute;top:4mm;left:6mm;text-align:left;font-family:"B Titr","B Nazanin",Tahoma,serif;font-size:10px;font-weight:700}'; /* ADDITION 137 */
       var tbl = tblHtml(meta.cols, units.map(function (u) { return u.html; }).join(''), meta.widths);
       var secFull = repSection(meta.p, meta.d, meta.title, meta.sub, tbl + '<div class="df98-pgno">صفحه ۱ از ۱</div>' + (meta.trailHtml ? '<div id="m111trail">' + meta.trailHtml + '</div>' : ''), { sv: 1, ls: ori === 'l' ? 1 : 0 });
       var secTitle = repSection(meta.p, meta.d, meta.title, meta.sub, '', { sv: 1, ls: ori === 'l' ? 1 : 0, hd: 'title' });
@@ -11651,7 +11652,7 @@ function svMeasure111Legacy(form, units, meta) {
   }
 
   /* ADDITION 39 — قاب چاپ یکپارچه (مریم ۱۲:۲۴ «هربار نیاز نباشه از عرض و طول و هدر و فوتر یکی بشه»): ابعاد صفحه و شمارندهٔ صفحه عین PRINT_CSS صورت وضعیت (A4، حاشیه ۵میلی‌متر، «صفحه: N» در پایین صفحه) — یک تعریف مشترک برای تطبیق و تعدیل، نه یک قاب جدا برای هر فرم. */
-  var DF_PAGE_CSS = '@page{size:A4 portrait;margin:0}@page ls{size:A4 landscape;margin:0} /* ADDITION 132: حاشیه صفر مثل PRINT_CSS تا هدر/فوتر مرورگر (ساعت و تاریخ و about:blank) روی شیت نیاید؛ پدینگ داخلی بخش‌ها فرم را از لبه نگه می‌دارد */@page{@bottom-left{content:"صفحه: " counter(page);font-size:10px}}@page ls{@bottom-left{content:"صفحه: " counter(page);font-size:10px}}section.page.ls{page:ls}';
+  var DF_PAGE_CSS = '@page{size:A4 portrait;margin:0}@page ls{size:A4 landscape;margin:0} /* ADDITION 132: حاشیه صفر مثل PRINT_CSS تا هدر/فوتر مرورگر (ساعت و تاریخ و about:blank) روی شیت نیاید؛ پدینگ داخلی بخش‌ها فرم را از لبه نگه می‌دارد *//* ADDITION 137: شماره صفحه بالای برگ *//* ADDITION 137 */section.page.ls{page:ls}';
   /* ADDITION 134 (SV121 — مریم: «کادر دور رو کلا بردار»): کادر دور محاسبات تعدیل برداشته شد؛ پدینگ و چیدمان و مهر همان قبلی */
   var ADJR_CSS = '.adjr-frame{display:flex;flex-direction:column;padding:2mm 4mm;box-sizing:border-box;min-height:100%} /* ADDITION 135: جا برای گزارش باز شد */' +
     '.adjr table{font-size:11.5px;table-layout:fixed;border-collapse:collapse;border-spacing:0;border:0!important} /* ADDITION 134: کادر دور نوار مهر هم رفت */.adjr td,.adjr th{border:1px solid #000;padding:3px 5px;line-height:1.35;box-sizing:border-box}.adjr thead{display:table-header-group}.adjr tr{break-inside:avoid;page-break-inside:avoid}' + /* ADDITION 132: ارتفاع ردیف جدول ۳ کمتر */
@@ -16887,7 +16888,7 @@ table.mb-grid input:focus{background:var(--surface)}
     'table.r23-sig td{height:auto!important;max-height:none!important;padding:6mm 2mm 0!important;vertical-align:top!important}' +
     '.df46-sig{display:flex;justify-content:space-between;gap:4mm;margin-top:8mm;font-family:\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif;font-size:12.5px;font-weight:700;color:#000}' +
     /* ADDITION 98 (SV88 — مریم ۱۴۰۵/۰۹/۱۹ «برای هر گزارش هم صفحه بزار» + «و بنویس صفحه 1از 180» + «پشت هم، یک شماره برای کل گزارش»): شماره صفحه در پایین هر بخش — در پیش‌نمایش زیر بلوک امضا می‌نشیند (margin-top:auto امضا هر دو را به پایین می‌برد)؛ در چاپ، margin-top:auto آن در PRINT_CSS پس از حذف امضا آن را به پایین بخش می‌برد. */
-    '.df98-pgno{text-align:center;font-family:"B Titr","B Nazanin","B Mitra",Vazirmatn,Tahoma,serif;font-size:10px;font-weight:700;color:#000;padding-top:1mm}' +
+    'section.page{position:relative}.df98-pgno{position:absolute;top:4mm;left:6mm;z-index:6;text-align:left;font-family:"B Titr","B Nazanin","B Mitra",Vazirmatn,Tahoma,serif;font-size:10px;font-weight:700;color:#000} /* ADDITION 137: شماره صفحه بالای برگ سمت چپ کنار عنوان — زیر مهر نمی‌رود */' +
     /* ADDITION 103 (SV92): جدول‌های فرم‌های چاپ با چیدمان ثابت دقیقاً عرض محتوا را می‌گیرند (همان قاعده PRINT_CSS تا پیش‌نمایش و چاپ یکی باشند)؛ عرض ستون‌ها از colgroup سازنده هر فرم می‌آید. */
     'section.page[data-sv] table,section.page:not([data-sv]):not([data-uni]):not([data-tatbigh]):not(.t5p) table{table-layout:fixed;width:100%}' +
     'section.page.df46-flex{display:flex;flex-direction:column;min-height:278mm;box-sizing:border-box}' +
@@ -16901,8 +16902,7 @@ table.mb-grid input:focus{background:var(--surface)}
     'section.page table tbody td,section.page table tfoot td{text-align:right!important}section.page table tbody td.df135-num{text-align:center!important}' + /* ADDITION 135: داخل فرم نوشته راست‌چین و عدد وسط‌چین؛ سربرگ دست نمی‌خورد */
     '.pkg-cont .page,.page.pkg-cont{page-break-after:auto!important}' +
     '@page{size:A4;margin-bottom:5mm!important}' +
-    '@page{@bottom-left{content:"صفحه: " counter(page);font-size:10px}}' +
-    '@page ls{@bottom-left{content:"صفحه: " counter(page);font-size:10px}}' +
+    '/* ADDITION 137: شمارنده @page پایین برگ رفت؛ شماره صفحه بالای برگ است */' +
     '</style>';
   var T5_MARGIN = '@page{size:A4;margin-bottom:5mm!important}';
   function transform(html) {
@@ -17100,15 +17100,15 @@ table.mb-grid input:focus{background:var(--surface)}
     var secs = root.querySelectorAll('section.page');
     if (!secs.length) return;
     root.querySelectorAll('.df98-pgno').forEach(function (el) { el.remove(); });
-    var list = Array.prototype.slice.call(secs); /* ADDITION 135: جدول ۵ هم شماره صفحه پایین برگ می‌گیرد */
+    var list = Array.prototype.slice.call(secs); /* ADDITION 137: جدول ۵ شماره صفحه را در سربرگ بالا-چپ دارد؛ شماره دوم نمی‌گیرد */
     if (!list.length) return;
     var Y = list.length;
     list.forEach(function (s, i) {
+      if (s.classList.contains('t5p')) return; /* ADDITION 137 */
       var d = (root.ownerDocument || document).createElement('div');
       d.className = 'df98-pgno';
       d.textContent = 'صفحه\u0654 ' + faDigits(String(i + 1)) + ' از ' + faDigits(String(Y));
-      var fr135 = s.classList.contains('t5p') ? s.querySelector('.t5-frame') : null;
-      (fr135 || s).appendChild(d);
+      s.insertBefore(d, s.firstChild);
     });
   }
   function svPageNos98(html) {
@@ -17253,7 +17253,7 @@ table.mb-grid input:focus{background:var(--surface)}
   window.PRINT92_DEF = PRINT92_DEF;
   /* ADDITION 98 (SV88): در سند چاپ، شماره صفحه پس از حذف امضا با margin-top:auto به پایین بخش می‌رسد (قاعده پایه در CSS پیش‌نمایش است؛ اینجا فقط چاپ است). */
   /* ADDITION 99 (SV89 — مریم ۱۴۰۵/۰۹/۱۹: سربرگ و پاصفحه بومی کروم در چاپ — about:blank و شماره N/8 — با حاشیه صفر @page حذف می‌شوند؛ جای صفحه و مهر با پدینگ و min-height داخل بخش‌ها بازسازی شده تا هندسه چاپ و جهت SV86 عوض نشود) */
-  var PRINT_CSS = 'body{margin:0;background:#fff}section.page.t5p{box-sizing:border-box!important;height:286mm!important;page:t5}section.page:last-of-type{page-break-after:auto!important;break-after:auto!important}.df47-rot{width:200mm;height:283mm;position:relative;overflow:hidden;page-break-after:always;break-after:page;margin:0 auto}.df47-rotin{position:absolute;left:0;top:0;width:283mm;height:200mm;transform-origin:top left;transform:translateY(283mm) rotate(-90deg)}.df47-rotin>section.page{page:auto!important;width:283mm!important;height:200mm!important;min-height:200mm!important;margin:0!important;box-shadow:none!important}section.page[data-sv] thead{display:table-header-group}section.page[data-sv] tfoot{display:table-footer-group}section.page[data-sv] tr.uni-rep-h>td,section.page[data-sv] tr.uni-rep-f>td{border:0!important;padding:0!important;background:none!important;overflow:visible!important}section.page[data-sv] tr.uni-rep-f .df46-sig{width:100%;margin-top:4mm}section.page[data-sv] tr.uni-rep-f .df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}section.page[data-sv] tr.uni-rep-f>td{padding-bottom:2mm!important}section.page[data-sv].df46-flex>.df46-sig{width:100%;padding-bottom:2mm}section.page[data-sv].df46-flex>.df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}@page{size:A4 portrait;margin:0}@page ls{size:A4 landscape;margin:0}section.page.ls{page:ls}@page t5{size:A4 portrait;margin:0}.dffx-f{position:fixed;left:5mm;right:5mm;bottom:4mm;display:flex;justify-content:space-between;gap:4mm;margin:0;padding:1.2mm 1mm 0; /* ADDITION 135: خط بالای نوار مهر رفت؛ ADDITION 109: فاصله نوشته مهر از خط بالای نوار تا خط از روی نوشته رد نشود */font-family:\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif;font-size:10px;font-weight:700;line-height:1.45;color:#000;z-index:5}.dffx-f span{flex:1;min-width:0;text-align:center;white-space:nowrap}section.page[data-sv],section.page[data-uni]{font-family:"B Nazanin","B Mitra",Vazirmatn,Tahoma,serif}section.page[data-sv] .rep-hd>div:first-child,section.page[data-uni] .uni-title,section.page[data-sv] th,section.page[data-uni] th,.dffx-f{font-family:"B Titr","B Nazanin","B Mitra",Vazirmatn,Tahoma,serif}.df98-pgno{margin-top:auto}section.page[data-sv]{box-sizing:border-box;min-height:283mm;padding:17mm 15mm 2mm!important}section.page[data-sv].ls{box-sizing:border-box;min-height:196mm;padding:17mm 15mm 2mm!important}section.page[data-uni]{box-sizing:border-box;padding:15mm 15mm 2mm!important}section.page[data-tatbigh]{box-sizing:border-box;padding:15mm 15mm 2mm!important}section.page[data-sv] table,section.page:not([data-sv]):not([data-uni]):not([data-tatbigh]):not(.t5p) table{table-layout:fixed;width:100%}section.page{break-after:page;page-break-after:always}section.page.pkg-cont,.pkg-cont section.page{break-after:page!important;page-break-after:always!important}section.page thead{display:table-header-group}section.page[data-sv] tr,section.page[data-uni] tr,section.page[data-tatbigh] tr{break-inside:avoid;page-break-inside:avoid}';
+  var PRINT_CSS = 'body{margin:0;background:#fff}section.page.t5p{box-sizing:border-box!important;height:286mm!important;page:t5}section.page:last-of-type{page-break-after:auto!important;break-after:auto!important}.df47-rot{width:200mm;height:283mm;position:relative;overflow:hidden;page-break-after:always;break-after:page;margin:0 auto}.df47-rotin{position:absolute;left:0;top:0;width:283mm;height:200mm;transform-origin:top left;transform:translateY(283mm) rotate(-90deg)}.df47-rotin>section.page{page:auto!important;width:283mm!important;height:200mm!important;min-height:200mm!important;margin:0!important;box-shadow:none!important}section.page[data-sv] thead{display:table-header-group}section.page[data-sv] tfoot{display:table-footer-group}section.page[data-sv] tr.uni-rep-h>td,section.page[data-sv] tr.uni-rep-f>td{border:0!important;padding:0!important;background:none!important;overflow:visible!important}section.page[data-sv] tr.uni-rep-f .df46-sig{width:100%;margin-top:4mm}section.page[data-sv] tr.uni-rep-f .df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}section.page[data-sv] tr.uni-rep-f>td{padding-bottom:2mm!important}section.page[data-sv].df46-flex>.df46-sig{width:100%;padding-bottom:2mm}section.page[data-sv].df46-flex>.df46-sig span{flex:1;min-width:0;text-align:center;white-space:nowrap;font-size:10px}@page{size:A4 portrait;margin:0}@page ls{size:A4 landscape;margin:0}section.page.ls{page:ls}@page t5{size:A4 portrait;margin:0}.dffx-f{position:fixed;left:5mm;right:5mm;bottom:4mm;display:flex;justify-content:space-between;gap:4mm;margin:0;padding:1.2mm 1mm 0; /* ADDITION 135: خط بالای نوار مهر رفت؛ ADDITION 109: فاصله نوشته مهر از خط بالای نوار تا خط از روی نوشته رد نشود */font-family:\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,serif;font-size:10px;font-weight:700;line-height:1.45;color:#000;z-index:5}.dffx-f span{flex:1;min-width:0;text-align:center;white-space:nowrap}section.page[data-sv],section.page[data-uni]{font-family:"B Nazanin","B Mitra",Vazirmatn,Tahoma,serif}section.page[data-sv] .rep-hd>div:first-child,section.page[data-uni] .uni-title,section.page[data-sv] th,section.page[data-uni] th,.dffx-f{font-family:"B Titr","B Nazanin","B Mitra",Vazirmatn,Tahoma,serif}section.page{position:relative}.df98-pgno{position:absolute;top:4mm;left:6mm;z-index:6;text-align:left;font-family:"B Titr","B Nazanin",Tahoma,serif;font-size:10px;font-weight:700;color:#000}section.page[data-sv]{box-sizing:border-box;min-height:283mm;padding:17mm 15mm 2mm!important}section.page[data-sv].ls{box-sizing:border-box;min-height:196mm;padding:17mm 15mm 2mm!important}section.page[data-uni]{box-sizing:border-box;padding:15mm 15mm 2mm!important}section.page[data-tatbigh]{box-sizing:border-box;padding:15mm 15mm 2mm!important}section.page[data-sv] table,section.page:not([data-sv]):not([data-uni]):not([data-tatbigh]):not(.t5p) table{table-layout:fixed;width:100%}section.page{break-after:page;page-break-after:always}section.page.pkg-cont,.pkg-cont section.page{break-after:page!important;page-break-after:always!important}section.page thead{display:table-header-group}section.page[data-sv] tr,section.page[data-uni] tr,section.page[data-tatbigh] tr{break-inside:avoid;page-break-inside:avoid}';
   /* Rotation and bottom-anchoring must be decided at the sheet's REAL print
      width: measured in the phone-width preview, a wide landscape sheet looks
      far taller than it is, so it was left unrotated and Android squeezed it
@@ -17501,21 +17501,25 @@ table.mb-grid input:focus{background:var(--surface)}
               sec.appendChild(sg);
             }
           }
-          var pg135 = sec.querySelector('.df98-pgno');
-          if (pg135) sec.appendChild(pg135);
+          /* ADDITION 137: شماره صفحه بالای برگ می‌ماند، زیر مهر نمی‌رود */
         } catch (e) {}
       });
       /* ADDITION 135: شماره‌گذاری دوباره پس از تقسیم برگ‌ها — هر برگ شماره خودش را پایین برگ دارد */
       (function renum135() {
         var secs135 = f.contentDocument.querySelectorAll('section.page');
         secs135.forEach(function (sec, i) {
+          var dg135 = function (x) { return String(x).replace(/\d/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[d]; }); };
+          if (sec.classList.contains('t5p')) { /* ADDITION 137: جدول ۵ شماره در سربرگ بالا-چپ */
+            var hl137 = sec.querySelector('.t5-hl div');
+            if (hl137) hl137.textContent = 'شماره صفحه: ' + dg135(i + 1) + ' از ' + dg135(secs135.length);
+            var old137 = sec.querySelector('.df98-pgno'); if (old137) old137.remove();
+            return;
+          }
           var pg = sec.querySelector('.df98-pgno');
           if (!pg) {
             pg = f.contentDocument.createElement('div'); pg.className = 'df98-pgno';
-            var fr = sec.classList.contains('t5p') ? sec.querySelector('.t5-frame') : null;
-            (fr || sec).appendChild(pg);
+            sec.insertBefore(pg, sec.firstChild);
           }
-          var dg135 = function (x) { return String(x).replace(/\d/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[d]; }); };
           pg.textContent = 'صفحهٔ ' + dg135(i + 1) + ' از ' + dg135(secs135.length);
         });
       })();
@@ -18925,7 +18929,8 @@ body,button,input,select,textarea{font-family:'Yekan Bakh','Vazirmatn',Tahoma,sa
     try {
       var doc = new DOMParser().parseFromString(html, 'text/html');
       doc.querySelectorAll('section.page').forEach(function (sec) {
-        var t = sec.children[0] ? sec.children[0].textContent.replace(/[«»]/g, '').trim() : '';
+        var fc137 = sec.children[0] && sec.children[0].classList && sec.children[0].classList.contains('df98-pgno') ? sec.children[1] : sec.children[0]; /* ADDITION 137: شماره صفحه عنوان بخش نیست */
+        var t = fc137 ? fc137.textContent.replace(/[«»]/g, '').trim() : '';
         if (!prefixes.some(function (p) { return t.indexOf(p) === 0; })) sec.remove();
       });
       return doc.body.innerHTML;
