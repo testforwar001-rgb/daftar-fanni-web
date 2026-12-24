@@ -1749,14 +1749,14 @@ function anT5PrintHTML(it,R,h,p){
   '.t5-hbox{position:relative;display:flex;flex-direction:column;padding:1mm 0 2mm;width:100%} /* ADDITION 140: سربرگ جدول ۵ — عنوان یک‌خطی، بدون کادر */'+
   '.t5-hc{order:1;font-size:16px;font-weight:bold;text-align:center;white-space:nowrap;line-height:1.8;padding:0 36mm}'+
   '.t5-hr{order:2;font-size:11px;line-height:2;text-align:center;margin-top:1mm;width:100%}.t5-hl{position:absolute;left:1mm;top:1mm;font-size:11px;line-height:2;white-space:nowrap}'+
-  '.t5-hl{text-align:left}'+
+  '.t5-hl{text-align:left}.t5-date{text-align:left} /* ADDITION 141: تاریخ گزارش جدول ۵ چپ‌چین */'+
   '.t5-sec{padding:2mm 1mm 1mm;font-size:11px;text-align:center}'+
   'table.t5{width:100%;border-collapse:collapse;table-layout:fixed}'+
   'table.t5 td{border:1px solid #666;padding:3.2px 4px;text-align:center;overflow:hidden;line-height:1.8}'+
   'table.t5 .band{background:#d9d9d9;font-weight:bold;text-align:right;line-height:1.9}.t5-code{float:left;white-space:nowrap}'+
   'table.t5 .hd td{background:#bfbfbf;font-weight:bold;font-size:10.5px;line-height:1.7}'+
   'table.t5 tr.gb td{background:#d9d9d9;font-weight:bold}'+
-  'table.t5 tr.sm td{background:#dde7ea;font-weight:bold}'+
+  'table.t5 tr.sm td{background:#dde7ea;font-weight:bold}table.t5 tr.sm td:first-child{text-align:right}'+
   'table.t5 .inf{text-align:right}table.t5 td:nth-child(2){white-space:nowrap}'+
   '.t5-flex{flex:1}'+
   'table.t5-sig td{height:24mm;vertical-align:bottom;padding-bottom:2.5mm}table.t5-sig,table.t5-sig td{border:0!important} /* ADDITION 134: کادر نوار مهر جدول ۵ رفت */'+
@@ -1778,7 +1778,7 @@ function anT5PrintHTML(it,R,h,p){
   /* ADDITION 88 — خروجی قطعه بدنه است، نه سند کامل: سبک باید داخل بدنه باشد تا تبدیل df-fix46 آن را نگه دارد. سند کامل سبک را در head از دست می‌داد و برگ بی‌قاب و بی‌حاشیه می‌آمد. */
   return '<div dir="rtl"><style>'+css+'</style>'+
   '<section class="page t5p"><div class="t5-frame">'+
-  '<div class="t5-hbox"><div class="t5-hr"><div>موضوع کار: '+esc(p.name||'')+'</div><div>نام دستگاه اجرایی: </div><div>تاریخ گزارش: '+esc(dateStr)+'</div></div>'+
+  '<div class="t5-hbox"><div class="t5-hr"><div>موضوع کار: '+esc(p.name||'')+'</div><div>نام دستگاه اجرایی: </div><div class="t5-date">تاریخ گزارش: '+esc(dateStr)+'</div></div>'+
   '<div class="t5-hc">جدول ۵ ـ تجزیه بهای اقلام کار</div>'+
   '<div class="t5-hl"><div>شماره صفحه: ۱</div></div></div>'+
   '<div class="t5-sec">بخش: '+esc(chap)+'</div>'+
@@ -15277,7 +15277,7 @@ input,select,textarea{max-width:100%}
     if (!sec) {
       /* اگر anT5PrintHTML در دسترس نبود — صفحهٔ حداقلی، تا گزارش خراب نشود. */
       var note62 = facRows.length ? '' : '<div style="text-align:center;padding:5mm 2mm;font-weight:bold">آنالیز ندارد</div>';
-      return '<section class="page t5p"><div class="t5-frame"><div class="t5-hbox"><div class="t5-hr"><div>موضوع کار: ' + E(p.name || '') + '</div><div>نام دستگاه اجرایی: </div><div>تاریخ گزارش: ' + E(todayFa()) + '</div></div><div class="t5-hc">جدول ۵ ـ تجزیه بهای اقلام کار</div><div class="t5-hl"><div>شماره صفحه: ' + Number(pageNo || 1).toLocaleString('fa-IR') + '</div></div></div><div class="t5-sec">بخش: </div><table class="t5"><tr><td colspan="9" class="band">شرح کار: ' + E(it.title || '') + '<span class="t5-code">شماره ردیف فهرست بها: ' + E(it.code || '') + '</span></td></tr><tr><td colspan="9" class="inf">واحد: ' + E(it.unit || '') + '</td></tr></table>' + note62 + '<div class="t5-flex"></div></div></section>';
+      return '<section class="page t5p"><div class="t5-frame"><div class="t5-hbox"><div class="t5-hr"><div>موضوع کار: ' + E(p.name || '') + '</div><div>نام دستگاه اجرایی: </div><div class="t5-date">تاریخ گزارش: ' + E(todayFa()) + '</div></div><div class="t5-hc">جدول ۵ ـ تجزیه بهای اقلام کار</div><div class="t5-hl"><div>شماره صفحه: ' + Number(pageNo || 1).toLocaleString('fa-IR') + '</div></div></div><div class="t5-sec">بخش: </div><table class="t5"><tr><td colspan="9" class="band">شرح کار: ' + E(it.title || '') + '<span class="t5-code">شماره ردیف فهرست بها: ' + E(it.code || '') + '</span></td></tr><tr><td colspan="9" class="inf">واحد: ' + E(it.unit || '') + '</td></tr></table>' + note62 + '<div class="t5-flex"></div></div></section>';
     }
     sec = sec.replace('شماره صفحه: ۱', 'شماره صفحه: ' + Number(pageNo || 1).toLocaleString('fa-IR'));
     if (!facRows.length) {
@@ -15299,7 +15299,7 @@ input,select,textarea{max-width:100%}
       body += '<tr class="sm"><td colspan="8">جمع ' + E(g) + '</td><td></td></tr>';
     });
     return '<section class="page t5p"><div class="t5-frame">' +
-      '<div class="t5-hbox"><div class="t5-hr"><div>موضوع کار: ' + E(p.name || projName()) + '</div><div>نام دستگاه اجرایی: </div><div>تاریخ گزارش: ' + E(todayFa()) + '</div></div>' +
+      '<div class="t5-hbox"><div class="t5-hr"><div>موضوع کار: ' + E(p.name || projName()) + '</div><div>نام دستگاه اجرایی: </div><div class="t5-date">تاریخ گزارش: ' + E(todayFa()) + '</div></div>' +
       '<div class="t5-hc">جدول ۵ ـ تجزیه بهای اقلام کار</div>' +
       '<div class="t5-hl"><div>شماره صفحه: ۱</div></div></div>' +
       '<div class="t5-sec">بخش: </div>' +
@@ -15315,7 +15315,7 @@ input,select,textarea{max-width:100%}
       (sigs.length ? '<table class="t5 t5-sig"><tr>' + sigCells + '</tr></table>' : '') +
       '</div></section>';
   }
-  var T5CSS = '<style>@page{size:A4 portrait;margin:0}section.page.t5p{width:210mm;height:297mm;padding:6mm;background:#fff;color:#000;font-family:Tahoma,sans-serif;font-size:11.5px;box-sizing:border-box;page-break-after:always}.t5-frame{height:100%;display:flex;flex-direction:column;padding:0 1mm;box-sizing:border-box;width:100%} /* ADDITION 134: کادر دور جدول ۵ برداشته شد */.t5-hbox{position:relative;display:flex;flex-direction:column;padding:1mm 0 2mm;width:100%} /* ADDITION 140: سربرگ جدول ۵ — عنوان یک‌خطی، بدون کادر */.t5-hc{order:1;font-size:16px;font-weight:bold;text-align:center;white-space:nowrap;line-height:1.8;padding:0 36mm}.t5-hr{order:2;font-size:11px;line-height:2;text-align:center;margin-top:1mm;width:100%}.t5-hl{position:absolute;left:1mm;top:1mm;font-size:11px;line-height:2;white-space:nowrap}.t5-hl{text-align:left}.t5-sec{padding:2mm 1mm 1mm;font-size:11px;text-align:center}table.t5{width:100%;border-collapse:collapse;table-layout:fixed}table.t5 td{border:1px solid #666;padding:3.2px 4px;text-align:center;overflow:hidden;line-height:1.8}table.t5 .band{background:#d9d9d9;font-weight:bold;text-align:right;line-height:1.9}.t5-code{float:left;white-space:nowrap}table.t5 .hd td{background:#bfbfbf;font-weight:bold;font-size:10.5px;line-height:1.7}table.t5 tr.gb td{background:#d9d9d9;font-weight:bold}table.t5 tr.sm td{background:#dde7ea;font-weight:bold}table.t5 .inf{text-align:right}table.t5 td:nth-child(2){white-space:nowrap}.t5-flex{flex:1}table.t5-sig td{height:24mm;vertical-align:bottom;padding-bottom:2.5mm}table.t5-sig,table.t5-sig td{border:0!important} /* ADDITION 134 */.sgn{font-size:10.5px;margin-top:1mm}@media print{section.page.t5p{margin:0!important;box-shadow:none!important}}</style>';
+  var T5CSS = '<style>@page{size:A4 portrait;margin:0}section.page.t5p{width:210mm;height:297mm;padding:6mm;background:#fff;color:#000;font-family:Tahoma,sans-serif;font-size:11.5px;box-sizing:border-box;page-break-after:always}.t5-frame{height:100%;display:flex;flex-direction:column;padding:0 1mm;box-sizing:border-box;width:100%} /* ADDITION 134: کادر دور جدول ۵ برداشته شد */.t5-hbox{position:relative;display:flex;flex-direction:column;padding:1mm 0 2mm;width:100%} /* ADDITION 140: سربرگ جدول ۵ — عنوان یک‌خطی، بدون کادر */.t5-hc{order:1;font-size:16px;font-weight:bold;text-align:center;white-space:nowrap;line-height:1.8;padding:0 36mm}.t5-hr{order:2;font-size:11px;line-height:2;text-align:center;margin-top:1mm;width:100%}.t5-hl{position:absolute;left:1mm;top:1mm;font-size:11px;line-height:2;white-space:nowrap}.t5-hl{text-align:left}.t5-date{text-align:left} /* ADDITION 141 */.t5-sec{padding:2mm 1mm 1mm;font-size:11px;text-align:center}table.t5{width:100%;border-collapse:collapse;table-layout:fixed}table.t5 td{border:1px solid #666;padding:3.2px 4px;text-align:center;overflow:hidden;line-height:1.8}table.t5 .band{background:#d9d9d9;font-weight:bold;text-align:right;line-height:1.9}.t5-code{float:left;white-space:nowrap}table.t5 .hd td{background:#bfbfbf;font-weight:bold;font-size:10.5px;line-height:1.7}table.t5 tr.gb td{background:#d9d9d9;font-weight:bold}table.t5 tr.sm td{background:#dde7ea;font-weight:bold}table.t5 tr.sm td:first-child{text-align:right}table.t5 .inf{text-align:right}table.t5 td:nth-child(2){white-space:nowrap}.t5-flex{flex:1}table.t5-sig td{height:24mm;vertical-align:bottom;padding-bottom:2.5mm}table.t5-sig,table.t5-sig td{border:0!important} /* ADDITION 134 */.sgn{font-size:10.5px;margin-top:1mm}@media print{section.page.t5p{margin:0!important;box-shadow:none!important}}</style>';
   W.show = function (n) {
     var d = D(); if (!d) return;
     var title = REPORTS[n - 1];
