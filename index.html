@@ -9260,7 +9260,7 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
       '<label>رشتهٔ پیمان <select onchange="SV12.aSetReshte(this.value)"><option value=""' + (!A.reshte ? ' selected' : '') + '>مشخص نشده</option>' + BORD.map(function (k) { return '<option value="' + k + '"' + (A.reshte === k ? ' selected' : '') + '>' + E(BN[k]) + '</option>'; }).join('') + '</select></label>' +
       '</div>' + (isLump(p) && A.mode !== 'reshte' ? '<div style="font-size:.85rem;color:#8a6d1a;background:#fdf6e0;border:1px solid #e8d48a;border-radius:8px;padding:.35rem .6rem;margin-top:.5rem">قرارداد سرجمع معمولاً با شاخص رشته‌ای محاسبه می‌شود.</div>' : '') + '</div>' +
       '<div class="mb-card" id="svIdxTable" style="margin-top:.7rem"><h4>جدول شاخص‌ها</h4>' +
-      (window.IDX_BANK ? '<div style="font-size:.85rem;background:#eef6ec;border:1px solid #b9d8b2;border-radius:8px;padding:.4rem .6rem;margin-bottom:.5rem">بانک شاخص‌های داخلی فعال است (فصلی ابنیه، تأسیسات مکانیکی و برقی برای ۱۴۰۴ و ۱۴۰۵، و شاخص رشته‌ای همهٔ رشته‌ها) — شاخص‌های نیمهٔ اول ۱۴۰۵ قطعی‌اند (بخشنامهٔ ۱۴۰۵/۵۱۱۶۳۵ مورخ ۱۴۰۵/۰۹/۳۰؛ ماهانهٔ فروردین تا خرداد + سه‌ماههٔ اول و دوم) و جای مقادیر موقت نشسته‌اند. مقادیر بانک خودکار استفاده می‌شوند و ورود دستی شما روی آن‌ها اولویت دارد.</div>' : '') +
+      (window.IDX_BANK ? '<div style="font-size:.85rem;background:#eef6ec;border:1px solid #b9d8b2;border-radius:8px;padding:.4rem .6rem;margin-bottom:.5rem">بانک شاخص‌های داخلی فعال است (فصلی ابنیه، تأسیسات مکانیکی و برقی برای ۱۴۰۴ و ۱۴۰۵، و شاخص رشته‌ای همه رشته‌ها) — شاخص‌های نیمه اول ۱۴۰۵ قطعی‌اند (بخشنامه ۱۴۰۵/۵۱۱۶۳۵ مورخ ۱۴۰۵/۰۹/۳۰؛ ماهانه فروردین تا خرداد + سه‌ماهه اول و دوم) و جای مقادیر موقت نشسته‌اند. مقادیر بانک خودکار استفاده می‌شوند و ورود دستی شما روی آن‌ها اولویت دارد.</div>' : '') +
       '<div class="mb-tools" style="margin-bottom:.5rem"><button class="btn" onclick="SV12.idxRef()">🔍 مرجع شاخص‌ها</button></div>' +
       '<div class="sv-tabs">' + BORD.map(function (k) { return '<button class="btn ' + (bank === k ? 'on' : '') + '" onclick="SV12.adjBank(\'' + k + '\')">' + E(BN[k]) + '</button>'; }).join('') + '</div>' +
       '<div class="sv-gridwrap"><table class="mb-grid" style="min-width:0"><thead><tr><th>فصل</th>' + quarters.map(function (q) { return '<th>' + E(q) + '</th>'; }).join('') + '</tr></thead><tbody>' + (idxRows || '<tr><td class="muted" style="padding:.6rem">فصلی نیست — فصل و دوره اضافه کنید.</td></tr>') + '</tbody></table></div>' +
@@ -12299,26 +12299,59 @@ function svMeasure111Legacy(form, units, meta) {
     { no: 'شاخص‌های قطعی نیمه اول ۱۳۹۹ — بند ۷', date: '۱۳۹۹', subject: 'ردیف‌های مترمکعب‌کیلومتر در فصل‌های غیرحمل', summary: 'برای کارکردهای از ۱۳۹۹/۰۱/۰۱ به بعد، ردیف‌های پایه با واحد «مترمکعب‌کیلومتر» که در فصل‌هایی غیر از فصل حمل آمده‌اند، با شاخص فصل حمل همان رشته تعدیل می‌شوند؛ مبلغ هر فصل به «بخش حمل» و «سایر» تفکیک می‌شود.', url: 'https://acco.ir/14976' },
     { no: '۵۱۵۲۴۰', date: '۱۴۰۴/۰۹/۲۹', subject: 'شاخص‌های قطعی نیمه اول ۱۴۰۴', summary: 'تجمیع احکام جاری: تجهیز = میانگین دو شاخص رشته‌ای (بند ۴)؛ ردیف‌های مترمکعب‌کیلومتر با شاخص فصل حمل (بند ۵)؛ ضریب ۱ به‌جای ۰٫۹۵ برای رشته‌های نگهداری و بهره‌برداری (بند ۶).', url: 'https://shaghool.ir/Files/577169_1147656-1404.pdf' },
     { no: '۶۶۶۳۱۲', date: '۱۴۰۴/۱۲/۱۹', subject: 'شاخص‌های موقت نیمه دوم ۱۴۰۴', summary: 'تا اعلام شاخص‌های قطعی، کارکرد با شاخص موقت تعدیل و به‌صورت علی‌الحساب پرداخت می‌شود؛ پس از ابلاغ قطعی، مابه‌التفاوت به حساب پیمانکار منظور می‌شود.', url: '' },
+    { no: '۱۴۰۵/۱۵۵۲۳۳', date: '۱۴۰۵/۰۴/۰۲', subject: 'شاخص‌های قطعی سه‌ماهه سوم و چهارم ۱۴۰۴', summary: 'جایگزین شاخص‌های موقت نیمهٔ دوم ۱۴۰۴ (۶۶۶۳۱۲) شد؛ تعدیل علی‌الحساب آن دو دوره با شاخص قطعی اصلاح و مابه‌التفاوت به حساب پیمانکار منظور می‌شود.', url: '' },
     { no: '۱۴۰۵/۱۴۴۳۷۳', date: '۱۴۰۵/۰۳/۲۹', subject: 'روش محاسبه شاخص موقت سه‌ماهه اول ۱۴۰۵', summary: 'شاخص موقت بر مبنای شاخص قیمت مصرف‌کننده (مرکز آمار) × آخرین شاخص قطعی متناظر؛ برای هر دوره، بزرگ‌ترِ شاخص حاصل از این دستورالعمل و دستورالعمل ۱۴۰۳/۷۴۴۳۱۷ ملاک است.', url: 'https://visionsakht.com/صورت-وضعیت-تعدیل/محاسبه-شاخص-موقت-تعدیل-سه-ماهه-اول-1405/' },
     { no: '۱۴۰۵/۴۰۶۲۱۹', date: '۱۴۰۵/۰۸/۰۹', subject: 'شاخص‌های موقت سه‌ماهه دوم ۱۴۰۵', summary: 'ابلاغ شاخص‌های موقت سه‌ماهه دوم ۱۴۰۵؛ تعدیل علی‌الحساب تا اعلام شاخص‌های قطعی همان دوره.', url: 'https://newsmedia.tasnimmedia.com/Tasnim/Uploaded/Document/1405/08/12/140508120756543223880875.pdf' },
+    { no: '۱۴۰۵/۵۱۱۶۳۵', date: '۱۴۰۵/۰۹/۳۰', subject: 'شاخص‌های قطعی نیمه اول ۱۴۰۵', summary: 'شاخص ماهانهٔ فروردین تا خرداد ۱۴۰۵ + شاخص سه‌ماههٔ دوم؛ جایگزین شاخص‌های موقت (۱۴۰۵/۴۰۶۲۱۹) شد و مقادیرش در بانک شاخص برنامه بارگذاری شده است. شاخص سه‌ماهه سوم ۱۴۰۵ هنوز ابلاغ نشده؛ تا ابلاغ، آخرین شاخص موجود مبنای تعدیل است.', url: '' },
     { no: 'ماده ۳۵ شرایط عمومی پیمان', date: '', subject: 'تضمین حسن انجام کار و کسورات تعدیل', summary: 'از مبلغ هر پرداخت به پیمانکار — از جمله تعدیل — معادل ۱۰٪ به‌عنوان تضمین حسن انجام کار کسر می‌شود. استهلاک پیش‌پرداخت از صورت‌وضعیت تعدیل کسر نمی‌شود (آیین‌نامه تضمین معاملات دولتی).', url: 'https://edalatsara.com/rules/شرایط-عمومی-پیمان/فصل-چهارم:-تضمین،-پرداخت،-تحویل-کار' }
   ];
-  function bakhshList() { if (!Array.isArray(db.bakhsh)) { db.bakhsh = BAKHSH_SEED.map(function (x) { return { no: x.no, date: x.date, subject: x.subject, summary: x.summary, url: x.url }; }); SV() } return db.bakhsh; }
+  /* SV123 (مریم ۱۴۰۵/۱۰/۰۳: «قسمت بانک بخشنامه‌ها رو بروز کن» + «ببین بخشنامه جدیدی نیامده»):
+     بررسی ۱۴۰۵/۱۰/۰۳ — بخشنامه شاخص تازه‌ای نیامده؛ آخرین همان قطعی نیمه اول ۱۴۰۵ (۱۴۰۵/۵۱۱۶۳۵
+     مورخ ۱۴۰۵/۰۹/۳۰) است و سه‌ماهه سوم ۱۴۰۵ هنوز ابلاغ نشده. مدخل‌های تازهٔ بذر (قطعی نیمه دوم
+     ۱۴۰۴ و قطعی نیمه اول ۱۴۰۵) با ادغام به داده موجود کاربر هم می‌رسند؛ ویرایش‌های کاربر دست
+     نمی‌خورند و مدخل حذف‌شده کاربر برنمی‌گردد (نشانه bakhshSeed123). وضعیت هر مدخل از روی
+     شماره‌اش خوانده می‌شود، نه از داده ذخیره‌شده. */
+  var BAKHSH_STATUS = {
+    '۱۴۰۵/۵۱۱۶۳۵': { t: 'آخرین بخشنامهٔ شاخص', c: '#1d6b35', bg: '#e4f3e7' },
+    '۱۴۰۵/۱۵۵۲۳۳': { t: 'قطعی', c: '#1d6b35', bg: '#e4f3e7' },
+    '۱۴۰۵/۴۰۶۲۱۹': { t: 'جایگزین‌شده با قطعی ۱۴۰۵/۵۱۱۶۳۵', c: '#8a5a00', bg: '#fdf0d5' },
+    '۱۴۰۵/۱۴۴۳۷۳': { t: 'موقت — جایگزین‌شده با قطعی نیمه اول ۱۴۰۵', c: '#8a5a00', bg: '#fdf0d5' },
+    '۶۶۶۳۱۲': { t: 'جایگزین‌شده با قطعی ۱۴۰۵/۱۵۵۲۳۳', c: '#8a5a00', bg: '#fdf0d5' }
+  };
+  function bakhshList() {
+    if (!Array.isArray(db.bakhsh)) { db.bakhsh = BAKHSH_SEED.map(function (x) { return { no: x.no, date: x.date, subject: x.subject, summary: x.summary, url: x.url }; }); db.bakhshSeed123 = 1; SV(); return db.bakhsh; }
+    if (!db.bakhshSeed123) {
+      var have = {}; db.bakhsh.forEach(function (x) { have[x.no] = 1; });
+      BAKHSH_SEED.forEach(function (x, si) {
+        if (have[x.no]) return;
+        var at = db.bakhsh.length;
+        for (var j = si - 1; j >= 0; j--) { var k = db.bakhsh.findIndex(function (y) { return y.no === BAKHSH_SEED[j].no; }); if (k >= 0) { at = k + 1; break; } }
+        db.bakhsh.splice(at, 0, { no: x.no, date: x.date, subject: x.subject, summary: x.summary, url: x.url });
+      });
+      db.bakhshSeed123 = 1; SV();
+    }
+    return db.bakhsh;
+  }
   function bakhshPage() {
     var list = bakhshList(), q = S.bakhshQ || '';
     var rows = list.map(function (x, i) { return { x: x, i: i }; }).filter(function (o) { return !q || (o.x.no + ' ' + o.x.subject + ' ' + o.x.summary + ' ' + o.x.date).indexOf(q) >= 0; }).map(function (o) {
       var x = o.x;
-      return '<tr><td>' + E(x.no || '') + '</td><td>' + E(x.date || '') + '</td><td><b>' + E(x.subject || '') + '</b><div class="muted" style="font-size:.8rem;line-height:1.6">' + E(x.summary || '') + '</div></td>' +
+      var st = BAKHSH_STATUS[x.no];
+      var chip = st ? ' <span style="display:inline-block;font-size:.72rem;font-weight:700;color:' + st.c + ';background:' + st.bg + ';border-radius:99px;padding:.05rem .5rem;vertical-align:middle">' + st.t + '</span>' : '';
+      var dim = st && st.c === '#8a5a00' ? ' style="opacity:.72"' : '';
+      return '<tr' + dim + '><td style="white-space:nowrap">' + E(x.no || '') + '</td><td style="white-space:nowrap">' + E(x.date || '') + '</td><td style="word-break:break-word"><b>' + E(x.subject || '') + '</b>' + chip + '<div class="muted" style="font-size:.8rem;line-height:1.6">' + E(x.summary || '') + '</div></td>' +
         '<td style="white-space:nowrap">' + (x.url ? '<a href="' + E(x.url) + '" target="_blank" rel="noopener">منبع ↗</a>' : '<span class="muted">—</span>') + '</td>' +
-        '<td style="white-space:nowrap"><button class="btn" onclick="SV12.bakhshEdit(' + o.i + ')">ویرایش</button> <button class="btn danger" onclick="SV12.bakhshDel(' + o.i + ')">حذف</button></td></tr>';
+        '<td style="white-space:nowrap"><button class="btn" style="padding:.15rem .55rem;min-height:0" onclick="SV12.bakhshEdit(' + o.i + ')">ویرایش</button> <button class="btn danger" style="padding:.15rem .55rem;min-height:0" onclick="SV12.bakhshDel(' + o.i + ')">حذف</button></td></tr>';
     }).join('');
     body(head('بانک بخشنامه‌ها', 'مرجع بخشنامه‌های تعدیل و قواعد حاکم بر محاسبات') +
-      '<div class="mb-wrap"><div class="mb-card"><div class="mb-frow">' +
+      '<div class="mb-wrap"><div class="mb-card">' +
+      '<div style="font-size:.85rem;background:#eef6ec;border:1px solid #b9d8b2;border-radius:8px;padding:.4rem .6rem;margin-bottom:.5rem;line-height:1.7">آخرین بخشنامهٔ شاخص: <b>قطعی نیمه اول ۱۴۰۵ — ۱۴۰۵/۵۱۱۶۳۵ مورخ ۱۴۰۵/۰۹/۳۰</b> (ماهانه فروردین تا خرداد + سه‌ماهه دوم؛ در بانک شاخص برنامه بارگذاری شده). شاخص سه‌ماهه سوم ۱۴۰۵ تا ۱۴۰۵/۱۰/۰۳ ابلاغ نشده؛ تا ابلاغ، آخرین شاخص موجود مبنای تعدیل است.</div>' +
+      '<div class="mb-frow">' +
       '<label style="flex:1;min-width:200px">جستجو <input type="text" id="bakhshQ" value="' + E(q) + '" placeholder="شماره، موضوع یا متن خلاصه…" oninput="SV12.bakhshQ(this.value)"></label>' +
       '<div style="align-self:end"><button class="btn primary" onclick="SV12.bakhshEdit(-1)">＋ بخشنامه جدید</button></div></div>' +
       '<div class="sv-gridwrap"><table class="mb-grid" style="min-width:0"><thead><tr><th>شماره</th><th>تاریخ</th><th>موضوع و خلاصهٔ قاعده</th><th>منبع</th><th></th></tr></thead><tbody>' +
       (rows || '<tr><td colspan="5" class="muted" style="text-align:center;padding:.7rem">موردی یافت نشد.</td></tr>') + '</tbody></table></div>' +
-      '<p class="muted" style="font-size:.8rem">مدخل‌های اولیه از پژوهش بخشنامه‌های تعدیل (دستورالعمل ۱۰۱/۱۷۳۰۷۳ و اصلاحیه‌ها) کاشته شده‌اند؛ ویرایش‌های شما در دادهٔ همگام ذخیره می‌شود و با به‌روزرسانی برنامه بازنویسی نمی‌شود.</p>' +
+      '<p class="muted" style="font-size:.8rem">مدخل‌های اولیه از پژوهش بخشنامه‌های تعدیل کاشته شده‌اند و بخشنامه‌های شاخص تازه با به‌روزرسانی برنامه به همین فهرست اضافه می‌شوند؛ ویرایش‌های شما در داده همگام ذخیره می‌شود و بازنویسی نمی‌شود.</p>' +
       refNavHTML('bakhsh') +
       '</div></div>');
     var inp = document.getElementById('bakhshQ'); if (inp && q) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
