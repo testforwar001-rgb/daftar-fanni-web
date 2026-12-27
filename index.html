@@ -7209,6 +7209,9 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     for (var i = 1; i <= T; i++) { var dt = new Date(ua + i * 864e5), j = g2jD(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate()), k = mk128(j[0], j[1]); var e = map.find(function (x) { return x.k === k; }); if (!e) { e = { k: k, y: j[0], m: j[1], days: 0 }; map.push(e); } e.days++; }
     return { T: T, months: map }; }
   function idxMonthVal128(A, bank, ch, y, m, tbT) { var tb = tbT || idxMerged(A, bank, ch); var v = tb[mk128(y, m)]; return v > 0 ? v : null; }
+  /* ADDITION 143 (SV127): برچسب ردیف جمع دوره — ماه‌های بدون شاخص ماهانهٔ یک سه‌ماهه یک ردیف می‌شوند */
+  function adjGrpLabel143(w) { if (!w || !w.grp143 || !w.months143 || w.months143.length < 2) return null;
+    return 'جمع دوره ' + AMON128[w.months143[0].m - 1] + ' تا ' + AMON128[w.months143[w.months143.length - 1].m - 1] + ' ' + fmtY(w.months143[0].y) + ' — ' + fmtQ(w.days143) + ' روز'; }
   function basisLabel128(w) { if (!w || !w.use) return ''; return w.use.m ? ('شاخص ماهانهٔ ' + AMON128[w.use.m - 1] + ' ' + w.use.y) : ('شاخص سه‌ماههٔ ' + AQ[w.use.q - 1] + ' ' + w.use.y); }
   function baseLabel128(w) { if (!w || !w.baseUse) return ''; return w.baseUse.m ? ('مبنای ماهانهٔ ' + AMON128[w.baseUse.m - 1] + ' ' + w.baseUse.y) : ('مبنای سه‌ماههٔ ' + AQ[w.baseUse.q - 1] + ' ' + w.baseUse.y); }
   function getAdj(p) { var a = p.adj;
@@ -7395,6 +7398,29 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
         if (dg && dg !== g) { var dw = dg.rows[i]; if (dw && dw.A != null && dw.B != null && (w.basis !== 'monthly' && dw.basis !== 'monthly' || dw.useKey128 === w.useKey128)) { w.A = dw.A; w.B = dw.B; w.use = dw.use; w.prov = dw.prov; w.via = dg.ch; w.src = dw.src || w.src; w.basis = dw.basis; w.basisLabel = dw.basisLabel; w.useKey128 = dw.useKey128; /* ADDITION 128 */
           if (typeof A.b === 'number') { w.kk = Number(((w.A / w.B - 1) * A.b).toFixed(A.kdec == null ? 3 : A.kdec)); w.adj = g.diff === 0 ? 0 : (w.amt == null ? null : Math.round(w.amt * w.kk)); } } } }); });
     }
+    /* ADDITION 143 (SV127 — مریم ۱۴۰۵/۱۰/۰۶: «وقتی شاخص سه‌ماهه است باید جمع دوره باشه، نه ماهیانه بدی دوباره» + «تیر تا شهریور یکی است» + «اونی که شاخص موقت می‌خوره هم جداست»):
+       ماه‌های بدون شاخص ماهانه که با شاخص سه‌ماهه حساب شده‌اند، در هر سه‌ماهه یک ردیف «جمع دوره» می‌شوند (تیر تا شهریور یکی، مهر تا آبان یکی)؛
+       بخش موقت از قطعی جدا می‌ماند و با آن جمع نمی‌شود. مبلغ ردیف جمع، جمع همان ردیف‌های ماهانه است — هیچ مبلغی عوض نمی‌شود. */
+    R.groups.forEach(function (g) {
+      var out143 = [];
+      g.rows.forEach(function (w) {
+        var prev143 = out143[out143.length - 1];
+        var can143 = !!(w.monthNoIdx128 && w.basis === 'quarterly' && !w.link && w.m && w.q);
+        if (can143 && prev143 && prev143.grp143 && prev143.q.y === w.q.y && prev143.q.q === w.q.q && prev143.useKey128 === w.useKey128 && !!prev143.prov === !!w.prov && prev143.A === w.A && prev143.B === w.B && prev143.kk === w.kk) {
+          prev143.amt = (prev143.amt || 0) + (w.amt || 0);
+          prev143.adj = (prev143.adj == null || w.adj == null) ? null : prev143.adj + w.adj;
+          prev143.days143 += w.m.days;
+          prev143.months143.push({ y: w.m.y, m: w.m.m, days: w.m.days });
+          var _t143 = String(prev143.ratio || '').split(':')[1];
+          prev143.ratio = _t143 ? (prev143.days143 + ':' + _t143) : prev143.ratio;
+          prev143.workPeriods = prev143.months143.slice();
+        } else {
+          if (can143) { w.grp143 = true; w.days143 = w.m.days; w.months143 = [{ y: w.m.y, m: w.m.m, days: w.m.days }]; }
+          out143.push(w);
+        }
+      });
+      g.rows = out143;
+    });
     R.total = 0; R.byBank = {}; R.miss = 0; R.prov = 0;
     R.groups.forEach(function (g) { g.sumAdj = g.rows.reduce(function (s, w) { return s + (w.adj || 0); }, 0); g.bad = g.rows.some(function (w) { return w.amt && w.adj == null; }); if (g.bad) R.miss++; R.total += g.sumAdj; R.byBank[g.bank] = (R.byBank[g.bank] || 0) + g.sumAdj; g.rows.forEach(function (w) { if (w.prov && g.diff !== 0) R.prov++; }); });
     /* ADDITION 139 (SV125 — مریم ۱۴۰۵/۱۰/۰۳: «داخل تعدیل هم جا برای ویرایش گذاشتی مثل صورت وضعیت» + «در داخل نسخه‌ها بشه جابجا شد»): اصلاحیهٔ دستی مبلغ تعدیل هر فصل برای هر نسخه (it.adjCorr[ver][key])؛ خالی = محاسبهٔ خودکار و مبلغ پیش‌فرض عوض نمی‌شود. زنجیرهٔ چاپ هر طرف اصلاحیهٔ خودش را می‌گیرد. */
@@ -9321,9 +9347,9 @@ dialog.sv-d::backdrop{background:rgba(30,25,15,.45)}
     var rows = r.groups.map(function (g) {
       var head = '<tr class="adj-grp"><td colspan="8"><b>' + ((typeof fc113 === 'function' && g.ch !== '*') ? fc113(g.ch) : '') + E(BN[g.bank] || g.bank) + (g.ch === '*' ? ' — شاخص رشته‌ای' : ' — فصل ' + E(g.ch)) + '</b>' + (g.tier80 ? ' — پلهٔ ' + fmtQ(g.tier80.tier) + ' (' + fmtQ(g.tier80.from) + '٪ تا ' + fmtQ(g.tier80.to) + '٪) · قیمت واحد ' + fmtM(g.tier80.rate) + ' · مبنا: سه‌ماههٔ ' + E(AQ[((g.tier80.baseQ != null ? g.tier80.baseQ : A.baseQ) || 1) - 1]) + ' سال ' + fmtQ(g.tier80.baseY != null ? g.tier80.baseY : A.baseY) : '') + (g.manual ? ' (مبلغ تجمعی دستی)' : '') + (g.bad ? ' <span style="color:#c8463c">⚠ شاخص ناقص</span>' : '') + ' — فعلی: ' + fmtM(g.cur) + ' | قبلی: ' + fmtM(g.prev) + ' | مابه‌التفاوت: ' + fmtM(g.diff) + ' | جمع تعدیل فصل: <b>' + fmtM(g.sumAdj) + '</b></td></tr>';
       var qrows = g.rows.map(function (w) {
-        var qLabel = w.m ? (AMON128[w.m.m - 1] + ' ' + w.m.y + ' — ' + fmtQ(w.m.days) + ' روز') : (w.q ? (w.q.y + ' — ' + AQ[w.q.q - 1]) : '—'); /* ADDITION 128 */
+        var qLabel = adjGrpLabel143(w) || (w.m ? (AMON128[w.m.m - 1] + ' ' + w.m.y + ' — ' + fmtQ(w.m.days) + ' روز') : (w.q ? (w.q.y + ' — ' + AQ[w.q.q - 1]) : '—')); /* ADDITION 128/143 */
         if (!w.m && w.q && w.workPeriods && w.workPeriods.some(function (x) { return x.y !== w.q.y || x.q !== w.q.q; })) qLabel += ' (کارکرد ' + w.workPeriods.map(function (x) { return x.y + ' — ' + AQ[x.q - 1]; }).join(' + ') + ')';
-        return '<tr><td>' + E(qLabel) + '</td><td>' + (w.use ? E(w.basisLabel || (w.use.y + '-' + w.use.q)) + (w.monthNoIdx128 ? ' (ماه ' + E(AMON128[w.monthNoIdx128.m - 1]) + ' شاخص ماهانه ندارد)' : '') + (w.prov ? ' (موقت)' : '') + (w.src === 'reshte' && !w.via ? ' (شاخص رشته)' : '') /* ADDITION 132: یادداشت فصل ارشد از نمایش رفت */ : '—') + '</td><td>' + E(w.ratio || '') + '</td><td class="res">' + (w.amt == null ? '—' : fmtM(w.amt)) + '</td><td class="res">' + (w.B == null ? '—' : fmtQ(w.B)) + '</td><td class="res">' + (w.A == null ? '—' : fmtQ(w.A)) + '</td><td class="res">' + kTxt(w.kk, A) + '</td><td class="res">' + (w.adj == null ? '—' : fmtM(w.adj)) + '</td></tr>';
+        return '<tr><td>' + E(qLabel) + '</td><td>' + (w.use ? E(w.basisLabel || (w.use.y + '-' + w.use.q)) + (w.monthNoIdx128 && !adjGrpLabel143(w) ? ' (ماه ' + E(AMON128[w.monthNoIdx128.m - 1]) + ' شاخص ماهانه ندارد)' : '') /* ADDITION 143 */ + (w.prov ? ' (موقت)' : '') + (w.src === 'reshte' && !w.via ? ' (شاخص رشته)' : '') /* ADDITION 132: یادداشت فصل ارشد از نمایش رفت */ : '—') + '</td><td>' + E(w.ratio || '') + '</td><td class="res">' + (w.amt == null ? '—' : fmtM(w.amt)) + '</td><td class="res">' + (w.B == null ? '—' : fmtQ(w.B)) + '</td><td class="res">' + (w.A == null ? '—' : fmtQ(w.A)) + '</td><td class="res">' + kTxt(w.kk, A) + '</td><td class="res">' + (w.adj == null ? '—' : fmtM(w.adj)) + '</td></tr>';
       }).join('');
       return head + qrows;
     }).join('');
@@ -11619,7 +11645,20 @@ function svMeasure111Legacy(form, units, meta) {
     var prevDate = prev && prev.date ? prev.date : '';
     /* ADDITION 130 (SV117): دوره‌های خلاصه با همان تفکیک محاسبه می‌آیند — ماهانه/ترکیبی ماه‌به‌ماه با روز و نسبت، سه‌ماهه مثل قبل */
     var periods = r.sp && r.sp.quarters ? r.sp.quarters : [];
-    var periodRows = (r.basis && r.basis !== 'quarterly' && r.spM && r.spM.months) ? r.spM.months.map(function (mm) {
+    /* ADDITION 143 (SV127): مدت کارکرد خلاصه هم با همان جمع دوره می‌آید — خرداد جدا، تیر تا شهریور یکی، مهر تا آبان یکی */
+    var _seg143 = null;
+    if (r.basis && r.basis !== 'quarterly' && r.spM && r.spM.months && r.groups && r.groups.length) {
+      var _g143 = r.groups.reduce(function (a, g) { return (!a || g.rows.length > a.rows.length) ? g : a; }, null);
+      var _rows143 = (_g143.rows || []).filter(function (w) { return !w.link; });
+      var _days143 = _rows143.reduce(function (s2, w) { return s2 + (w.grp143 ? w.days143 : (w.m ? w.m.days : 0)); }, 0);
+      if (_rows143.length && _rows143.every(function (w) { return w.m; }) && _days143 === r.spM.T) _seg143 = _rows143;
+    }
+    var periodRows = _seg143 ? _seg143.map(function (w) {
+      var _lab143 = adjGrpLabel143(w);
+      var _name143 = _lab143 ? _lab143.replace(/ — .*$/, '').replace(/ [۰-۹]+$/, '') : AMON128[w.m.m - 1]; /* ADDITION 143: سال در ستون خودش است */
+      var _d143 = w.grp143 ? w.days143 : w.m.days;
+      return '<tr><td>' + E(_name143) + '</td><td>' + Ls(fmtY(w.m.y)) + '</td><td class="adjs-duration">' + Ls(fmtQ(_d143)) + '</td><td class="adjs-duration">' + Ls(fmtQ(_d143) + ':' + fmtQ(r.spM.T)) + '</td></tr>';
+    }).join('') : (r.basis && r.basis !== 'quarterly' && r.spM && r.spM.months) ? r.spM.months.map(function (mm) {
       return '<tr><td>' + E(AMON128[mm.m - 1]) + '</td><td>' + Ls(fmtY(mm.y)) + '</td><td class="adjs-duration">' + Ls(fmtQ(mm.days)) + '</td><td class="adjs-duration">' + Ls(fmtQ(mm.days) + ':' + fmtQ(r.spM.T)) + '</td></tr>';
     }).join('') : periods.map(function (q) {
       return '<tr><td>' + E(AQ[q.q - 1] || '') + '</td><td>' + Ls(fmtY(q.y)) + '</td><td class="adjs-duration">' + Ls(fmtQ(q.days)) + '</td><td class="adjs-duration">' + Ls(fmtQ(q.days) + ':' + fmtQ(r.sp.T)) + '</td></tr>';
@@ -11716,12 +11755,12 @@ function svMeasure111Legacy(form, units, meta) {
           /* ADDITION 132 (SV119 — مریم: «فصل‌های ارشد رو کلا از فرم پاک کن»): ستون فصل ارشد از جدول ۳ حذف شد؛ منطق داخلی جایگزینی شاخص فصل ارشد سر جایش است و فقط نمایشش رفت. */
           var chG138 = function (fld) { return vers138 ? adjChainOf138(vers138, function (rv) { var gg = adjGrp138(rv, g.key); return gg ? gg[fld] : 0; }) : L39(fmtM(g[fld])); }; /* ADDITION 138 */
           var chW138 = function (fld) { if (w[fld] == null) return '—'; if (!vers138) return L39(fmtM(w[fld])); var bad138 = ['p', 'c', 'k'].some(function (v) { var gg = adjGrp138(vers138[v], g.key); return !gg || !gg.rows[wi] || gg.rows[wi][fld] == null; }); return bad138 ? L39(fmtM(w[fld])) : adjChainOf138(vers138, function (rv) { return adjGrp138(rv, g.key).rows[wi][fld]; }); };
-          rows += '<tr' + rowCls(wi) + '><td>' + (w.q ? L39(fmtY(w.q.y)) : '—') + '</td><td>' + (w.m ? E(AMON128[w.m.m - 1]) + '<small class="adj-note">' + L39(fmtQ(w.m.days)) + ' روز</small>' : (w.q ? E(AQ[w.q.q - 1]) : '—')) /* ADDITION 131 */ + '</td><td>' + (g.ch === '*' ? '—' : L39(E(g.ch))) + '</td>' + /* ADDITION 128 */
+          rows += '<tr' + rowCls(wi) + '><td>' + (w.q ? L39(fmtY(w.q.y)) : '—') + '</td><td>' + (adjGrpLabel143(w) ? E('جمع دوره ' + AMON128[w.months143[0].m - 1] + ' تا ' + AMON128[w.months143[w.months143.length - 1].m - 1]) + '<small class="adj-note">' + L39(fmtQ(w.days143)) + ' روز</small>' : (w.m ? E(AMON128[w.m.m - 1]) + '<small class="adj-note">' + L39(fmtQ(w.m.days)) + ' روز</small>' : (w.q ? E(AQ[w.q.q - 1]) : '—'))) /* ADDITION 131/143 */ + '</td><td>' + (g.ch === '*' ? '—' : L39(E(g.ch))) + '</td>' + /* ADDITION 128 */
             '<td>' + chG138('cur') + '</td><td>' + chG138('prev') + '</td><td>' + chG138('diff') + '</td>' +
             '<td style="white-space:nowrap">' + L39(E(String(w.ratio || '').replace(':', '/'))) + '</td>' + /* ADDITION 132: نسبت مدت تک‌خطی */
             '<td>' + chW138('amt') + '</td>' +
             '<td>' + (w.B == null ? '—' : L39(fmtQ(w.B))) + '</td>' +
-            '<td>' + (w.A == null ? '—' : L39(fmtQ(w.A)) + (w.prov ? '<small class="adj-note">(موقت)</small>' : '') + (w.basis === 'monthly' ? '<small class="adj-note">(ماهانه)</small>' : (w.monthNoIdx128 ? '<small class="adj-note">(سه‌ماهه؛ شاخص ماهانه ندارد)</small>' : '')) /* ADDITION 131 */) + '</td>' + /* ADDITION 128 */
+            '<td>' + (w.A == null ? '—' : L39(fmtQ(w.A)) + (w.prov ? '<small class="adj-note">(موقت)</small>' : '') + (w.basis === 'monthly' ? '<small class="adj-note">(ماهانه)</small>' : (w.monthNoIdx128 && !adjGrpLabel143(w) ? '<small class="adj-note">(سه‌ماهه؛ شاخص ماهانه ندارد)</small>' : '')) /* ADDITION 131/143 */) + '</td>' + /* ADDITION 128 */
             '<td>' + (w.kk == null ? '—' : L39((Number(w.kk) || 0).toLocaleString('fa-IR', { maximumFractionDigits: 4 }))) + '</td>' +
             '<td>' + chW138('adj') + '</td></tr>'; /* ADDITION 138 */
         });
@@ -11927,7 +11966,7 @@ function svMeasure111Legacy(form, units, meta) {
         g.rows.forEach(function (w) {
           /* ADDITION 81 (SV71): حمزه از سطر دوره در گزارش تعدیل حذف شد */
           /* ADDITION 130: ردیف ماهانه با نام ماه و روز و نسبت مدت می‌آید تا دو ردیف یک سه‌ماهه از هم شناخته شوند */
-          rows += '<tr><td>' + (w.m ? E(AMON128[w.m.m - 1]) + ' ' + fmtY(w.m.y) + ' — ' + fmtQ(w.m.days) + ' روز' + '<small class="adj-note">نسبت ' + E(String(w.ratio || '').replace(':', '/')) + (w.monthNoIdx128 ? ' — سه‌ماهه؛ شاخص ماهانه ندارد' : (w.basis === 'monthly' ? ' — ماهانه' : '')) + '</small>' : (w.q ? fmtY(w.q.y) + ' — سه‌ماهه ' + E(AQ[w.q.q - 1]) : '—')) + (w.link ? '<small class="adj-note">(مصالح از پایکار ص‌و ' + E(w.link) + ' — ثابت)</small>' : '') + '</td>' + /* ADDITION 131 */
+          rows += '<tr><td>' + (adjGrpLabel143(w) ? E(adjGrpLabel143(w)) + '<small class="adj-note">نسبت ' + E(String(w.ratio || '').replace(':', '/')) + ' — سه‌ماهه</small>' : (w.m ? E(AMON128[w.m.m - 1]) + ' ' + fmtY(w.m.y) + ' — ' + fmtQ(w.m.days) + ' روز' + '<small class="adj-note">نسبت ' + E(String(w.ratio || '').replace(':', '/')) + (w.monthNoIdx128 ? ' — سه‌ماهه؛ شاخص ماهانه ندارد' : (w.basis === 'monthly' ? ' — ماهانه' : '')) + '</small>' : (w.q ? fmtY(w.q.y) + ' — سه‌ماهه ' + E(AQ[w.q.q - 1]) : '—'))) /* ADDITION 143 */ + (w.link ? '<small class="adj-note">(مصالح از پایکار ص‌و ' + E(w.link) + ' — ثابت)</small>' : '') + '</td>' + /* ADDITION 131 */
             '<td>' + (w.amt == null ? '—' : fmtM(w.amt)) + '</td>' +
             '<td>' + (w.B == null ? '—' : fmtQ(w.B)) + '</td>' +
             '<td>' + (w.A == null ? '—' : fmtQ(w.A) + (w.prov ? '<small class="adj-note">(موقت)</small>' : '')) + '</td>' + /* ADDITION 131 */
@@ -11974,11 +12013,11 @@ function svMeasure111Legacy(form, units, meta) {
       /* ADDITION 130: تجمیع روی همان بخش‌های محاسبه — ماهانه ماه‌به‌ماه، سه‌ماهه مثل قبل؛ جمع‌ها به جمع کل تعدیل می‌رسند */
       var byQ = {}, ord = [];
       r.groups.forEach(function (g) { g.rows.forEach(function (w) { if (!w.q && !w.m) return;
-        var k = w.m ? ('m' + w.m.y + '-' + w.m.m) : ('q' + w.q.y + '-' + w.q.q);
-        if (!byQ[k]) { byQ[k] = { y: w.m ? w.m.y : w.q.y, m: w.m ? w.m.m : null, q: w.q ? w.q.q : null, amt: 0, adj: 0 }; ord.push(k); } byQ[k].amt += w.amt || 0; byQ[k].adj += w.adj || 0; }); });
+        var k = (w.basis === 'monthly' && w.m) ? ('m' + w.m.y + '-' + w.m.m) : ('q' + w.q.y + '-' + w.q.q); /* ADDITION 143: جمع دوره سه‌ماهه */
+        if (!byQ[k]) { byQ[k] = { y: (w.basis === 'monthly' && w.m) ? w.m.y : w.q.y, m: (w.basis === 'monthly' && w.m) ? w.m.m : null, q: w.q ? w.q.q : null, amt: 0, adj: 0 }; ord.push(k); } byQ[k].amt += w.amt || 0; byQ[k].adj += w.adj || 0; }); });
       ord.sort(function (a, b2) { var va = byQ[a], vb = byQ[b2]; return (va.y * 12 + (va.m || (va.q * 3))) - (vb.y * 12 + (vb.m || (vb.q * 3))); });
       var tA = 0, tJ = 0;
-      var byQ138 = function (rv) { var m = {}; rv.groups.forEach(function (g) { g.rows.forEach(function (w) { if (!w.q && !w.m) return; var k = w.m ? ('m' + w.m.y + '-' + w.m.m) : ('q' + w.q.y + '-' + w.q.q); if (!m[k]) m[k] = { amt: 0, adj: 0 }; m[k].amt += w.amt || 0; m[k].adj += w.adj || 0; }); }); return m; }; /* ADDITION 138 */
+      var byQ138 = function (rv) { var m = {}; rv.groups.forEach(function (g) { g.rows.forEach(function (w) { if (!w.q && !w.m) return; var k = (w.basis === 'monthly' && w.m) ? ('m' + w.m.y + '-' + w.m.m) : ('q' + w.q.y + '-' + w.q.q); if (!m[k]) m[k] = { amt: 0, adj: 0 }; m[k].amt += w.amt || 0; m[k].adj += w.adj || 0; }); }); return m; }; /* ADDITION 138/143 */
       var maps138 = vers138f ? { p: byQ138(vers138f.p), c: byQ138(vers138f.c), k: byQ138(vers138f.k) } : null;
       var rows4 = ord.map(function (k) { var v = byQ[k]; tA += v.amt; tJ += v.adj;
         var amtC = maps138 ? adjChain138({ p: (maps138.p[k] || {}).amt || 0, c: (maps138.c[k] || {}).amt || 0, k: (maps138.k[k] || {}).amt || 0 }) : fmtM(v.amt);
