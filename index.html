@@ -3771,7 +3771,7 @@ const ENG_NAV=[
  {t:'برآورد',i:[['est','متره برآورد فهرست بهایی'],['an:items','برآورد فهرست بهایی'],['v14:wbs','برآورد سرجمع','lump']]},
  {t:'پیشنهاد قیمت',i:[['an:fac','آنالیز'],['x:range','دامنه قیمت‌های متناسب پیشنهادی']]},
  {t:'صورت وضعیت',i:[['h','صورت وضعیت به کارفرما'],['v14:docs','متره صورت وضعیت'],['v14:demp','صورت وضعیت فهرست بهایی'],['v14:demp2','صورت وضعیت سرجمع','lump'],['h','صورت وضعیت پیمانکاران جزء'],['v14:dsub','صورت وضعیت پیمانکار جزء'],['h','تغییرات'],['chg','تغییر مقادیر']]},
- {t:'تعدیل',i:[['v14:adj','تعدیل فهرست بهایی'],['x:fx','تعدیل ارز'],['x:tg','تعدیل هدفمندی'],['v14:adj2','تعدیل سرجمع','lump']]},
+ {t:'تعدیل',i:[['v14:adj','تعدیل فهرست بهایی'],['x:qc','⚡ محاسبهٔ سریع'],['x:fx','تعدیل ارز'],['x:tg','تعدیل هدفمندی'],['v14:adj2','تعدیل سرجمع','lump']]},
  {t:'صورت جلسات کارگاهی',i:[['v14:dmin','صورت‌جلسه احجام'],['mt','جلسات کارگاهی'],['mt_dec','مصوبات جلسات']]}];
 const ENG_OLD={status:'v14:demp'};
 function engOpen(){try{return JSON.parse(localStorage.getItem('df_engnav')||'{}')}catch(e){return{}}}
@@ -3795,6 +3795,7 @@ function engGo(k){techFlush();k=ENG_OLD[k]||k;const kk=k;if(k==='x:fx'||k==='x:t
  if(!it){if(!/^(v14|an):/.test(k))k='v14:dash'}else{const lk=engLocked(it);if(lk){toast('🔒 '+lk,1);return}}
  techTab[page]=kk;try{const it0=ENG_NAV.flatMap(g=>g.i).find(x=>x[0]===kk),g0=ENG_NAV[engGrpOf(kk)];if(it0&&g0)$('crumb').textContent=names.engineering+' / '+g0.t+' / '+it0[1]}catch(e){}{const gi=engGrpOf(kk);if(gi>=0)engApply(gi)}document.querySelectorAll('#engNav button,#engSub button').forEach(b=>b.classList.toggle('on',b.dataset.k===kk));
  const cs=contractsOf(activeId),kind=(TT.engineering.find(t=>t[0]===k)||[0,0,'c'])[2],bar=$('techBar');if(bar)bar.style.display=kind==='c'&&cs.length?'':'none';
+ if(kk==='x:qc'){activeModule='status';$('moduleBody').innerHTML=qcHTML();qcUpd();return}
  if(!current()){$('moduleBody').innerHTML='<div class="notice">ابتدا پروژه را انتخاب کنید.</div>';return}
  if(kind==='c'&&!cs.length){$('moduleBody').innerHTML=`<div class="notice">برای کار در این بخش، ابتدا باید در این پروژه یک پیمان تعریف شود.</div><button class="btn primary" onclick="contractForm(null,'${activeId}')">＋ تعریف پیمان</button>`;return}
  if(kk==='x:range'){activeModule='status';$('moduleBody').innerHTML=engRange();return}
@@ -3807,6 +3808,72 @@ function engGo(k){techFlush();k=ENG_OLD[k]||k;const kk=k;if(k==='x:fx'||k==='x:t
 function engRKey(){return'df_rng_'+activeProject}
 function engRPct(){try{return JSON.parse(localStorage.getItem(engRKey()))||{lo:10,hi:10}}catch(e){return{lo:10,hi:10}}}
 function engRSet(){const lo=+document.getElementById('rgLo').value||0,hi=+document.getElementById('rgHi').value||0;try{localStorage.setItem(engRKey(),JSON.stringify({lo,hi}))}catch(e){}$('moduleBody').innerHTML=engRange()}
+
+/* SV131: محاسبهٔ سریع تعدیل — زیرمجموعهٔ تعدیل؛ بدون ذخیره در داده‌ها (فقط حافظهٔ صفحه) */
+var _qc=null;
+function qcState(){if(!_qc)_qc={mode:'dir',desc:'',qty:120,price:4500000,bank:'abn',ch:'07',bPer:'1404-1',aPer:'1405-2',bMan:'',aMan:'',fin:'',coefs:[{n:'ضریب پیمان',v:1.092},{n:'بالاسری',v:1.30},{n:'ضریب منطقه‌ای',v:1.05},{n:'ضریب صعوبت',v:1.10}]};return _qc}
+function qcFa(n,d){return (Number(n)||0).toLocaleString('fa-IR',{minimumFractionDigits:d||0,maximumFractionDigits:d==null?0:d})}
+function qcNum(x){if(x==null)return 0;var t=String(x).replace(/[۰-۹]/g,function(c){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)}).replace(/[,٬\s]/g,'').replace('٫','.');var v=parseFloat(t);return isNaN(v)?0:v}
+function qcPerLab(k){var MON=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'],Q=['اول','دوم','سوم','چهارم'];var m=String(k).match(/^(\d+)-m0?(\d+)$/);if(m)return MON[+m[2]-1]+' '+String(m[1]).replace(/\d/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'[d]});m=String(k).match(/^(\d+)-(\d)$/);if(m)return 'سه‌ماههٔ '+Q[+m[2]-1]+' '+String(m[1]).replace(/\d/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'[d]});return k}
+function qcIdxTable(bank,ch){var out={},B=(window.IDX_BANK||{})[bank]||{},k;var src=B['*']||{};for(k in src)out[k]=src[k];src=B[ch]||{};for(k in src)out[k]=src[k];return out}
+function qcPeriods(bank,ch){return Object.keys(qcIdxTable(bank,ch)).filter(function(k){return /^\d+-(m?\d+)$/.test(k)}).sort()}
+function qcCalc(q){var base=qcNum(q.qty)*qcNum(q.price),prod=1;q.coefs.forEach(function(c){var v=qcNum(c.v);if(v>0)prod*=v});
+ var tb=qcIdxTable(q.bank,q.ch);var B=qcNum(q.bMan)>0?qcNum(q.bMan):(tb[q.bPer]||0);var A=qcNum(q.aMan)>0?qcNum(q.aMan):(tb[q.aPer]||0);
+ var k=(B>0&&A>0)?0.95*(A/B-1):0,work=base*prod,adj=work*k;
+ var fin=qcNum(q.fin),rWork=(1+k)!==0?fin/(1+k):0;
+ return{base:base,prod:prod,B:B,A:A,k:k,work:work,adj:adj,total:work+adj,rWork:rWork,rBase:prod?rWork/prod:0,rAdj:fin-rWork}}
+function qcHTML(){var q=qcState(),BN={abn:'ابنیه',mech:'تأسیسات مکانیکی',elec:'تأسیسات برقی'};
+ var banks=Object.keys(BN).filter(function(b){return (window.IDX_BANK||{})[b]});
+ var chs=Object.keys((window.IDX_BANK||{})[q.bank]||{});
+ var pers=qcPeriods(q.bank,q.ch);
+ function perOpts(sel){return pers.map(function(p){return '<option value="'+p+'"'+(p===sel?' selected':'')+'>'+qcPerLab(p)+'</option>'}).join('')}
+ var inp='style="width:100%;padding:.45rem .6rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:inherit;font:inherit"';
+ var lab='style="display:block;font-size:.85rem;margin-bottom:.25rem;color:var(--muted)"';
+ var card='style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem;margin-bottom:1rem"';
+ var h='<div class="head"><div><h1>⚡ محاسبهٔ سریع تعدیل</h1><p>یک آیتم را بدون تعریف صورت وضعیت حساب کن — بدون ذخیره در داده‌های برنامه.</p></div></div>';
+ h+='<div style="display:flex;gap:.5rem;margin-bottom:1rem"><button type="button" class="btn'+(q.mode==='dir'?' primary':'')+'" onclick="qcMode(\'dir\')">تعدیل مستقیم</button><button type="button" class="btn'+(q.mode==='rev'?' primary':'')+'" onclick="qcMode(\'rev\')">تعدیل معکوس</button></div>';
+ h+='<div '+card+'><h3 style="margin-top:0">آیتم</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.8rem">';
+ h+='<div><label '+lab+'>شرح آیتم</label><input '+inp+' value="'+esc(q.desc)+'" oninput="_qc.desc=this.value"></div>';
+ h+='<div><label '+lab+'>مقدار</label><input '+inp+' inputmode="decimal" value="'+esc(q.qty)+'" oninput="_qc.qty=this.value;qcUpd()"></div>';
+ h+='<div><label '+lab+'>بهای واحد (ریال)</label><input '+inp+' inputmode="decimal" value="'+esc(q.price)+'" oninput="_qc.price=this.value;qcUpd()"></div>';
+ h+='<div><label '+lab+'>رشته</label><select '+inp+' onchange="_qc.bank=this.value;qcRebuild()">'+banks.map(function(b){return '<option value="'+b+'"'+(b===q.bank?' selected':'')+'>'+BN[b]+'</option>'}).join('')+'</select></div>';
+ h+='<div><label '+lab+'>فصل</label><select '+inp+' onchange="_qc.ch=this.value;qcRebuild()">'+chs.map(function(c){return '<option value="'+c+'"'+(c===q.ch?' selected':'')+'>'+(c==='*'?'رشته‌ای':('فصل '+qcFa(parseInt(c,10)||c)))+'</option>'}).join('')+'</select></div>';
+ h+='</div><div id="qcBase" style="margin-top:.6rem;font-weight:700"></div></div>';
+ h+='<div '+card+'><h3 style="margin-top:0">ضرایب</h3>'+q.coefs.map(function(c,i){
+   return '<div style="display:flex;gap:.5rem;margin-bottom:.5rem;align-items:center"><input '+inp+' placeholder="نام ضریب" value="'+esc(c.n)+'" oninput="_qc.coefs['+i+'].n=this.value">'
+   +'<input '+inp+' style="max-width:160px" inputmode="decimal" placeholder="مقدار" value="'+esc(c.v)+'" oninput="_qc.coefs['+i+'].v=this.value;qcUpd()">'
+   +'<button type="button" class="btn" title="حذف ضریب" onclick="qcDelCoef('+i+')">✕</button></div>'}).join('')
+   +'<button type="button" class="btn" onclick="qcAddCoef()">＋ افزودن ضریب</button><div id="qcProd" style="margin-top:.6rem;font-weight:700"></div></div>';
+ h+='<div '+card+'><h3 style="margin-top:0">شاخص‌ها</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.8rem">';
+ h+='<div><label '+lab+'>دورهٔ شاخص مبنا (از بانک شاخص)</label><select '+inp+' onchange="_qc.bPer=this.value;qcUpd()">'+perOpts(q.bPer)+'</select></div>';
+ h+='<div><label '+lab+'>شاخص مبنا دستی (خالی = بانک)</label><input '+inp+' inputmode="decimal" value="'+esc(q.bMan)+'" oninput="_qc.bMan=this.value;qcUpd()"></div>';
+ h+='<div><label '+lab+'>دورهٔ شاخص دوره (از بانک شاخص)</label><select '+inp+' onchange="_qc.aPer=this.value;qcUpd()">'+perOpts(q.aPer)+'</select></div>';
+ h+='<div><label '+lab+'>شاخص دوره دستی (خالی = بانک)</label><input '+inp+' inputmode="decimal" value="'+esc(q.aMan)+'" oninput="_qc.aMan=this.value;qcUpd()"></div>';
+ h+='</div><div id="qcIdx" style="margin-top:.6rem"></div></div>';
+ if(q.mode==='rev'){h+='<div '+card+'><h3 style="margin-top:0">تعدیل معکوس</h3><label '+lab+'>مبلغ نهایی (کارکرد + تعدیل) — ریال</label><input '+inp+' inputmode="decimal" value="'+esc(q.fin)+'" oninput="_qc.fin=this.value;qcUpd()"></div>'}
+ h+='<div '+card+' id="qcRes"></div>';
+ return h}
+function qcRebuild(){var q=qcState();var pers=qcPeriods(q.bank,q.ch);if(pers.indexOf(q.bPer)<0)q.bPer=pers[0]||'';if(pers.indexOf(q.aPer)<0)q.aPer=pers[pers.length-1]||'';$('moduleBody').innerHTML=qcHTML();qcUpd()}
+function qcMode(m){qcState().mode=m;$('moduleBody').innerHTML=qcHTML();qcUpd()}
+function qcAddCoef(){qcState().coefs.push({n:'',v:''});$('moduleBody').innerHTML=qcHTML();qcUpd()}
+function qcDelCoef(i){qcState().coefs.splice(i,1);$('moduleBody').innerHTML=qcHTML();qcUpd()}
+function qcRow(t,v,big){return '<div style="display:flex;justify-content:space-between;gap:1rem;padding:.35rem 0;border-bottom:1px dashed var(--border)"><span>'+t+'</span><b'+(big?' style="font-size:1.15rem"':'')+'>'+v+'</b></div>'}
+function qcUpd(){var q=qcState(),r=qcCalc(q),e;
+ e=document.getElementById('qcBase');if(e)e.textContent='مبلغ آیتم: '+qcFa(r.base)+' ریال';
+ e=document.getElementById('qcProd');if(e)e.textContent='حاصل ضرب ضرایب: '+qcFa(r.prod,4);
+ e=document.getElementById('qcIdx');if(e)e.innerHTML='شاخص مبنا: <b>'+qcFa(r.B,1)+'</b> ('+qcPerLab(q.bPer)+(qcNum(q.bMan)>0?' — دستی':'')+') &nbsp;|&nbsp; شاخص دوره: <b>'+qcFa(r.A,1)+'</b> ('+qcPerLab(q.aPer)+(qcNum(q.aMan)>0?' — دستی':'')+')';
+ e=document.getElementById('qcRes');if(!e)return;
+ var h='<h3 style="margin-top:0">نتیجه</h3>';
+ if(!(r.B>0&&r.A>0))h+='<div class="notice">شاخص مبنا و شاخص دوره را انتخاب یا دستی وارد کن.</div>';
+ h+=qcRow('ضریب تعدیل = ۰٫۹۵ × (شاخص دوره ÷ شاخص مبنا − ۱)',qcFa(r.k,4),1);
+ if(q.mode==='rev'){h+=qcRow('مبلغ کارکرد (مبنا، با ضرایب)',qcFa(r.rWork)+' ریال');
+   h+=qcRow('مبلغ تعدیل',qcFa(r.rAdj)+' ریال');
+   h+=qcRow('مبلغ آیتم پیش از ضرایب',qcFa(r.rBase)+' ریال',1)}
+ else{h+=qcRow('مبلغ کارکرد (با ضرایب)',qcFa(r.work)+' ریال');
+   h+=qcRow('مبلغ تعدیل',qcFa(r.adj)+' ریال',1);
+   h+=qcRow('مبلغ نهایی (کارکرد + تعدیل)',qcFa(r.total)+' ریال')}
+ e.innerHTML=h}
+
 function engRange(){let A;try{A=anLoad()}catch(e){A=null}const pc=engRPct();
  const rows=(A?A.items:[]).filter(it=>it.lines&&it.lines.length);
  if(!rows.length)return'<div class="notice">هنوز آنالیزی برای این پیمان ثبت نشده. از «پیشنهاد قیمت ← آنالیز» آنالیز ردیف‌ها را وارد کنید تا دامنهٔ قیمت‌ها از آن محاسبه شود.</div><button class="btn primary" onclick="engGo(\'an:fac\')">رفتن به آنالیز</button>';
@@ -4298,7 +4365,7 @@ var DASH84_NAV = [
   { k: 'metre', icon: '⌗', name: 'متره', tip: 'متره — ورود و کنترل مقادیر و احجام', subs: [{ t: 'متره برآورد فهرست بهایی', go: 'est' }, { t: 'برآورد سرجمع / ساختار شکست', go: 'v14:wbs' }] },
   { k: 'est', icon: '▤', name: 'برآورد', tip: 'برآورد — برآورد فهرست بهایی و ضرایب آن', subs: [{ t: 'برآورد فهرست بهایی', go: 'an:items' }, { t: 'ضرایب برآورد', go: 'mb:coefMx' }] },
   { k: 'sv', icon: '▧', name: 'صورت وضعیت', tip: 'صورت وضعیت — صورت‌وضعیت کارفرما، پیمانکار جزء و صورت‌جلسه', subs: [{ t: 'صورت‌وضعیت و صورت‌جلسه', go: 'v14:docs' }, { t: 'صورت وضعیت فهرست بهایی', go: 'v14:demp' }, { t: 'صورت وضعیت سرجمع', go: 'v14:demp2' }, { t: 'صورت‌جلسه احجام', go: 'v14:dmin' }] },
-  { k: 'adj', icon: '📈', name: 'تعدیل', tip: 'تعدیل — تعدیل فهرست بهایی و سرجمع', subs: [{ t: 'تعدیل فهرست بهایی', go: 'v14:adj' }, { t: 'تعدیل سرجمع', go: 'v14:adj2' }] },
+  { k: 'adj', icon: '📈', name: 'تعدیل', tip: 'تعدیل — تعدیل فهرست بهایی و سرجمع', subs: [{ t: 'تعدیل فهرست بهایی', go: 'v14:adj' }, { t: '⚡ محاسبهٔ سریع', go: 'x:qc' }, { t: 'تعدیل سرجمع', go: 'v14:adj2' }] },
   { k: 'coef', icon: '🧮', name: 'ضرایب', tip: 'ضرایب — ضرایب صورت وضعیت و برآورد', subs: [{ t: 'ضرایب صورت وضعیت (آخرین سند)', act: 'coef' }, { t: 'ضرایب برآورد', go: 'mb:coefMx' }] },
   { k: 'bank', icon: '▦', name: 'بانک‌ها', tip: 'بانک‌ها — بانک قیمت و بانک‌های مرجع', subs: [{ t: 'بانک قیمت', go: 'v14:prices' }, { t: 'بانک‌های مرجع و اطلاعاتی', go: 'cbanks' }] },
   { k: 'an', icon: '⌁', name: 'آنالیز', tip: 'آنالیز — آنالیز بها و دامنه قیمت‌ها', subs: [{ t: 'آنالیز بها', go: 'an:fac' }, { t: 'دامنه قیمت‌های پیشنهادی', go: 'x:range' }] },
