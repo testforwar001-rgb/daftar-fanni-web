@@ -20290,8 +20290,13 @@ setInterval(function(){try{applyFilter()}catch(e){}},900);
 window.DF_RANGE={get:function(){return S?{ti:S.ti,r:rect()}:null},select:function(ti,r1,c1,r2,c2){S={ti:ti,ar:r1,ac:c1,er:r2,ec:c2};render();focusTL()},clear:clearRange};
 /* ---- نتیجهٔ زنده: ردیف بعد از مکث کوتاه در تایپ ثبت و جمع‌ها به‌روز می‌شود ---- */
 var lt=null;
+/* ADDITION 146 (SV130 — مریم: «وقتی داخل سل می‌خوام عدد وارد کنم رفرش میشه»): ثبت زندهٔ ۴۵۰میلی‌ثانیه‌ای روی سلول‌هایی که onchangeشان صفحه را از نو می‌سازد (وزن ٪ ساختار شکست، پیشرفت سرجمع) فوکوس را می‌دزدید و ادامهٔ تایپ گم می‌شد؛ حالا بعد از ثبت، همان سلول با همان مقدار و جای نشانگر و اسکرول برمی‌گردد */
 document.addEventListener('input',function(e){var t=e.target;if(!t||!t.classList||!t.classList.contains('num')||!tbl(t))return;
-  if(!/^\s*-?[\d۰-۹٫.]*\s*$/.test(t.value))return;clearTimeout(lt);lt=setTimeout(function(){if(document.contains(t)&&document.activeElement===t)t.dispatchEvent(new Event('change',{bubbles:true}))},450)});
+  if(!/^\s*-?[\d۰-۹٫.]*\s*$/.test(t.value))return;clearTimeout(lt);lt=setTimeout(function(){if(!(document.contains(t)&&document.activeElement===t))return;
+    var sig=t.getAttribute('onchange'),val=t.value,ss=t.selectionStart,se=t.selectionEnd,sy=window.scrollY;
+    t.dispatchEvent(new Event('change',{bubbles:true}));
+    if(!document.contains(t)&&sig){var n=[].filter.call(document.querySelectorAll('input.num'),function(x){return x.getAttribute('onchange')===sig})[0];
+      if(n){n.focus();n.value=val;try{n.setSelectionRange(ss,se)}catch(x){}window.scrollTo(0,sy)}}},450)});
 })();
 </script>
 
