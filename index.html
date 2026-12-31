@@ -15612,7 +15612,7 @@ input,select,textarea{max-width:100%}
     };
 
     var CSS = '<style>@page{size:A4 portrait;margin:0}' +
-      'body{margin:0}section.page.t5p.np33{width:210mm;height:296mm;padding:6mm 8mm;background:#fff;color:#000;font-family:\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,sans-serif;font-size:11px;box-sizing:border-box;page-break-after:always;break-after:page}' +
+      'body{margin:0}section.page.t5p.np33{width:210mm;height:282mm!important;min-height:0!important;padding:5mm 7mm 4mm;background:#fff;color:#000;font-family:\'B Nazanin\',\'B Mitra\',Vazirmatn,Tahoma,sans-serif;font-size:11px;box-sizing:border-box;page-break-after:always;break-after:page}' +
       'section.page.t5p.np33:last-of-type{page-break-after:auto;break-after:auto}' +
       '.np33-frame{height:100%;display:flex;flex-direction:column;position:relative}' +
       '.np33-pgno{position:absolute;top:0;left:0;font-family:\'B Titr\',\'B Nazanin\',Tahoma,sans-serif;font-size:11px;font-weight:bold;white-space:nowrap}' +
@@ -15629,21 +15629,29 @@ input,select,textarea{max-width:100%}
       '.np33-p{line-height:1.95;margin:3mm 0;text-align:justify}' +
       '.np33-price{border:1.5px solid #444;padding:3mm 4mm;margin:4mm 0;line-height:2.1;font-size:13px}' +
       '.np33-flex{flex:1}' +
-      '.np33-sig{display:flex;gap:6mm;margin-top:auto;padding-top:4mm}' +
-      '.np33-sig>div{flex:1;text-align:center;font-weight:bold;line-height:1.9;min-height:15mm;display:flex;flex-direction:column;justify-content:flex-end}' +
-      '.np33-doc{line-height:1.8;margin:1.4mm 0;text-align:justify}' +
-      '.np33-note{line-height:1.75;font-size:10.5px;margin:1mm 0}' +
+      '.np33-sig{display:flex;gap:6mm;margin-top:auto;padding-top:3mm;border-top:1px dashed #666;break-inside:avoid;page-break-inside:avoid}' +
+      '.np33-sig>div{flex:1;text-align:center;font-weight:bold;line-height:1.75;min-height:14mm;padding-bottom:1mm;display:flex;flex-direction:column;justify-content:flex-end}' +
+      '.np33-doc{line-height:1.62;margin:1mm 0;text-align:justify;font-size:10.5px}' +
+      '.np33-note{line-height:1.55;font-size:10px;margin:.7mm 0}' +
       '.np33-ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}' +
-      'section.page.t5p.np33.np33-dense{font-size:10.5px}section.page.t5p.np33.np33-dense td{padding:.8px 4px;line-height:1.45}' +
-      '@media print{section.page.t5p.np33{margin:0!important;box-shadow:none!important}}' +
+      'section.page.t5p.np33.np33-dense{font-size:10px}section.page.t5p.np33.np33-dense td{padding:.55px 3px;line-height:1.38}' +
+      '@media only print{section.page.t5p.np33{margin:0!important;box-shadow:none!important;height:calc(100vh - 10mm)!important;width:auto!important}section.page.t5p.np33 tr{break-inside:avoid;page-break-inside:avoid}}' +
       '</style>';
 
+    function bidi(t) {
+      /* SV135: فرمول و عدد لاتین داخل متن فارسی چپ‌به‌راست و جدا چاپ شود */
+      return E(t).replace(/([A-Za-z0-9][A-Za-z0-9\s.,+\-*\/=()×÷%]{2,})/g, '<span class="np33-ltr">$1</span>');
+    }
+    function cleanNote(t) {
+      return String(t || '').replace(/^[|\s]+/, '').replace(/^[-–]?\s*[1۱]\s*[-–]\s*/, '').trim();
+    }
     function sigRow(labels) {
       return '<div class="np33-sig">' + labels.map(function (t) { return '<div>' + E(t).replace(/\n/g, '<br>') + '</div>'; }).join('') + '</div>';
     }
+    var sheetTotal = 3;
     function sheet(no, title, inner, sigs, cls) {
       return '<section class="page t5p np33' + (cls ? ' ' + cls : '') + '"><div class="np33-frame">' +
-        '<div class="np33-pgno">شماره صفحه: ' + faN(no) + ' از ' + faN(3) + '</div>' +
+        '<div class="np33-pgno">شماره صفحه: ' + faN(no) + ' از ' + faN(sheetTotal) + '</div>' +
         (title ? '<div class="np33-title">' + title + '</div>' : '') + inner +
         sigRow(sigs) + '</div></section>';
     }
@@ -15651,6 +15659,7 @@ input,select,textarea{max-width:100%}
     W.printCover = function () {
       var d = D(); if (!d || !W.key || !d.np[W.key]) return;
       var x = d.np[W.key], row = x.item || {}, p = p33(x);
+      try { if (window.AN34 && AN34.syncRef) AN34.syncRef(x, d); } catch (e) {} /* SV135: کد عامل و مرجع پیش از چاپ یکی شود */
       var c = {}, pr = {};
       try { c = curContract() || {}; pr = (typeof projOf === 'function' && projOf(c.projectId)) || {}; } catch (e) {}
       var projName = p.projFull || pr.name || c.name || '';
@@ -15686,9 +15695,9 @@ input,select,textarea{max-width:100%}
         '<tr><td>شماره صورتجلسه قیمت جدید: ' + E(x.cover.no || '—') + '</td><td>شماره ردیف آنالیز: <span class="n">' + codeStar + '</span></td></tr>' +
         '<tr><td>شماره آیتم: <span class="n">' + E(row.code || '') + '</span></td><td>فصل: ' + E(chapterTxt) + '</td></tr>' +
         '<tr><td>تاریخ: <span class="n">' + E(x.cover.date || '—') + '</span></td><td>موضوع: ' + E(row.desc || '') + '</td></tr></table>' +
-        '<p class="np33-p"><b>شرح:</b><br>' + E(x.cover.desc || row.desc || '').replace(/\n/g, '<br>') + '</p>' +
+        '<p class="np33-p"><b>شرح:</b><br>' + bidi(x.cover.desc || row.desc || '').replace(/\n/g, '<br>') + '</p>' +
         '<div class="np33-price"><b>' + E(row.desc || '') + '</b><br>به ازای هر ' + E(unit) + ' : <b>' + (fin ? fmtM(fin) : '—') + '</b> ریال</div>' +
-        '<p class="np33-p"><b>ملاحظات:</b><br>۱- ' + E(x.cover.note || '') + '</p>' +
+        '<p class="np33-p"><b>ملاحظات:</b><br>۱- ' + bidi(cleanNote(x.cover.note)) + '</p>' +
         '<div class="np33-flex"></div>';
       var cover = sheet(1, 'صورتجلسه قیمت جدید', coverInner,
         sg34 ? [sg34.con, sg34.sup, sg34.emp] : [x.cover.sigCon || 'نماینده پیمانکار', x.cover.sigSup || 'نماینده دستگاه نظارت', x.cover.sigEmp || 'نماینده کارفرما']);
@@ -15726,6 +15735,8 @@ input,select,textarea{max-width:100%}
         '<tr><td colspan="2">بهای واحد تمام‌شده پس از اعمال معکوس ضرایب' + (coefNames ? ' (' + coefNames + ')' : '') + ' (ریال)</td>' +
         '<td colspan="2" class="n">' + fmtProd(r.prod) + '</td><td class="n">' + (r.afterAdj ? fmtM(r.afterAdj) : '—') + '</td></tr>' +
         '<tr class="np33-fin"><td colspan="3">جمع بهای آیتم قیمت جدید (ریال)</td><td colspan="2" class="n">' + (fin ? fmtM(fin) : '—') + '</td></tr>';
+      var facCount = (x.fac || []).length;
+      var splitChain = facCount > 28; /* SV135: زنجیره گم نشود؛ برگ ادامه می‌گیرد */
       var sheet2Inner =
         '<div class="np33-proj">پروژه ' + E(projName) + '</div>' +
         '<table class="np33-spec"><colgroup><col style="width:52%"><col style="width:48%"></colgroup>' +
@@ -15735,15 +15746,20 @@ input,select,textarea{max-width:100%}
         '<tr><td colspan="2">موضوع: ' + E(row.desc || '') + ' — واحد: ' + E(unit) + '</td></tr></table>' +
         '<table style="margin-top:2mm"><colgroup><col style="width:5%"><col style="width:11%"><col style="width:30%"><col style="width:12%"><col style="width:10%"><col style="width:14%"><col style="width:7%"><col style="width:11%"></colgroup>' +
         facRows + '</table>' +
-        '<table><colgroup><col style="width:34%"><col style="width:18%"><col style="width:16%"><col style="width:16%"><col style="width:16%"></colgroup>' + chainRows + '</table><div class="np33-flex"></div>';
-      var sheet2 = sheet(2, 'تجزیه بهای اقلام کار', sheet2Inner,
-        sg34 ? [sg34.con, sg34.cons, sg34.emp] : ['نماینده پیمانکار', 'نماینده مشاور', 'نماینده کارفرما'], 'np33-dense');
+        (splitChain ? '<div class="np33-flex"></div>' :
+          '<table><colgroup><col style="width:34%"><col style="width:18%"><col style="width:16%"><col style="width:16%"><col style="width:16%"></colgroup>' + chainRows + '</table><div class="np33-flex"></div>');
+      var sigs2 = sg34 ? [sg34.con, sg34.cons, sg34.emp] : ['نماینده پیمانکار', 'نماینده مشاور', 'نماینده کارفرما'];
+      var sheet2 = sheet(2, 'تجزیه بهای اقلام کار', sheet2Inner, sigs2, 'np33-dense');
+      var sheet2b = splitChain ? sheet(3, 'تجزیه بهای اقلام کار (ادامه ـ زنجیره قیمت جدید)',
+        '<div class="np33-proj">پروژه ' + E(projName) + ' — شماره ردیف آنالیز: <span class="n">' + codeStar + '</span></div>' +
+        '<table><colgroup><col style="width:34%"><col style="width:18%"><col style="width:16%"><col style="width:16%"><col style="width:16%"></colgroup>' + chainRows + '</table><div class="np33-flex"></div>',
+        sigs2, 'np33-dense') : '';
 
       /* ---------- برگ ۳: مستندات + جدول دستمزد ---------- */
       var docsHtml = GROUPS.map(function (g, i) {
         var t = (x.docs && x.docs[g] || '').trim();
         return '<p class="np33-doc"><b>' + faN(i + 1) + '- ' + GLAB[g] + ':</b>' +
-          (t ? '<br>' + E(t).replace(/\n/g, '<br>') : ' —') + '</p>';
+          (t ? '<br>' + bidi(t).replace(/\n/g, '<br>') : ' —') + '</p>';
       }).join('');
       var wageRows = (x.wage.rows || []).map(function (w, i) {
         var inc = num(w.hourly) * (w.incPct == null || w.incPct === '' ? 10 : num(w.incPct)) / 100;
@@ -15760,12 +15776,25 @@ input,select,textarea{max-width:100%}
         '<th>هزینه تجهیزات فردی (ریال)</th><th>هزینه غذا (ریال)</th><th>جمع کل نفر-ساعت (ریال)</th></tr>' +
         (wageRows || '<tr><td colspan="8" style="text-align:center">ردیفی ثبت نشده است.</td></tr>') + '</table>' +
         String(p.wageNotes || '').split('\n').filter(function (l) { return l.trim(); })
-          .map(function (l) { return '<p class="np33-note">' + E(l) + '</p>'; }).join('');
-      var sheet3 = sheet(3, 'مستندات تهیه قیمت جدید',
-        docsHtml + wageHtml + '<div class="np33-flex"></div>',
+          .map(function (l) { return '<p class="np33-note">' + bidi(l) + '</p>'; }).join('');
+      var docsChars = GROUPS.reduce(function (s, g) { return s + String((x.docs && x.docs[g]) || '').length; }, 0);
+      var splitWage = docsChars > 2600 || (x.wage.rows || []).length > 14; /* SV135: دستمزد و امضا بریده نشود */
+      var no3 = splitChain ? 4 : 3;
+      var sheet3 = sheet(no3, 'مستندات تهیه قیمت جدید',
+        docsHtml + (splitWage ? '' : wageHtml) + '<div class="np33-flex"></div>',
         sg34 ? [sg34.con, sg34.cons, sg34.emp] : ['نماینده پیمانکار', 'نماینده مشاور', 'نماینده کارفرما']);
+      var sheet4 = splitWage ? sheet(no3 + 1, 'جدول دستمزد نیروی انسانی',
+        wageHtml + '<div class="np33-flex"></div>',
+        sg34 ? [sg34.con, sg34.cons, sg34.emp] : ['نماینده پیمانکار', 'نماینده مشاور', 'نماینده کارفرما']) : '';
+      sheetTotal = no3 + (splitWage ? 1 : 0);
+      /* شماره صفحه‌ها با مجموع واقعی برگ‌ها بازنویسی شود */
+      function renum(html, no) { return html.replace(/شماره صفحه: [^<]+/, 'شماره صفحه: ' + faN(no) + ' از ' + faN(sheetTotal)); }
+      cover = renum(cover, 1); sheet2 = renum(sheet2, 2);
+      if (sheet2b) sheet2b = renum(sheet2b, 3);
+      sheet3 = renum(sheet3, no3);
+      if (sheet4) sheet4 = renum(sheet4, no3 + 1);
 
-      if (typeof showPreview === 'function') showPreview('<div dir="rtl">' + CSS + cover + sheet2 + sheet3 + '</div>', 'فرم قیمت جدید ' + (row.code || ''));
+      if (typeof showPreview === 'function') showPreview('<div dir="rtl">' + CSS + cover + sheet2 + sheet2b + sheet3 + sheet4 + '</div>', 'فرم قیمت جدید ' + (row.code || ''));
       else { try { toast('پیش‌نمایش چاپ آماده نشد.', 1); } catch (e) {} }
     };
     return true;
@@ -15941,12 +15970,38 @@ input,select,textarea{max-width:100%}
       if (!x.p33.idxLabA && x.chain.aPer && typeof qcPerLab === 'function') x.p33.idxLabA = qcPerLab(x.chain.aPer);
       var sg = signers();
       x.cover.sigCon = sg.con; x.cover.sigSup = sg.sup; x.cover.sigEmp = sg.emp;
+      /* SV135: کد عامل از عوامل مؤثر پروژه/بانک عوامل با شرح عامل پیدا شود (نمونهٔ اکسل کد ندارد) */
+      function normD(t) { return String(t || '').replace(/[\u200c\s]+/g, ' ').replace(/ي/g, 'ی').replace(/ك/g, 'ک').trim(); }
+      var cand = [], seenC = {};
+      Object.keys(d.fac || {}).forEach(function (k) {
+        (d.fac[k] || []).forEach(function (f) {
+          if (f && f.code && !seenC[f.code]) { seenC[f.code] = 1; cand.push({ code: String(f.code).trim(), desc: f.desc || '', unit: f.unit || '', g: f.g || '' }); }
+        });
+      });
+      ['bk_lab', 'bk_equ', 'bk_mat', 'bk_mac'].forEach(function (bk) {
+        (((typeof db !== 'undefined' && db.mod) || {})[bk] || []).forEach(function (r) {
+          if (r && r.code && !seenC[r.code]) { seenC[r.code] = 1; cand.push({ code: String(r.code).trim(), desc: r.desc || '', unit: r.unit || '', g: '' }); }
+        });
+      });
       (x.fac || []).forEach(function (f) {
+        if (!f.code && f.desc) {
+          var nd = normD(f.desc), base = normD(String(f.desc).split(/[-–]/)[0]);
+          var hit = cand.find(function (c) { return normD(c.desc) === nd; }) ||
+            cand.find(function (c) { return base && normD(c.desc) === base; }) ||
+            cand.find(function (c) { var cd = normD(c.desc); return cd && nd.indexOf(cd + ' ') === 0; });
+          if (hit) {
+            f.code = hit.code;
+            if (!f.unit && hit.unit) f.unit = hit.unit;
+            /* قیمت واردشدهٔ آنالیز با قیمت عوامل مؤثر عوض نمی‌شود؛ فقط کد وصل می‌شود */
+            if (num(f.price) > 0) f.npPriceKeep = 1;
+            if (num(f.price) > 0 && (d.facPrice[hit.code] == null || !(num(d.facPrice[hit.code]) > 0))) d.facPrice[hit.code] = num(f.price);
+          }
+        }
         if (f.wageId) {
           var w = ((x.wage && x.wage.rows) || []).find(function (r) { return r.id === f.wageId; });
           if (w) { f.price = Math.round(W.wageTotal(w) * 100) / 100; if (w.name) f.desc = w.name; if (w.unit) f.unit = w.unit; return; }
         }
-        var ep = effPrice(d, f.code);
+        var ep = f.npPriceKeep ? null : effPrice(d, f.code);
         if (ep != null) f.price = ep;
       });
       return x;
@@ -16219,7 +16274,10 @@ input,select,textarea{max-width:100%}
           var dm = rowText(r).match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
           if (dm) out.cover.date = dm[0];
         }
-        if (/به بهای ردیف/.test(t)) out.cover.note = rowText(r).replace(/^[^|]*\|\s*/, '').trim();
+        if (/به بهای ردیف/.test(t)) {
+          var cells = (r || []).filter(function (v) { return v != null && String(v).trim() && !/^-?\s*[1۱]\s*$/.test(String(v).trim()); });
+          out.cover.note = cells.map(function (v) { return String(v).trim(); }).join(' ').replace(/^[|\s]+/, '').trim();
+        }
       });
       var descRow = findRow(cover, /شرح\s*:/);
       if (descRow >= 0) {
