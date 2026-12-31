@@ -15127,6 +15127,7 @@ input,select,textarea{max-width:100%}
   function E(s) { try { return esc(s == null ? '' : s); } catch (e) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); } }
   function fmtM(n) { try { return faR(n); } catch (e) { return String(Math.round(Number(n) || 0)); } }
   function fmtK(n) { return (Number(n) || 0).toLocaleString('fa-IR', { minimumFractionDigits: 4, maximumFractionDigits: 4 }); }
+  function fmtProd(n) { return n ? (Number(n)).toLocaleString('fa-IR', { minimumFractionDigits: 4, maximumFractionDigits: 9 }) : '—'; }
   function T(m, err) { try { toast(m, err); } catch (e) {} }
   function SV() { try { save(); } catch (e) {} }
   function nid(p) { try { return uid(p || 'np'); } catch (e) { return (p || 'np') + Date.now().toString(36) + Math.floor(Math.random() * 1e5); } }
@@ -15430,20 +15431,21 @@ input,select,textarea{max-width:100%}
       lab('شاخص کارکرد — دستی', inp('chain', 'aMan', x.chain.aMan, '')) +
       lab('موقت است؟', '<input type="checkbox" ' + (x.chain.prov ? 'checked' : '') + ' onchange="AN32.f(\'chain\',\'prov\',this)" style="width:auto"> علی‌الحساب ٪ ' +
         '<input type="text" value="' + E(x.chain.provPct) + '" onchange="AN32.f(\'chain\',\'provPct\',this)" style="width:70px">') +
-      '</div><h4 style="margin:.8rem 0 .4rem">ضرایب معکوس (تقسیم بر حاصل آن‌ها)</h4>' +
+      '</div><h4 style="margin:.8rem 0 .4rem">ضرایب پیمان</h4><p class="muted" style="margin:.2rem 0 .5rem">هر ضریبی باشد (منطقه، ارتفاع، طبقات، بالاسری، پیشنهادی…) ردیفش را اضافه کنید؛ ضریب پیمان از حاصل‌ضرب آن‌ها به دست می‌آید و مبلغ پس از تعدیل معکوس بر آن تقسیم می‌شود.</p>' +
       x.chain.coefs.map(function (c, i) {
         return '<div style="display:flex;gap:.5rem;margin-bottom:.4rem"><input type="text" value="' + E(c.n || '') + '" placeholder="نام ضریب" onchange="AN32.coefF(' + i + ',\'n\',this)" style="flex:1">' +
           '<input type="text" class="num" value="' + E(c.v == null ? '' : c.v) + '" placeholder="مقدار" onchange="AN32.coefF(' + i + ',\'v\',this)" style="width:130px">' +
           '<button class="btn" onclick="AN32.coefDel(' + i + ')">✕</button></div>';
       }).join('') +
-      '<button class="btn" onclick="AN32.coefAdd()">＋ افزودن ضریب معکوس</button>' +
+      '<button class="btn" onclick="AN32.coefAdd()">＋ افزودن ضریب پیمان</button>' +
+      '<div style="margin-top:.5rem;font-weight:700">ضریب پیمان = ' + (x.chain.coefs.filter(function(c){return num(c.v)>0;}).map(function(c){return E(c.n||'ضریب')+' '+fmtK(num(c.v));}).join(' × ')||'—') + ' = ' + fmtProd(r.prod) + '</div>' +
       '<table class="mb-grid" style="margin-top:.8rem;min-width:0"><tbody>' +
       '<tr><td>جمع هزینه‌ها</td><td>' + fmtM(r.sum) + '</td></tr>' +
       '<tr><td>جمع واحد کار با اعمال ضریب بالاسری ' + E(x.chain.overhead) + '</td><td>' + fmtM(r.withOh) + '</td></tr>' +
       '<tr><td>شاخص مبنا (' + E(idxSrc(x.chain, 'b')) + ') / شاخص کارکرد (' + E(idxSrc(x.chain, 'a')) + ')' + (x.chain.prov ? ' (موقت، با علی‌الحساب ' + E(x.chain.provPct) + '٪)' : '') + '</td><td>' + fmtM(r.idxB) + ' / ' + fmtM(r.idxA) + '</td></tr>' +
       '<tr><td>ضریب تعدیل معکوس = ۰٫۰۵ + ۰٫۹۵ × (شاخص کارکرد ÷ شاخص مبنا)</td><td>' + fmtK(r.adjK) + '</td></tr>' +
       '<tr><td>پس از اعمال معکوس تعدیل</td><td>' + fmtM(r.afterAdj) + '</td></tr>' +
-      '<tr><td>حاصل ضرایب معکوس</td><td>' + fmtK(r.prod) + '</td></tr>' +
+      '<tr><td>ضریب پیمان (حاصل‌ضرب ضرایب پیمان)</td><td>' + fmtProd(r.prod) + '</td></tr>' +
       '<tr><td><b>جمع بهای آیتم قیمت جدید (ریال)</b></td><td><b>' + (r.fin ? fmtM(r.fin) : '— شاخص‌ها کامل نیست') + '</b></td></tr>' +
       (r.fin ? '<tr><td>قیمت جدید دقیق پیش از رند / رندشدهٔ ثبت</td><td>' + r.fin.toLocaleString('fa-IR', { maximumFractionDigits: 2 }) + ' / ' + fmtM(Math.round(r.fin)) + '</td></tr>' : '') +
       (x.final ? '<tr><td>قیمت ثبت‌شده در صورتجلسه</td><td>' + fmtM(x.final) + '</td></tr>' : '') +
@@ -15517,7 +15519,7 @@ input,select,textarea{max-width:100%}
       x.chain.coefs.filter(function (cf) { return num(cf.v) > 0; }).map(function (cf) {
         return '<tr><td>معکوس ' + E(cf.n) + '</td><td>' + E(cf.v) + '</td></tr>';
       }).join('') +
-      '<tr><td>حاصل ضرایب معکوس</td><td>' + fmtK(r.prod) + '</td></tr>' +
+      '<tr><td>ضریب پیمان (حاصل‌ضرب ضرایب پیمان)</td><td>' + fmtProd(r.prod) + '</td></tr>' +
       '<tr><td><b>جمع بهای آیتم قیمت جدید (ریال)</b></td><td><b>' + fmtM(fin) + '</b></td></tr></table>' +
       '<h2>مستندات تهیه قیمت جدید</h2>' +
       GROUPS.filter(function (g) { return (x.docs[g] || '').trim(); }).map(function (g) {
@@ -15723,17 +15725,18 @@ input,select,textarea{max-width:100%}
       var coefNames = (x.chain.coefs || []).filter(function (cf) { return num(cf.v) > 0; })
         .map(function (cf) { return E(cf.n) + ' ' + fmtQty(num(cf.v)); }).join(' × ');
       var chainRows =
-        '<tr><td colspan="2">شماره ردیف: <span class="n">' + codeStar + '</span></td><td colspan="2">جمع هزینه‌ها (ریال)</td><td colspan="2" class="n"><b>' + fmtM(r.sum) + '</b></td></tr>' +
+        '<tr><td colspan="2">شماره ردیف: <span class="n">' + codeStar + '</span></td><td colspan="2">جمع هزینه‌ها (ریال)</td><td class="n"><b>' + fmtM(r.sum) + '</b></td></tr>' +
         '<tr><td colspan="2">شاخص دوره کارکرد' + (x.chain.prov ? ' (موقت)' : '') + ': <span class="n">' + fmtIdx(r.idxA) + '</span>' + (idxLab('a') ? ' — ' + E(idxLab('a')) : '') + '</td>' +
         '<td colspan="2">جمع واحد کار با اعمال ضریب بالاسری ' + fmtQty(r.oh) + ' (ریال)</td><td class="n"><b>' + fmtM(r.withOh) + '</b></td></tr>' +
         '<tr><td colspan="2">شاخص دوره مبنا: <span class="n">' + fmtIdx(r.idxB) + '</span>' + (idxLab('b') ? ' — ' + E(idxLab('b')) : '') + '</td><td colspan="3"></td></tr>' +
-        '<tr><td colspan="2">تعدیل معکوس = ۰٫۰۵ + ۰٫۹۵ × (شاخص کارکرد ÷ شاخص مبنا) = <span class="n">' + fmtK(r.adjK) + '</span></td><td colspan="4"></td></tr>' +
-        '<tr><td colspan="7">محاسبه قیمت معکوس‌شده به فهرست بهای پایه پیمان، اعمال معکوس ضریب تعدیل:</td></tr>' +
+        '<tr><td colspan="2">تعدیل معکوس = ۰٫۰۵ + ۰٫۹۵ × (شاخص کارکرد ÷ شاخص مبنا) = <span class="n">' + fmtK(r.adjK) + '</span></td><td colspan="3"></td></tr>' +
+        '<tr><td colspan="5">محاسبه قیمت معکوس‌شده به فهرست بهای پایه پیمان، اعمال معکوس ضریب تعدیل:</td></tr>' +
         (provNote ? '<tr><td colspan="2">' + provNote + '</td><td class="n">مبلغ کل</td><td class="n">تعدیل معکوس</td><td class="n">پس از اعمال معکوس</td></tr>'
                   : '<tr><td colspan="2"></td><td class="n">مبلغ کل</td><td class="n">تعدیل معکوس</td><td class="n">پس از اعمال معکوس</td></tr>') +
         '<tr><td colspan="2" class="n">ریال</td><td class="n">' + fmtM(r.withOh) + '</td><td class="n">' + fmtK(r.adjK) + '</td><td class="n">' + (r.afterAdj ? fmtM(r.afterAdj) : '—') + '</td></tr>' +
-        '<tr><td colspan="2">بهای واحد تمام‌شده پس از اعمال معکوس ضرایب' + (coefNames ? ' (' + coefNames + ')' : '') + ' (ریال)</td>' +
-        '<td colspan="2" class="n">' + fmtProd(r.prod) + '</td><td class="n">' + (r.afterAdj ? fmtM(r.afterAdj) : '—') + '</td></tr>' +
+        '<tr><td colspan="5">ضرایب پیمان: ضریب پیمان = ' + (coefNames || '—') + ' = ' + fmtProd(r.prod) + '</td></tr>' +
+        '<tr><td colspan="2">بهای واحد تمام شده پس از اعمال معکوس ضریب پیمان' + (coefNames ? ' (' + coefNames + ')' : '') + ' (ریال)</td>' +
+        '<td colspan="2" class="n">' + (r.afterAdj ? fmtM(r.afterAdj) : '—') + ' ÷ ' + fmtProd(r.prod) + '</td><td class="n"><b>' + (fin ? fmtM(fin) : '—') + '</b></td></tr>' +
         '<tr class="np33-fin"><td colspan="3">جمع بهای آیتم قیمت جدید (ریال)</td><td colspan="2" class="n">' + (fin ? fmtM(fin) : '—') + '</td></tr>';
       var facCount = (x.fac || []).length;
       var splitChain = facCount > 28; /* SV135: زنجیره گم نشود؛ برگ ادامه می‌گیرد */
@@ -15931,7 +15934,11 @@ input,select,textarea{max-width:100%}
       var cc = contractCoefs(x);
       if (!cc.list.length) return false;
       var empty = !(x.chain.coefs || []).some(function (c) { return num(c.v) > 0; });
-      if (!force && !empty) return false;
+      var single = (x.chain.coefs || []).length === 1 && /حاصل ضرایب معکوس/.test(String(x.chain.coefs[0].n || ''));
+      if (single && !force) {
+        var cp = cc.list.reduce(function (p, c) { return p * num(c.v); }, 1);
+        if (Math.abs(cp - num(x.chain.coefs[0].v)) > 0.001) return false;
+      } else if (!force && !empty) return false;
       x.chain.coefs = cc.list;
       if (cc.overhead) x.chain.overhead = cc.overhead;
       return true;
@@ -16004,6 +16011,7 @@ input,select,textarea{max-width:100%}
         var ep = f.npPriceKeep ? null : effPrice(d, f.code);
         if (ep != null) f.price = ep;
       });
+      try { applyContractCoefs(x, false); } catch (e) {}
       return x;
     }
     function curX() { var d = D(); if (!d || !W.key || !d.np[W.key]) return null; return syncRef(d.np[W.key], d); }
@@ -16118,7 +16126,7 @@ input,select,textarea{max-width:100%}
     };
     A34.coefsFromContract = function () {
       var x = curX(); if (!x) return;
-      if (applyContractCoefs(x, true)) { SV(); W.render(); T('بالاسری و ضرایب معکوس از ضرایب همین پیمان خوانده شد.'); }
+      if (applyContractCoefs(x, true)) { SV(); W.render(); T('ضرایب پیمان از مرجع همین قرارداد خوانده شد.'); }
       else T('برای این ردیف در ضرایب پیمان ضریبی پیدا نشد.', 1);
     };
 
@@ -16193,7 +16201,7 @@ input,select,textarea{max-width:100%}
       setC(a, row, 9, r.adjK); setC(a, row, 10, Math.round(r.withOh * 100) / 100); row += 2;
       var coefNames = (x.chain.coefs || []).filter(function (cf) { return num(cf.v) > 0; })
         .map(function (cf) { return String(cf.n || '').replace(/^ضریب\s*/, ''); }).join('،');
-      setC(a, row, 1, 'بهای واحد تمام شده پس از اعمال معکوس ضریب ' + coefNames + '(ریال)');
+      setC(a, row, 1, 'بهای واحد تمام شده پس از اعمال معکوس ضریب پیمان (ریال)');
       setC(a, row, 9, r.prod); setC(a, row, 10, Math.round(r.afterAdj * 100) / 100);
       (x.chain.coefs || []).forEach(function (cf, i) {
         if (num(cf.v) > 0) { setC(a, row + i, 12, 'coef:' + (cf.n || '')); setC(a, row + i, 13, num(cf.v)); }
@@ -16474,7 +16482,7 @@ input,select,textarea{max-width:100%}
           '<button class="btn" onclick="AN34.pickItem()">انتخاب آیتم از بانک/ستاره‌دار</button>' +
           '<select id="np34g" style="width:auto">' + GROUPS.map(function (g) { return '<option value="' + g + '">' + g + '</option>'; }).join('') + '</select>' +
           '<button class="btn" onclick="AN34.pickFac()">انتخاب عامل از بانک/عوامل مؤثر</button>' +
-          '<button class="btn" onclick="AN34.coefsFromContract()">خواندن بالاسری و ضرایب معکوس از پیمان</button>' +
+          '<button class="btn" onclick="AN34.coefsFromContract()">خواندن ضرایب پیمان از مرجع قرارداد</button>' +
           '<button class="btn primary" onclick="AN34.xlExport()">📗 انتقال به اکسل</button>' +
           '<label class="btn" style="cursor:pointer">📥 خواندن از اکسل<input type="file" accept=".xlsx" style="display:none" onchange="AN34.xlImportFile(this)"></label>' +
           '</div>';
