@@ -4365,7 +4365,7 @@ var DASH84_NAV = [
   { k: 'metre', icon: '⌗', name: 'متره', tip: 'متره — ورود و کنترل مقادیر و احجام', subs: [{ t: 'متره برآورد فهرست بهایی', go: 'est' }, { t: 'برآورد سرجمع / ساختار شکست', go: 'v14:wbs' }] },
   { k: 'est', icon: '▤', name: 'برآورد', tip: 'برآورد — برآورد فهرست بهایی و ضرایب آن', subs: [{ t: 'برآورد فهرست بهایی', go: 'an:items' }, { t: 'ضرایب برآورد', go: 'mb:coefMx' }] },
   { k: 'sv', icon: '▧', name: 'صورت وضعیت', tip: 'صورت وضعیت — صورت‌وضعیت کارفرما، پیمانکار جزء و صورت‌جلسه', subs: [{ t: 'صورت‌وضعیت و صورت‌جلسه', go: 'v14:docs' }, { t: 'صورت وضعیت فهرست بهایی', go: 'v14:demp' }, { t: 'صورت وضعیت سرجمع', go: 'v14:demp2' }, { t: 'صورت‌جلسه احجام', go: 'v14:dmin' }] },
-  { k: 'adj', icon: '📈', name: 'تعدیل', tip: 'تعدیل — تعدیل فهرست بهایی، ⚡ محاسبهٔ سریع و سرجمع', subs: [{ t: 'تعدیل فهرست بهایی', go: 'v14:adj' }, { t: '⚡ محاسبهٔ سریع', go: 'x:qc' }, { t: 'تعدیل سرجمع', go: 'v14:adj2' }] },
+  { k: 'adj', icon: '📈', name: 'تعدیل', tip: 'تعدیل — تعدیل فهرست بهایی، ⚡ محاسبهٔ سریع و سرجمع', subs: [{ t: 'تعدیل فهرست بهایی', go: 'v14:adj' }, { t: '⚡ محاسبهٔ سریع', go: 'x:qc' }, { t: 'قیمت جدید پروژه', go: 'x:np' }, { t: 'تعدیل سرجمع', go: 'v14:adj2' }] },
   { k: 'coef', icon: '🧮', name: 'ضرایب', tip: 'ضرایب — ضرایب صورت وضعیت و برآورد', subs: [{ t: 'ضرایب صورت وضعیت (آخرین سند)', act: 'coef' }, { t: 'ضرایب برآورد', go: 'mb:coefMx' }] },
   { k: 'bank', icon: '▦', name: 'بانک‌ها', tip: 'بانک‌ها — بانک قیمت و بانک‌های مرجع', subs: [{ t: 'بانک قیمت', go: 'v14:prices' }, { t: 'بانک‌های مرجع و اطلاعاتی', go: 'cbanks' }] },
   { k: 'an', icon: '⌁', name: 'آنالیز', tip: 'آنالیز — آنالیز بها و دامنه قیمت‌ها', subs: [{ t: 'آنالیز بها', go: 'an:fac' }, { t: 'دامنه قیمت‌های پیشنهادی', go: 'x:range' }] },
@@ -15114,11 +15114,11 @@ input,select,textarea{max-width:100%}
 })();
 </script>
 <script id="df-fix132">
-/* SV132 (مریم: «بخش‌های کم را بساز» — آنالیز قیمت، نمونهٔ قیمت جدید صبا upload.xlsx):
-   روی همان برگ آنالیز (پیشنهاد قیمت ← آنالیز) چهار بخش کم اضافه شد:
-   ۱) روکش صورتجلسه قیمت جدید + چاپ  ۲) جدول دستمزد مرکز آمار و انتخابش در ردیف نیروی انسانی
-   ۳) مستندات هر گروه  ۴) زنجیرهٔ قیمت جدید: جمع×بالاسری ÷ تعدیل معکوس ÷ حاصل ضرایب معکوس.
-   دادهٔ تازه فقط در d.np[key] می‌نشیند؛ مبالغ بقیهٔ برنامه دست نمی‌خورند.
+/* SV132 (مریم: «بخش‌های کم را بساز» + «این موضوع با برآورد فرق داره یادت باشه»):
+   «قیمت جدید پروژه» بخش مستقل هر پروژه/پیمان است و با برآورد/پیشنهاد قیمت قاطی نمی‌شود:
+   عوامل، روکش صورتجلسه، مستندات، جدول دستمزد مرکز آمار و زنجیرهٔ قیمت جدید دادهٔ خودشان را
+   در d.np[key] دارند؛ برگ آنالیز برآورد و مبالغش دست‌نخورده می‌مانند.
+   نمونهٔ قیمت جدید صبا (upload.xlsx): جمع ۹۸٬۵۷۱٬۷۷۸ ×۱٫۴۱ ÷۱٫۷۷۱۴ ÷۱٫۷۸۴۶۱۲۶۰۷ = ۴۳٬۹۶۵٬۴۰۸.
    دکمهٔ «بارگذاری آنالیز پایه فهرست‌بها» (AN16.seedOne) که تعریف نشده بود هم ساخته شد. */
 (function () {
   var A = window.AN16;
@@ -15135,16 +15135,13 @@ input,select,textarea{max-width:100%}
     if (typeof db === 'undefined' || typeof activeProject === 'undefined' || !activeProject) return null;
     db.mb = db.mb || {};
     var d = db.mb[activeProject];
-    if (!d) return null;
-    d.fac = d.fac || {}; d.price = d.price || {}; d.stars = d.stars || []; d.rows = d.rows || []; d.np = d.np || {};
+    if (!d) d = db.mb[activeProject] = { sections: [], rows: [], stars: [], coefs: [], price: {}, fac: {}, rpt: {} };
+    d.rows = d.rows || []; d.stars = d.stars || []; d.np = d.np || {};
     return d;
   }
-  function rowOf(d) {
-    var code = String(A.key || '').split('|')[0];
-    var r = (d.rows || []).find(function (x) { return String(x.code || '').trim() === code; }) || {};
-    var st = (d.stars || []).find(function (x) { return String(x.code || '').trim() === code; });
-    return { code: code, desc: r.desc || (st && st.desc) || '', unit: r.unit || (st && st.unit) || '', star: !!st };
-  }
+  var W = { key: '' };
+  window.AN32 = W;
+
   function bankChOf(code) {
     code = String(code || '').trim();
     if (/^12\d{6}$/.test(code)) return { bank: 'mech', ch: code.slice(2, 4) };
@@ -15153,9 +15150,12 @@ input,select,textarea{max-width:100%}
     if (/^\d{6}$/.test(code)) return { bank: 'abn', ch: code.slice(0, 2) };
     return { bank: 'abn', ch: '' };
   }
-  function npOf(d) {
-    var key = A.key, row = rowOf(d), bc = bankChOf(row.code);
+  function npOf(d, key) {
+    key = key || W.key;
+    var code = String(key || '').split('|')[0], bc = bankChOf(code);
     var x = d.np[key] = d.np[key] || {};
+    x.item = Object.assign({ code: code, desc: '', unit: '', star: 1 }, x.item || {});
+    x.fac = x.fac || [];
     x.cover = Object.assign({ no: '', date: '', chapter: bc.ch ? 'فصل ' + bc.ch : '', desc: '', note: 'به بهای ردیف فوق تعدیل تعلق می‌گیرد.', sigCon: 'نماینده پیمانکار', sigSup: 'نماینده دستگاه نظارت', sigEmp: 'نماینده کارفرما' }, x.cover || {});
     x.wage = Object.assign({ title: 'شرح هزینه نیروی انسانی — مطابق مرکز آمار ایران', rows: [] }, x.wage || {});
     x.wage.rows = x.wage.rows || [];
@@ -15166,7 +15166,8 @@ input,select,textarea{max-width:100%}
     x.meta = x.meta || { updatedAt: '', contractId: activeProject };
     return x;
   }
-  function facSum(d) { return (d.fac[A.key] || []).reduce(function (s, f) { return s + num(f.qty) * num(f.price) * (num(f.coef) || 1); }, 0); }
+  function touch(d) { var x = npOf(d); x.meta.updatedAt = new Date().toISOString(); x.meta.contractId = activeProject; }
+  function facSum(x) { return (x.fac || []).reduce(function (s, f) { return s + num(f.qty) * num(f.price) * (num(f.coef) || 1); }, 0); }
   function idxOf(chain, which) {
     var man = num(which === 'b' ? chain.bMan : chain.aMan);
     if (man > 0) return man;
@@ -15174,7 +15175,11 @@ input,select,textarea{max-width:100%}
     if (!per || typeof qcIdxTable !== 'function') return 0;
     return num(qcIdxTable(chain.bank, chain.ch)[per]);
   }
-  /* زنجیرهٔ نمونهٔ صبا: ۹۸٬۵۷۱٬۷۷۸ ×۱٫۴۱ ÷۱٫۷۷۱۴ ÷۱٫۷۸۴۶۱۲۶۰۷ = ۴۳٬۹۶۵٬۴۰۸ */
+  function idxSrc(chain, which) {
+    if (num(which === 'b' ? chain.bMan : chain.aMan) > 0) return 'دستی';
+    var per = which === 'b' ? chain.bPer : chain.aPer;
+    return per ? 'بانک شاخص — ' + (typeof qcPerLab === 'function' ? qcPerLab(per) : per) : '—';
+  }
   function chainCalc(sum, chain, idxB, idxAraw) {
     var oh = num(chain.overhead) || 1;
     var idxA = num(idxAraw);
@@ -15188,93 +15193,170 @@ input,select,textarea{max-width:100%}
     return { sum: sum, oh: oh, withOh: withOh, idxB: idxB, idxA: idxA, adjK: adjK, afterAdj: afterAdj, prod: prod, fin: fin };
   }
   function wageTotal(w) { return num(w.hourly) * (1 + (w.incPct == null || w.incPct === '' ? 10 : num(w.incPct)) / 100) + num(w.equip) + num(w.food); }
-
-  function touch(d) { var x = npOf(d); x.meta.updatedAt = new Date().toISOString(); x.meta.contractId = activeProject; }
-  function idxSrc(chain, which) {
-    var man = num(which === 'b' ? chain.bMan : chain.aMan);
-    var per = which === 'b' ? chain.bPer : chain.aPer;
-    if (man > 0) return 'دستی';
-    if (per) return 'بانک شاخص — ' + (typeof qcPerLab === 'function' ? qcPerLab(per) : per);
-    return '—';
-  }
-  var W = {};
-  window.AN32 = W;
   W.chainCalc = chainCalc;
   W.wageTotal = wageTotal;
 
-  /* ---------- دکمهٔ بارگذاری آنالیز پایه (قبلاً تعریف نشده بود) ---------- */
+  /* دکمهٔ بارگذاری آنالیز پایهٔ برگ برآورد (قبلاً تعریف نشده بود) */
   A.seedOne = function () {
     var d = D(); if (!d || !A.key) return;
-    if ((d.fac[A.key] || []).length) { A.renderSheet(); return; }
-    A.openSheet(A.key); /* مسیر موجود: آنالیز رسمی فهرست‌بها را بارگذاری می‌کند */
+    if ((d.fac && d.fac[A.key] || []).length) { A.renderSheet(); return; }
+    A.openSheet(A.key);
     setTimeout(function () {
       var d2 = D();
-      if (d2 && !(d2.fac[A.key] || []).length) T('برای این ردیف آنالیز پایهٔ فهرست‌بها نیست؛ با «ساخت دستی از عوامل» بسازید.', 1);
+      if (d2 && !(d2.fac && d2.fac[A.key] || []).length) T('برای این ردیف آنالیز پایهٔ فهرست‌بها نیست؛ با «ساخت دستی از عوامل» بسازید.', 1);
     }, 2500);
   };
 
+  /* ---------- ورود مستقل در نوار کناری، جدا از برآورد ---------- */
+  function installNav() {
+    var done = false;
+    try {
+      if (typeof ENG_NAV !== 'undefined') {
+        if (!ENG_NAV.some(function (g) { return g.t === 'قیمت جدید'; })) {
+          var gi = ENG_NAV.findIndex(function (g) { return g.t === 'تعدیل'; });
+          ENG_NAV.splice(gi >= 0 ? gi + 1 : ENG_NAV.length, 0, { t: 'قیمت جدید', i: [['x:np', 'قیمت جدید پروژه']] });
+          if (typeof engSide === 'function') engSide();
+        }
+        done = true;
+      }
+    } catch (e) {}
+    try {
+      if (typeof window.engGo === 'function' && !window.engGo.__np32) {
+        var oEngGo = window.engGo;
+        var wrapped = function (k) {
+          if (k === 'x:np') { W.open(); return; }
+          return oEngGo.apply(this, arguments);
+        };
+        wrapped.__np32 = 1;
+        window.engGo = wrapped;
+      }
+      if (window.engGo && window.engGo.__np32) done = done && true; else done = false;
+    } catch (e) { done = false; }
+    return done;
+  }
+  if (!installNav()) {
+    var _npIv = setInterval(function () { if (installNav()) clearInterval(_npIv); }, 300);
+    setTimeout(function () { clearInterval(_npIv); }, 30000);
+  }
+  W.open = function () {
+    var d = D();
+    if (!d) { T('ابتدا پروژه و پیمان را انتخاب کنید.', 1); return; }
+    try {
+      if (typeof page !== 'undefined' && page !== 'engineering' && typeof go === 'function') go('engineering');
+    } catch (e) {}
+    try {
+      techTab.engineering = 'x:np';
+      var cr = document.getElementById('crumb');
+      if (cr) cr.textContent = 'دفتر فنی و مهندسی / قیمت جدید / قیمت جدید پروژه';
+      if (typeof engApply === 'function' && typeof engGrpOf === 'function') engApply(engGrpOf('x:np'));
+      document.querySelectorAll('#engNav button,#engSub button').forEach(function (b) { b.classList.toggle('on', b.dataset.k === 'x:np'); });
+    } catch (e) {}
+    if (!W.key || !d.np[W.key]) {
+      var keys = Object.keys(d.np);
+      W.key = keys[0] || '';
+    }
+    W.render();
+  };
+
   /* ---------- ورودی‌ها ---------- */
-  W.f = function (sec, field, el) {
+  W.pick = function (key) { W.key = key; W.render(); };
+  W.create = function () {
     var d = D(); if (!d) return;
+    var code = (document.getElementById('npNewCode') || {}).value || '';
+    code = String(code).trim();
+    if (!code) { T('شماره ردیف قیمت جدید را وارد کنید.', 1); return; }
+    var key = code + '|⭐';
+    var x = npOf(d, key);
+    x.item.desc = (document.getElementById('npNewDesc') || {}).value || x.item.desc;
+    x.item.unit = (document.getElementById('npNewUnit') || {}).value || x.item.unit;
+    W.key = key;
+    touch(d); SV(); W.render();
+  };
+  W.f = function (sec, field, el) {
+    var d = D(); if (!d || !W.key) return;
     var x = npOf(d);
     x[sec][field] = el.type === 'checkbox' ? (el.checked ? 1 : 0) : el.value;
-    touch(d); SV(); A.renderSheet();
+    touch(d); SV(); W.render();
   };
   W.docF = function (g, el) { var d = D(); if (!d) return; npOf(d).docs[g] = el.value; touch(d); SV(); };
+  W.facF = function (id, field, el) {
+    var d = D(); if (!d) return;
+    var f = npOf(d).fac.find(function (r) { return r.id === id; });
+    if (!f) return;
+    f[field] = el.value; touch(d); SV(); W.render();
+  };
+  W.facAdd = function (g) {
+    var d = D(); if (!d) return;
+    npOf(d).fac.push({ id: nid('npf'), g: g, code: '', desc: '', unit: '', qty: '', price: '', coef: '' });
+    touch(d); SV(); W.render();
+  };
+  W.facDel = function (id) {
+    var d = D(); if (!d) return;
+    var x = npOf(d); x.fac = x.fac.filter(function (r) { return r.id !== id; });
+    touch(d); SV(); W.render();
+  };
   W.wageF = function (id, field, el) {
     var d = D(); if (!d) return;
     var w = npOf(d).wage.rows.find(function (r) { return r.id === id; });
     if (!w) return;
-    w[field] = el.value; touch(d); SV(); A.renderSheet();
+    w[field] = el.value; touch(d); SV(); W.render();
   };
   W.wageAdd = function () {
     var d = D(); if (!d) return;
-    touch(d); npOf(d).wage.rows.push({ id: nid('wg'), name: '', unit: 'نفر-ساعت', hourly: '', incPct: 10, equip: '', food: '' });
-    SV(); A.renderSheet();
+    npOf(d).wage.rows.push({ id: nid('wg'), name: '', unit: 'نفر-ساعت', hourly: '', incPct: 10, equip: '', food: '' });
+    touch(d); SV(); W.render();
   };
   W.wageDel = function (id) {
     var d = D(); if (!d) return;
     var x = npOf(d); x.wage.rows = x.wage.rows.filter(function (r) { return r.id !== id; });
-    SV(); A.renderSheet();
+    touch(d); SV(); W.render();
   };
   W.wagePick = function (facId, sel) {
     var d = D(); if (!d || !sel.value) return;
     var x = npOf(d);
     var w = x.wage.rows.find(function (r) { return r.id === sel.value; });
-    var f = (d.fac[A.key] || []).find(function (r) { return r.id === facId; });
+    var f = x.fac.find(function (r) { return r.id === facId; });
     if (!w || !f) return;
     f.desc = w.name || f.desc;
     f.unit = w.unit || 'نفر-ساعت';
     f.price = Math.round(wageTotal(w) * 100) / 100;
     f.wageId = w.id;
-    touch(d); SV(); A.renderSheet();
-    T('دستمزد جدول مرکز آمار روی عامل نیروی انسانی نشست.');
+    touch(d); SV(); W.render();
+    T('دستمزد جدول مرکز آمار روی عامل نیروی انسانی قیمت جدید نشست.');
   };
   W.coefF = function (i, field, el) {
     var d = D(); if (!d) return;
     var c = npOf(d).chain.coefs[i];
     if (!c) return;
-    c[field] = el.value; touch(d); SV(); A.renderSheet();
+    c[field] = el.value; touch(d); SV(); W.render();
   };
-  W.coefAdd = function () { var d = D(); if (!d) return; npOf(d).chain.coefs.push({ n: '', v: '' }); SV(); A.renderSheet(); };
-  W.coefDel = function (i) { var d = D(); if (!d) return; npOf(d).chain.coefs.splice(i, 1); SV(); A.renderSheet(); };
-  W.applyFinal = function () {
-    var d = D(); if (!d) return;
-    var x = npOf(d), row = rowOf(d);
-    var r = chainCalc(facSum(d), x.chain, idxOf(x.chain, 'b'), idxOf(x.chain, 'a'));
+  W.coefAdd = function () { var d = D(); if (!d) return; npOf(d).chain.coefs.push({ n: '', v: '' }); touch(d); SV(); W.render(); };
+  W.coefDel = function (i) { var d = D(); if (!d) return; npOf(d).chain.coefs.splice(i, 1); touch(d); SV(); W.render(); };
+  /* نقل صریح و یک‌باره از آنالیز برآورد — فقط با کلیک کاربر، نه ادغام خودکار */
+  W.copyFromEst = function () {
+    var d = D(); if (!d || !W.key) return;
+    var src = (d.fac && d.fac[W.key]) || [];
+    if (!src.length) { T('در برآورد برای این ردیف آنالیزی نیست.', 1); return; }
+    if (!confirm('عوامل آنالیز برآورد همین ردیف، یک‌باره به قیمت جدید نقل شود؟ از این به بعد جدا ویرایش می‌شوند.')) return;
+    var x = npOf(d);
+    x.fac = src.map(function (f) { return { id: nid('npf'), g: f.g, code: f.code || '', desc: f.desc || '', unit: f.unit || '', qty: f.qty, price: f.price, coef: f.coef }; });
+    touch(d); SV(); W.render();
+  };
+  W.registerFinal = function () {
+    var d = D(); if (!d || !W.key) return;
+    var x = npOf(d);
+    var r = chainCalc(facSum(x), x.chain, idxOf(x.chain, 'b'), idxOf(x.chain, 'a'));
     if (!r.fin) { T('زنجیره کامل نیست؛ شاخص مبنا و کارکرد را کامل کنید.', 1); return; }
-    if (!confirm('قیمت جدید ' + fmtM(r.fin) + ' ریال به‌عنوان بهای ردیف ' + row.code + ' ثبت شود؟')) return;
-    var st = (d.stars || []).find(function (s) { return String(s.code || '').trim() === row.code; });
-    if (st) st.price = Math.round(r.fin);
-    d.price[A.key] = d.price[A.key] || {};
-    d.price[A.key].b = Math.round(r.fin);
-    SV(); A.renderSheet();
-    T('قیمت جدید روی ردیف ثبت شد.');
+    x.final = Math.round(r.fin);
+    x.finalExact = r.fin;
+    x.finalAt = new Date().toISOString();
+    touch(d); SV(); W.render();
+    T('قیمت جدید در صورتجلسهٔ همین پیمان ثبت شد؛ برآورد دست نخورد.');
   };
 
-  /* ---------- بخش‌های برگ آنالیز ---------- */
-  function inp(sec, field, val, ph, type) {
-    return '<input type="' + (type || 'text') + '" value="' + E(val == null ? '' : val) + '" placeholder="' + E(ph || '') + '" onchange="AN32.f(\'' + sec + '\',\'' + field + '\',this)" style="width:100%">';
+  /* ---------- صفحهٔ مستقل قیمت جدید پروژه ---------- */
+  function inp(sec, field, val, ph) {
+    return '<input type="text" value="' + E(val == null ? '' : val) + '" placeholder="' + E(ph || '') + '" onchange="AN32.f(\'' + sec + '\',\'' + field + '\',this)" style="width:100%">';
   }
   function lab(t, inner) { return '<label style="display:block;font-size:.85rem"><span class="muted">' + t + '</span>' + inner + '</label>'; }
   function perOpts(chain, sel) {
@@ -15283,24 +15365,65 @@ input,select,textarea{max-width:100%}
       return '<option value="' + p + '"' + (p === sel ? ' selected' : '') + '>' + E(typeof qcPerLab === 'function' ? qcPerLab(p) : p) + '</option>';
     }).join('');
   }
-  function npHtml(d) {
-    var x = npOf(d), row = rowOf(d), sum = facSum(d);
-    var r = chainCalc(sum, x.chain, idxOf(x.chain, 'b'), idxOf(x.chain, 'a'));
-    var grid = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.7rem';
+  W.render = function () {
+    var d = D(), b = document.getElementById('moduleBody');
+    if (!d || !b) return;
     var c0 = {}, pr0 = {};
     try { c0 = curContract() || {}; pr0 = (typeof projOf === 'function' && projOf(c0.projectId)) || {}; } catch (e) {}
-    var h = '<div id="an32np">' +
-      '<div class="mb-card" style="margin-bottom:.6rem"><b>قیمت جدید این پروژه</b> — پروژه: ' + E(pr0.name || c0.name || '') +
-      ' | پیمان: ' + E(c0.name || '') + (c0.contractNo ? ' | شماره قرارداد: ' + E(c0.contractNo) : '') +
-      ' | پیمانکار: ' + E(c0.contractor || '') + ' | ردیف: ' + E(row.code) + (row.star ? ' *' : '') +
-      '<br><span class="muted" style="font-size:.82rem">روکش، مستندات، جدول دستمزد و زنجیرهٔ این برگ فقط برای همین پیمان ذخیره می‌شوند و با پروژهٔ دیگر قاطی نمی‌شوند.' +
-      (x.meta.updatedAt ? ' آخرین ویرایش: ' + E(new Date(x.meta.updatedAt).toLocaleString('fa-IR')) : '') + '</span></div>';
-    /* ۴) زنجیره قیمت جدید */
-    h += '<div class="mb-card" style="margin-bottom:.6rem"><div class="an16-band"><span>زنجیرهٔ قیمت جدید</span><span>جمع آنالیز: ' + fmtM(sum) + '</span></div>' +
+    var keys = Object.keys(d.np);
+    var grid = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.7rem';
+    var h = '<div class="mb-wrap" id="an32np">' +
+      '<div class="head"><div><h1>قیمت جدید پروژه</h1><p>آنالیز دقیق قیمت جدید از طرف پیمانکار — جدا از برآورد و پیشنهاد قیمت.</p></div></div>' +
+      '<div class="mb-card" style="margin-bottom:.6rem"><b>پروژه:</b> ' + E(pr0.name || c0.name || '') +
+      ' | <b>پیمان:</b> ' + E(c0.name || '') + (c0.contractNo ? ' | <b>شماره قرارداد:</b> ' + E(c0.contractNo) : '') +
+      ' | <b>پیمانکار:</b> ' + E(c0.contractor || '') +
+      '<br><span class="muted" style="font-size:.82rem">هر قیمت جدید فقط برای همین پیمان ذخیره می‌شود؛ با برآورد و پروژهٔ دیگر قاطی نمی‌شود.</span>' +
+      '<div style="' + grid + ';margin-top:.7rem">' +
+      lab('قیمت جدیدهای این پیمان', '<select onchange="AN32.pick(this.value)" style="width:100%"><option value="">انتخاب کنید</option>' +
+        keys.map(function (k) { var it = (d.np[k] || {}).item || {}; return '<option value="' + E(k) + '"' + (k === W.key ? ' selected' : '') + '>' + E(it.code || k.split('|')[0]) + ' — ' + E(it.desc || '') + '</option>'; }).join('') + '</select>') +
+      lab('شماره ردیف ستاره‌دار تازه', '<input type="text" id="npNewCode" placeholder="111204" style="width:100%">') +
+      lab('شرح آیتم تازه', '<input type="text" id="npNewDesc" style="width:100%">') +
+      lab('واحد', '<input type="text" id="npNewUnit" placeholder="مترمربع" style="width:100%">') +
+      '</div><div class="an16-tools"><button class="btn primary" onclick="AN32.create()">＋ ساخت قیمت جدید</button></div></div>';
+    if (!W.key || !d.np[W.key]) {
+      b.innerHTML = h + '<div class="mb-card" style="text-align:center;padding:1rem">برای این پیمان هنوز قیمت جدیدی ساخته نشده است.</div></div>';
+      return;
+    }
+    var x = npOf(d), row = x.item, sum = facSum(x);
+    var r = chainCalc(sum, x.chain, idxOf(x.chain, 'b'), idxOf(x.chain, 'a'));
+    h += '<div class="mb-card" style="margin-bottom:.6rem"><div class="an16-band"><span>ردیف ' + E(row.code) + ' *</span><span>' +
+      (x.meta.updatedAt ? 'آخرین ویرایش: ' + E(new Date(x.meta.updatedAt).toLocaleString('fa-IR')) : '') + '</span></div>' +
+      '<div style="' + grid + '">' +
+      lab('شرح آیتم', inp('item', 'desc', row.desc, '')) +
+      lab('واحد', inp('item', 'unit', row.unit, 'مترمربع')) +
+      '</div><div class="an16-tools"><button class="btn" onclick="AN32.copyFromEst()">نقل یک‌بارهٔ عوامل از آنالیز برآورد همین ردیف</button></div></div>';
+    /* عوامل چهار گروه — دادهٔ مستقل قیمت جدید */
+    h += GROUPS.map(function (g) {
+      var gl = x.fac.filter(function (f) { return f.g === g; });
+      var gs = gl.reduce(function (s, f) { return s + num(f.qty) * num(f.price) * (num(f.coef) || 1); }, 0);
+      var trs = gl.map(function (f) {
+        function fi(field, v, wdt) { return '<input type="text" value="' + E(v == null ? '' : v) + '" onchange="AN32.facF(\'' + f.id + '\',\'' + field + '\',this)" style="width:' + (wdt || '100px') + '">'; }
+        return '<tr><td>' + fi('code', f.code, '90px') + '</td><td>' + fi('desc', f.desc, '210px') + '</td><td>' + fi('unit', f.unit, '90px') + '</td>' +
+          '<td>' + fi('qty', f.qty, '80px') + '</td><td>' + fi('price', f.price, '120px') + '</td><td>' + fi('coef', f.coef, '70px') + '</td>' +
+          '<td>' + fmtM(num(f.qty) * num(f.price) * (num(f.coef) || 1)) + '</td>' +
+          (g === 'نیروی انسانی' && x.wage.rows.length
+            ? '<td><select class="an32-wsel" onchange="AN32.wagePick(\'' + f.id + '\',this)"><option value="">انتخاب از جدول دستمزد…</option>' +
+              x.wage.rows.map(function (w) { return '<option value="' + w.id + '"' + (f.wageId === w.id ? ' selected' : '') + '>' + E(w.name || 'بدون نام') + ' — ' + fmtM(wageTotal(w)) + '</option>'; }).join('') + '</select></td>'
+            : (g === 'نیروی انسانی' ? '<td class="muted">جدول دستمزد خالی است</td>' : '')) +
+          '<td><button class="btn" onclick="AN32.facDel(\'' + f.id + '\')">✕</button></td></tr>';
+      }).join('');
+      return '<div class="mb-card an16-gcard" style="margin-bottom:.6rem"><div class="an16-band"><span>' + g + '</span><span>جمع: ' + fmtM(gs) + '</span></div>' +
+        '<div class="mb-scroll"><table class="mb-grid" style="min-width:980px"><thead><tr><th>کد عامل</th><th>شرح عامل</th><th>واحد</th><th>مقدار</th><th>بهای واحد</th><th>ضریب</th><th>بهای کل</th>' +
+        (g === 'نیروی انسانی' ? '<th>جدول دستمزد</th>' : '') + '<th></th></tr></thead><tbody>' +
+        (trs || '<tr><td colspan="9" class="muted" style="text-align:center;padding:.5rem">عاملی ثبت نشده است.</td></tr>') + '</tbody></table></div>' +
+        '<div class="an16-tools"><button class="btn" onclick="AN32.facAdd(\'' + g + '\')">＋ عامل دستی</button></div></div>';
+    }).join('');
+    /* زنجیره */
+    h += '<div class="mb-card" style="margin-bottom:.6rem"><div class="an16-band"><span>زنجیرهٔ قیمت جدید</span><span>جمع هزینه‌ها: ' + fmtM(sum) + '</span></div>' +
       '<div style="' + grid + '">' +
       lab('ضریب بالاسری', inp('chain', 'overhead', x.chain.overhead, '۱٫۴۱')) +
       lab('رشتهٔ شاخص', '<select onchange="AN32.f(\'chain\',\'bank\',this)" style="width:100%">' +
-        [['abn', 'ابنیه'], ['mech', 'تأسیسات مکانیکی'], ['elec', 'تأسیسات برقی']].map(function (b) { return '<option value="' + b[0] + '"' + (x.chain.bank === b[0] ? ' selected' : '') + '>' + b[1] + '</option>'; }).join('') + '</select>') +
+        [['abn', 'ابنیه'], ['mech', 'تأسیسات مکانیکی'], ['elec', 'تأسیسات برقی']].map(function (bb) { return '<option value="' + bb[0] + '"' + (x.chain.bank === bb[0] ? ' selected' : '') + '>' + bb[1] + '</option>'; }).join('') + '</select>') +
       lab('فصل شاخص', inp('chain', 'ch', x.chain.ch, '۱۱')) +
       lab('شاخص مبنا — دوره', '<select onchange="AN32.f(\'chain\',\'bPer\',this)" style="width:100%">' + perOpts(x.chain, x.chain.bPer) + '</select>') +
       lab('شاخص مبنا — دستی (بر بانک مقدم است)', inp('chain', 'bMan', x.chain.bMan, '')) +
@@ -15308,8 +15431,7 @@ input,select,textarea{max-width:100%}
       lab('شاخص کارکرد — دستی', inp('chain', 'aMan', x.chain.aMan, '')) +
       lab('موقت است؟', '<input type="checkbox" ' + (x.chain.prov ? 'checked' : '') + ' onchange="AN32.f(\'chain\',\'prov\',this)" style="width:auto"> علی‌الحساب ٪ ' +
         '<input type="text" value="' + E(x.chain.provPct) + '" onchange="AN32.f(\'chain\',\'provPct\',this)" style="width:70px">') +
-      '</div>' +
-      '<h4 style="margin:.8rem 0 .4rem">ضرایب معکوس (تقسیم بر حاصل آن‌ها)</h4>' +
+      '</div><h4 style="margin:.8rem 0 .4rem">ضرایب معکوس (تقسیم بر حاصل آن‌ها)</h4>' +
       x.chain.coefs.map(function (c, i) {
         return '<div style="display:flex;gap:.5rem;margin-bottom:.4rem"><input type="text" value="' + E(c.n || '') + '" placeholder="نام ضریب" onchange="AN32.coefF(' + i + ',\'n\',this)" style="flex:1">' +
           '<input type="text" class="num" value="' + E(c.v == null ? '' : c.v) + '" placeholder="مقدار" onchange="AN32.coefF(' + i + ',\'v\',this)" style="width:130px">' +
@@ -15325,10 +15447,11 @@ input,select,textarea{max-width:100%}
       '<tr><td>حاصل ضرایب معکوس</td><td>' + fmtK(r.prod) + '</td></tr>' +
       '<tr><td><b>جمع بهای آیتم قیمت جدید (ریال)</b></td><td><b>' + (r.fin ? fmtM(r.fin) : '— شاخص‌ها کامل نیست') + '</b></td></tr>' +
       (r.fin ? '<tr><td>قیمت جدید دقیق پیش از رند / رندشدهٔ ثبت</td><td>' + r.fin.toLocaleString('fa-IR', { maximumFractionDigits: 2 }) + ' / ' + fmtM(Math.round(r.fin)) + '</td></tr>' : '') +
+      (x.final ? '<tr><td>قیمت ثبت‌شده در صورتجلسه</td><td>' + fmtM(x.final) + '</td></tr>' : '') +
       '</tbody></table>' +
-      '<div class="an16-tools"><button class="btn primary" onclick="AN32.applyFinal()">ثبت قیمت جدید روی ردیف</button></div></div>';
-    /* ۱) روکش صورتجلسه */
-    h += '<div class="mb-card" style="margin-bottom:.6rem"><div class="an16-band"><span>روکش صورتجلسه قیمت جدید</span><span>ردیف ' + E(row.code) + (row.star ? ' *' : '') + '</span></div>' +
+      '<div class="an16-tools"><button class="btn primary" onclick="AN32.registerFinal()">ثبت قیمت جدید در صورتجلسهٔ این پیمان</button></div></div>';
+    /* روکش */
+    h += '<div class="mb-card" style="margin-bottom:.6rem"><div class="an16-band"><span>روکش صورتجلسه قیمت جدید</span><span>ردیف ' + E(row.code) + ' *</span></div>' +
       '<div style="' + grid + '">' +
       lab('شماره صورتجلسه قیمت جدید', inp('cover', 'no', x.cover.no, 'SS-NP-002')) +
       lab('فصل', inp('cover', 'chapter', x.cover.chapter, 'یازدهم: آجرکاری و شفته‌ریزی')) +
@@ -15341,7 +15464,7 @@ input,select,textarea{max-width:100%}
       lab('ملاحظهٔ تعدیل', inp('cover', 'note', x.cover.note, '')) +
       '<p style="margin:.6rem 0"><b>' + E(row.desc) + '</b> به ازای هر ' + E(row.unit) + ' : <b>' + fmtM(r.fin || sum) + '</b> ریال</p>' +
       '<div class="an16-tools"><button class="btn primary" onclick="AN32.printCover()">🖨 چاپ روکش صورتجلسه</button></div></div>';
-    /* ۲) جدول دستمزد مرکز آمار */
+    /* دستمزد مرکز آمار */
     h += '<div class="mb-card" style="margin-bottom:.6rem"><div class="an16-band"><span>جدول دستمزد مرکز آمار</span><span>انتخاب در ردیف نیروی انسانی</span></div>' +
       lab('عنوان جدول', inp('wage', 'title', x.wage.title, '')) +
       '<div class="mb-scroll"><table class="mb-grid" style="min-width:980px"><thead><tr><th>ردیف</th><th>نیروی انسانی</th><th>واحد</th><th>حقوق ساعتی (ریال)</th><th>افزایش ٪</th><th>هزینه تجهیزات فردی</th><th>هزینه غذا</th><th>جمع کل نفر-ساعت</th><th></th></tr></thead><tbody>' +
@@ -15352,56 +15475,20 @@ input,select,textarea{max-width:100%}
           '<td><b>' + fmtM(wageTotal(w)) + '</b></td><td><button class="btn" onclick="AN32.wageDel(\'' + w.id + '\')">✕</button></td></tr>';
       }).join('') || '<tr><td colspan="9" class="muted" style="text-align:center;padding:.5rem">ردیفی ثبت نشده است.</td></tr>') +
       '</tbody></table></div>' +
-      '<p class="muted" style="font-size:.8rem">جمع نفر-ساعت = حقوق ساعتی + افزایش + تجهیزات فردی + غذا. در گروه نیروی انسانی، از ستون «جدول دستمزد» هر عامل را انتخاب کنید تا شرح، واحد و بهای واحدش از همین جدول بیاید.</p>' +
+      '<p class="muted" style="font-size:.8rem">جمع نفر-ساعت = حقوق ساعتی + افزایش + تجهیزات فردی + غذا.</p>' +
       '<div class="an16-tools"><button class="btn" onclick="AN32.wageAdd()">＋ افزودن نیروی انسانی</button></div></div>';
-    /* ۳) مستندات هر گروه */
+    /* مستندات */
     h += '<div class="mb-card" style="margin-bottom:.6rem"><div class="an16-band"><span>مستندات تهیه قیمت جدید</span><span>هر گروه جدا</span></div>' +
       GROUPS.map(function (g) {
         return lab('مستندات ' + g, '<textarea rows="3" onchange="AN32.docF(\'' + g + '\',this)" style="width:100%">' + E(x.docs[g] || '') + '</textarea>');
       }).join('') + '</div>';
-    return h + '</div>';
-  }
-  function injectWagePick(d) {
-    var x = npOf(d);
-    if (!x.wage.rows.length) return;
-    document.querySelectorAll('#moduleBody .an16-gcard').forEach(function (card) {
-      var band = card.querySelector('.an16-band span');
-      if (!band || band.textContent.trim() !== 'نیروی انسانی') return;
-      var thead = card.querySelector('thead tr');
-      if (thead && !thead.querySelector('.an32-wth')) {
-        var th = document.createElement('th'); th.className = 'an32-wth'; th.textContent = 'جدول دستمزد'; thead.appendChild(th);
-      }
-      card.querySelectorAll('tbody tr').forEach(function (tr) {
-        var chk = tr.querySelector('input[data-id]');
-        if (!chk || tr.querySelector('.an32-wsel')) return;
-        var facId = chk.getAttribute('data-id');
-        var f = (d.fac[A.key] || []).find(function (r) { return r.id === facId; });
-        var td = document.createElement('td');
-        td.innerHTML = '<select class="an32-wsel" onchange="AN32.wagePick(\'' + facId + '\',this)"><option value="">انتخاب از جدول دستمزد…</option>' +
-          x.wage.rows.map(function (w) {
-            return '<option value="' + w.id + '"' + (f && f.wageId === w.id ? ' selected' : '') + '>' + E(w.name || 'بدون نام') + ' — ' + fmtM(wageTotal(w)) + '</option>';
-          }).join('') + '</select>';
-        tr.appendChild(td);
-      });
-    });
-  }
-  var oRender = A.renderSheet;
-  A.renderSheet = function () {
-    var r = oRender.apply(this, arguments);
-    try {
-      var d = D(), wrap = document.querySelector('#moduleBody .mb-wrap');
-      if (d && wrap && A.key && !document.getElementById('an32np')) {
-        wrap.insertAdjacentHTML('beforeend', npHtml(d));
-        injectWagePick(d);
-      }
-    } catch (e) {}
-    return r;
+    b.innerHTML = h + '</div>';
   };
 
   /* ---------- چاپ روکش + زنجیره/مستندات/دستمزد ---------- */
   W.printCover = function () {
-    var d = D(); if (!d) return;
-    var x = npOf(d), row = rowOf(d), sum = facSum(d);
+    var d = D(); if (!d || !W.key) return;
+    var x = npOf(d), row = x.item, sum = facSum(x);
     var r = chainCalc(sum, x.chain, idxOf(x.chain, 'b'), idxOf(x.chain, 'a'));
     var c = {}, pr = {};
     try { c = curContract() || {}; pr = (typeof projOf === 'function' && projOf(c.projectId)) || {}; } catch (e) {}
@@ -15412,7 +15499,7 @@ input,select,textarea{max-width:100%}
       '<tr><td>پیمانکار: ' + E(c.contractor || '') + '</td><td>مشاور: ' + E(c.consultant || pr.consultant || '') + '</td><td colspan="2">کارفرما: ' + E(c.employer || pr.employer || '') + '</td></tr></table>' +
       '<h2>صورتجلسه قیمت جدید</h2>' +
       '<table>' +
-      '<tr><td>شماره صورتجلسه قیمت جدید: ' + E(x.cover.no) + '</td><td>شماره ردیف آنالیز: ' + E(row.code) + (row.star ? ' *' : '') + '</td></tr>' +
+      '<tr><td>شماره صورتجلسه قیمت جدید: ' + E(x.cover.no) + '</td><td>شماره ردیف آنالیز: ' + E(row.code) + ' *</td></tr>' +
       '<tr><td>شماره آیتم: ' + E(row.code) + '</td><td>فصل: ' + E(x.cover.chapter) + '</td></tr>' +
       '<tr><td>تاریخ: ' + E(x.cover.date) + '</td><td>موضوع: ' + E(row.desc) + '</td></tr></table>' +
       '<p style="line-height:2.1;margin-top:6mm">شرح:<br>' + E(x.cover.desc || row.desc).replace(/\n/g, '<br>') + '</p>' +
@@ -15424,8 +15511,8 @@ input,select,textarea{max-width:100%}
       '<table><tr><th>شرح</th><th>مبلغ / ضریب</th></tr>' +
       '<tr><td>جمع هزینه‌ها</td><td>' + fmtM(r.sum) + '</td></tr>' +
       '<tr><td>جمع واحد کار با اعمال ضریب بالاسری ' + E(x.chain.overhead) + '</td><td>' + fmtM(r.withOh) + '</td></tr>' +
-      '<tr><td>شاخص دوره کارکرد' + (x.chain.prov ? ' (موقت، علی‌الحساب ' + E(x.chain.provPct) + '٪)' : '') + '</td><td>' + fmtM(r.idxA) + '</td></tr>' +
-      '<tr><td>شاخص دوره مبنا</td><td>' + fmtM(r.idxB) + '</td></tr>' +
+      '<tr><td>شاخص دوره کارکرد (' + E(idxSrc(x.chain, 'a')) + ')' + (x.chain.prov ? ' (موقت، علی‌الحساب ' + E(x.chain.provPct) + '٪)' : '') + '</td><td>' + fmtM(r.idxA) + '</td></tr>' +
+      '<tr><td>شاخص دوره مبنا (' + E(idxSrc(x.chain, 'b')) + ')</td><td>' + fmtM(r.idxB) + '</td></tr>' +
       '<tr><td>تعدیل معکوس = ۰٫۰۵ + ۰٫۹۵ × (شاخص کارکرد ÷ شاخص مبنا)</td><td>' + fmtK(r.adjK) + '</td></tr>' +
       '<tr><td>پس از اعمال معکوس تعدیل</td><td>' + fmtM(r.afterAdj) + '</td></tr>' +
       x.chain.coefs.filter(function (cf) { return num(cf.v) > 0; }).map(function (cf) {
