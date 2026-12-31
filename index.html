@@ -63,8 +63,8 @@ html[data-density=compact] .panel,html[data-density=compact] .card,html[data-den
 .subnav{display:none;margin:2px 6px 6px;padding:.2rem .3rem;border-right:2px solid var(--side-on)}.subnav .gh{display:flex;justify-content:space-between;font-weight:700;padding:.45rem .4rem .2rem;cursor:pointer;font-size:.8rem;color:#fff}.subnav .gh:after{content:"⌃"}.subnav .shut .gh:after{transform:rotate(180deg)}.subnav .shut .gi{display:none}.subnav .gi button{display:block;width:100%;padding:.35rem .6rem;font-size:.78rem;border-radius:6px}.subnav .gi button.lk{opacity:.5}.nav .subnav .gi button.on,.nav .subnav .gi button:hover{background:var(--side-on);color:#fff}.subnav .sh{font-size:.7rem;opacity:.6;padding:.3rem .6rem 0}
 .nav button i{font-style:normal;display:inline-block;width:1.7em;text-align:center}
 #sidePin{margin-top:12px;width:100%;background:none;border:1px solid #ffffff33;color:var(--side-text);border-radius:8px;padding:.35rem;cursor:pointer;font-size:.75rem}#sidePin.on{background:var(--side-on);color:#fff}
-@media(min-width:851px){.nav>button.on+.subnav,.nav button:not(:disabled):hover+.subnav,.subnav:hover{display:block}
-.app.min{grid-template-columns:56px 1fr}.app.min .side{width:56px;padding:20px 6px;overflow:hidden;transition:width .15s;justify-self:start;z-index:30}
+@media(min-width:851px){.nav>button.on+.subnav{display:block}/* SV134: زیرمنو با هاور باز نمی‌شود تا دکمه‌ها جابه‌جا نشوند */
+.app.min{grid-template-columns:56px 1fr}.app.min .side{width:56px;padding:20px 6px;overflow:hidden;justify-self:start;z-index:30}
 .app.min .side:not(:hover) .brand{font-size:0;padding:8px 0 6px}.app.min .side:not(:hover) .brand small{display:none}
 .app.min .side:not(:hover) .nav button span,.app.min .side:not(:hover) .subnav,.app.min .side:not(:hover) #sidePin span{display:none}
 .app.min .side:not(:hover) .nav button{text-align:center;padding:.75rem 0}.app.min .side:not(:hover) .nav button i{width:100%}
@@ -248,13 +248,12 @@ input,select,textarea{max-width:100%}
 .brand small{font-size:.66rem;opacity:.75;font-weight:400}
 #sidePin{display:flex;align-items:center;gap:.4rem;justify-content:center}
 .navgrp{font-size:.7rem;color:var(--side-text);opacity:.6;margin:.95rem .55rem .3rem;font-weight:700}
-#nav button{display:flex;align-items:center;gap:.55rem;width:100%;text-align:right;background:none;border:0;color:var(--side-text);padding:.5rem .6rem;border-radius:10px;cursor:pointer;font:inherit;position:relative;overflow:hidden;transition:background-color .2s,color .2s,transform .2s}
-#nav button:hover:not(:disabled){background:rgba(255,255,255,.08);color:#fff;transform:translateY(-1px)}
-#nav button:hover:not(:disabled) .ic3d{transform:rotate(-6deg) scale(1.1)}
-#nav button .ic3d{transition:transform .25s}
+#nav button{display:flex;align-items:center;gap:.55rem;width:100%;text-align:right;background:none;border:0;color:var(--side-text);padding:.5rem .6rem;border-radius:10px;cursor:pointer;font:inherit;position:relative;overflow:hidden;transition:background-color .15s,color .15s}
+#nav button:hover:not(:disabled){background:rgba(255,255,255,.08);color:#fff}
+/* SV134: آیکون نوار در هاور نمی‌چرخد و نمی‌پرد (مریم: «حالت موشنش خیلی بد هست»، «هی میپره») */
 #nav button.on{background:linear-gradient(90deg,var(--primary),var(--accent2));color:#fff;font-weight:700;box-shadow:0 6px 16px rgba(0,0,0,.28)}
-#nav button.on::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.28) 50%,transparent 60%);transform:translateX(130%);animation:d113shine 3.6s ease-in-out infinite;pointer-events:none}
-#nav button.on .ic3d{animation:d113float 3.2s ease-in-out infinite}
+#nav button.on::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.28) 50%,transparent 60%);display:none}
+/* SV134: آیکون بخش فعال شناور نیست */
 #nav button:disabled{opacity:.45;cursor:default}
 .ic3d{display:inline-flex;flex:0 0 auto}
 .ic3d-svg{width:22px;height:22px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
@@ -3910,20 +3909,20 @@ function subHtml(p){const o=subOpenIdx(p);return subGroups(p).map((g,i)=>`<div c
 function subGo(p,k){techTab[p]=k;if(page!==p)go(p);else techShow(k)}
 function subMark(){document.querySelectorAll('.subnav[data-p] button').forEach(b=>b.classList.toggle('on',b.dataset.sp===page&&b.dataset.k===techTab[page]));
  try{const gs=subGroups(page),k=techTab[page],gi=gs.findIndex(g=>g.i.some(t=>t[0]===k));if(gi>=0){const it=gs[gi].i.find(t=>t[0]===k);$('crumb').textContent=names[page]+' / '+gs[gi].t+' / '+it[1];subApply(page,gi)}}catch(e){}}
-function subBuild(){Object.keys(SUBGRP).forEach(p=>{const b=document.querySelector('#nav > [data-p='+p+']');if(!b)return;let d=document.getElementById('sub-'+p);if(!d){d=document.createElement('div');d.id='sub-'+p;d.dataset.p=p;d.className='subnav';b.after(d);d.addEventListener('click',e=>{if(e.target.closest('button')){d.classList.remove('open');if(!sideMobile()){_sideXp=false;setTimeout(()=>sideApply(),0)}}})}d.innerHTML=subHtml(p)});subMark()}
+function subBuild(){Object.keys(SUBGRP).forEach(p=>{const b=document.querySelector('#nav > [data-p='+p+']');if(!b)return;let d=document.getElementById('sub-'+p);if(!d){d=document.createElement('div');d.id='sub-'+p;d.dataset.p=p;d.className='subnav';b.after(d);d.addEventListener('click',e=>{if(e.target.closest('button')){d.classList.remove('open');if(!sideMobile()){_sideXp=false;queueMicrotask(()=>sideApply())}}},true)/* SV134: بستن پیش از ناوبری و اعمال پیش از نقاشی، بدون فلش باز-بسته */}d.innerHTML=subHtml(p)});subMark()}
 function sideInit(){document.querySelectorAll('#nav > button').forEach(b=>{if(b.querySelector('i'))return;const t=b.textContent.trim(),m=t.match(/^(\S+)\s+(.*)$/);if(m){b.innerHTML='<i>'+m[1]+'</i><span>'+m[2]+'</span>';b.title=m[2]}});
  /* ADDITION 129: برچسب آیکون برای تولتیپ ریل؛ title برداشته می‌شود تا تولتیپ مرورگر روی تولتیپ خودمان نیفتد */
  document.querySelectorAll('#nav > button').forEach(b=>{if(b.title&&!b.dataset.tip){b.dataset.tip=b.title;b.setAttribute('aria-label',b.title);b.removeAttribute('title')}});
  const pin=document.getElementById('sidePin');if(pin&&!pin._i){pin._i=1;pin.onclick=()=>{try{localStorage.setItem('df_sidepin',sidePref()?'0':'1')}catch(e){}if(!sidePref())_sideXp=false;sideApply()}}
  /* ADDITION 129: کلیک روی هر بخش نوار را باز می‌کند (و ناوبری مثل قبل)؛ کلیک دوباره روی همان بخش جمعش می‌کند؛ کلیک بیرون نوار هم جمعش می‌کند. هاور هیچ‌وقت باز نمی‌کند. */
  if(!document._side129){document._side129=1;document.addEventListener('click',e=>{if(_sideXp&&!sideMobile()&&!sidePref()&&!e.target.closest('.side')){_sideXp=false;sideApply()}})}
- document.querySelectorAll('#nav > button[data-p]').forEach(eb=>{const p=eb.dataset.p;if(eb._i)return;eb._i=1;eb.addEventListener('click',()=>{const was=page===p;if(!sideMobile())_sideXp=was?!_sideXp:true;setTimeout(()=>{if(!sideMobile()){sideApply();return}if(!hasSub(p))return;const d=document.getElementById(subId(p));if(!d)return;document.querySelectorAll('.subnav.open').forEach(x=>{if(x!==d)x.classList.remove('open')});if(page===p&&was)d.classList.toggle('open');else d.classList.add('open');posSub(d)},0)},true)})}
+ document.querySelectorAll('#nav > button[data-p]').forEach(eb=>{const p=eb.dataset.p;if(eb._i)return;eb._i=1;eb.addEventListener('click',()=>{const was=page===p;if(!sideMobile()){_sideXp=was?!_sideXp:true;sideApply()}setTimeout(()=>{if(!sideMobile()){return}if(!hasSub(p))return;const d=document.getElementById(subId(p));if(!d)return;document.querySelectorAll('.subnav.open').forEach(x=>{if(x!==d)x.classList.remove('open')});if(page===p&&was)d.classList.toggle('open');else d.classList.add('open');posSub(d)},0)},true)})}
 function posSub(d){const s=document.querySelector('.side');d=d||document.querySelector('.subnav.open');if(d&&s)d.style.top=Math.max(0,s.getBoundingClientRect().bottom)+'px'}
 function sideApply(){sideInit();const app=document.querySelector('.app'),pin=document.getElementById('sidePin');if(!app)return;
  if(!document.getElementById('engSub'))try{engSide()}catch(e){}
  try{subBuild()}catch(e){}
  const inSec=!['dashboard','projects'].includes(page);app.classList.toggle('sec',inSec);app.classList.toggle('min',!sideMobile()&&!sidePref()&&!_sideXp); /* ADDITION 129: ریل پیش‌فرض همه‌جا (داشبورد هم)؛ بازشدن فقط با کلیک یا سنجاق */if(pin)pin.classList.toggle('on',sidePref());
- document.querySelectorAll('.subnav').forEach(d=>{if(d.id==='engSub'&&!d._c){d._c=1;d.addEventListener('click',e=>{if(e.target.closest('button')){d.classList.remove('open');if(!sideMobile()){_sideXp=false;setTimeout(()=>sideApply(),0)}}})}if(d.id!==subId(page)||!sideMobile())d.classList.remove('open')})}
+ document.querySelectorAll('.subnav').forEach(d=>{if(d.id==='engSub'&&!d._c){d._c=1;d.addEventListener('click',e=>{if(e.target.closest('button')){d.classList.remove('open');if(!sideMobile()){_sideXp=false;queueMicrotask(()=>sideApply())}}},true)/* SV134: بستن پیش از ناوبری و اعمال پیش از نقاشی، بدون فلش باز-بسته */}if(d.id!==subId(page)||!sideMobile())d.classList.remove('open')})}
 (function(){const r=render;render=function(){const v=r.apply(this,arguments);try{sideApply()}catch(e){}return v};addEventListener('resize',()=>{try{sideApply()}catch(e){}});addEventListener('scroll',()=>{if(document.querySelector('.subnav.open'))posSub()},{passive:true})})();
 
 /* ═══ بانک مرکزی پیمانکاران ═══ */
@@ -13260,9 +13259,9 @@ input,select,textarea{max-width:100%}
 #pvm iframe{transform-origin:top right}
 
 /* --- desktop slide rail (منوی کشویی): slower, softer, with a collapse delay --- */
-.app.min .side{transition:width .45s ease .1s}
-.app.min .side:hover{transition:width .35s ease .18s}
-.app.min .side:not(:hover){transition:width .5s ease .45s}
+/* SV134: بدون انیمیشن عرض نوار */
+
+
 </style>
 <script id="df-fix14">
 /* df-fix14 JS: fit the print preview (#pvm iframe) to the phone width.
@@ -17883,7 +17882,7 @@ input,select,textarea{max-width:100%}
    while .side:hover grew to 245px, covering the page. Now the grid
    track itself widens with the hover, so the expanded menu PUSHES
    the content aside and the page stays fully visible. */
-.app.min{transition:grid-template-columns .3s ease}
+/* SV134: عرض نوار بدون انیمیشن عوض می‌شود تا محتوا نلغزد */
 .app.min:has(>.side:hover),.app.min:has(>.side:focus-within){grid-template-columns:245px 1fr!important}
 </style>
 <style id="df116">
@@ -17896,6 +17895,8 @@ input,select,textarea{max-width:100%}
 .app.min #nav>button>span,.app.min .subnav{display:none!important}
 .app.min .brand{font-size:0;padding:8px 0 6px}
 .app.min #nav>button{justify-content:center;position:relative;overflow:visible}
+.app.min #nav{grid-template-columns:minmax(0,1fr)}
+.app.min #nav>button{width:100%;max-width:100%;min-width:0}/* SV134: دکمه ریل در هاور پهن نمی‌شود */
 .app.min #nav>button[data-tip]:hover::after,.app.min #nav>button[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;right:calc(100% + 12px);top:50%;transform:translateY(-50%);background:var(--side);color:var(--side-text);border:1px solid var(--border);padding:.45rem .8rem;border-radius:9px;font-size:.82rem;font-weight:600;white-space:nowrap;box-shadow:0 8px 24px #0006;z-index:90;pointer-events:none}
 }
 /* ADDITION 129: خوانایی منو در تم‌های زمینه‌سفید — متن سفید هاور/سنجاق روی سایدبار سفید گم می‌شد */
@@ -17946,8 +17947,8 @@ table.mb-grid input:focus{background:var(--surface)}
    after .45s (its hover-out timing). The sidebar's own width
    transitions are disabled here so nothing can drift apart. */
 @property --railw{syntax:'<length>';inherits:true;initial-value:56px}
-.app.min{--railw:56px;grid-template-columns:var(--railw) 1fr!important;transition:--railw .5s ease .45s}
-.app.min:has(>.side:hover),.app.min:has(>.side:focus-within){--railw:245px;transition:--railw .35s ease .18s}
+.app.min{--railw:56px;grid-template-columns:var(--railw) 1fr!important}
+/* SV134: هاور نوار را باز نمی‌کند؛ فقط تولتیپ (مریم: «هی میپره»، «باز میشه سریع بسته میشه») */
 .app.min .side{width:auto!important;justify-self:stretch!important;transition:none!important}
 </style>
 <script id="df-fix39">
@@ -19147,11 +19148,11 @@ html[data-df49][data-skin][data-theme][data-df49="navy"]{--bg:#141a33;--surface:
 html[data-df49][data-skin][data-theme][data-df49="navy"] body{background:radial-gradient(760px 480px at 105% -10%,rgba(124,92,255,.20),transparent 55%),linear-gradient(150deg,#1b2450,#10162e)}
 html[data-df49][data-skin][data-theme][data-df49="teal"]{--bg:#f6f7f4;--surface:#ffffff;--surface2:#eef2ee;--surface3:#e0e9e1;--border:#e2e8e1;--border2:#b9cabd;--text:#1d2420;--text2:#55645a;--text3:#97a69b;--primary:#0e7a5f;--primary-h:#0a5f4a;--primary-fg:#fff;--soft:#e2f2ec;--side:#0c3230;--side-text:#d7e8e2;--side-on:#14524c;--ok:#0e7a5f;--okbg:#e6f5ef;--warn:#b97d0a;--warnbg:#fdf3e0;--warnbr:#ecd9a8;--bad:#d92d20;--badbg:#fdecec;--shadow:0 1px 2px rgba(10,40,35,.05),0 8px 22px rgba(10,40,35,.07)}
 /* موشن و نرمی مشترک همه پوسته‌های جدید */
-html[data-df49] .nav button,html[data-df49] .subnav .gi button{transition:transform .28s cubic-bezier(.34,1.45,.64,1),background .22s,box-shadow .25s,color .22s}
-html[data-df49] .nav button:hover,html[data-df49] .subnav .gi button:hover{transform:scale(1.045)}
-html[data-df49] .nav button:active,html[data-df49] .subnav .gi button:active{transform:scale(.98)}
-html[data-df49] .nav button i{transition:transform .28s cubic-bezier(.34,1.45,.64,1);display:inline-block}
-html[data-df49] .nav button:hover i{transform:scale(1.18)}
+html[data-df49] .nav button,html[data-df49] .subnav .gi button{transition:background .15s,color .15s}/* SV134: موشن فنری نوار حذف شد */
+
+
+html[data-df49] .nav button i{display:inline-block}
+
 html[data-df49] .card,html[data-df49] .panel,html[data-df49] .stat{border-radius:18px;transition:transform .3s cubic-bezier(.22,.8,.32,1),box-shadow .3s}
 html[data-df49] .card:hover{transform:translateY(-3px)}
 html[data-df49] .btn{border-radius:11px;transition:transform .25s cubic-bezier(.34,1.45,.64,1),box-shadow .25s,background .2s}
@@ -21290,7 +21291,7 @@ html[data-motion="low"]{--dy:0px}
 html[data-motion="low"] .content>*{animation-duration:.18s}
 html[data-motion="full"] dialog[open]{animation:dfPop2 .24s cubic-bezier(.2,.8,.2,1)}
 html[data-motion="full"] dialog[open]::backdrop,html[data-motion="low"] dialog[open]::backdrop{animation:dfFade2 .22s both}
-html[data-motion="full"] .btn,html[data-motion="full"] .nav button,html[data-motion="full"] tbody tr,html[data-motion="full"] .card,html[data-motion="full"] .stat{transition:transform .16s,box-shadow .18s,background-color .15s,color .15s,border-color .15s}
+html[data-motion="full"] .btn,html[data-motion="full"] tbody tr,html[data-motion="full"] .card,html[data-motion="full"] .stat{transition:transform .16s,box-shadow .18s,background-color .15s,color .15s,border-color .15s}
 @media(hover:hover){html[data-motion="full"] .dgrp .card:hover,html[data-motion="full"] .stat:hover{transform:translateY(-3px);box-shadow:0 12px 26px -14px rgba(0,0,0,.4)}}
 html[data-motion="full"] .btn:active{transform:scale(.96)}
 html[data-motion="full"] .nav button.on{animation:dfFade2 .25s both}
